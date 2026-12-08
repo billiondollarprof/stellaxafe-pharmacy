@@ -32,7 +32,8 @@ particular to the pharmacy. `AGENTS.md`, `GEMINI.md` and
   plan part 3). The owner is the admin.
 - **A new pharmacy is started by StellaXafe only**
   (`private.start_pharmacy`, service role). Nobody signs up on their own.
-- **No customer details by default** (plan part 4, waiting on Anthony).
+- **Customer details are kept by default**, and the owner can switch it
+  off (decided 2026-12-08, request 304).
 - **Made up data only** in tests, screenshots and the demo pharmacy.
 - **Paid services are noted, not bought** (plan part 6, request 295).
 

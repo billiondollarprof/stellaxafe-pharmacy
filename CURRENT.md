@@ -5,14 +5,17 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-1. **Customer details at a sale** (plan part 4, NDPA): keep nothing by default,
-   with name and phone only when the pharmacy turns it on?
+1. **Prescriptions from doctors** (request 304): said back to Anthony,
+   waiting for his yes and two answers (where a doctor belongs; when to
+   build it).
 2. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
 3. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 ## Decided
 
+- 2026-12-08: customer details are kept by default (they come with a
+  prescription); the owner can switch it off (request 304).
 - 2026-12-08: four roles: owner, pharmacist, sales and store keeper. The
   store keeper receives deliveries and stock in, counts the shelves, and
   never sells.
