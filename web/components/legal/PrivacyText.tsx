@@ -50,8 +50,8 @@ export default function PrivacyText() {
       <h2>2. What we keep</h2>
       <ul>
         <li>
-          <b>About staff:</b> name, work email, role (owner, pharmacist, sales or store keeper), when they signed
-          in and out, and a scrambled copy of their PIN that nobody can read back.
+          <b>About staff:</b> name, work email, role (owner, pharmacist, sales or store keeper),
+          when they signed in and out, and a scrambled copy of their PIN that nobody can read back.
         </li>
         <li>
           <b>About the work:</b> what each person added or changed, and when, in an activity log.
