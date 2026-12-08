@@ -21,3 +21,11 @@ Anthony answered: "Let there be a store keeper". Added store keeper as the
 fourth role (database, invite form, Home buttons Stock, Stock in and Orders,
 no Sell in the menu), with a database check that was proven to catch a
 break. On customer details his words read two ways, so he was asked again.
+
+Built the medicine list (plan step 2, request 286). Database: the medicines
+and barcodes tables, 90 starter medicines copied into each new pharmacy, and
+add, change, confirm and teach a barcode, each checked in the database. Screen:
+Medicines in the menu, search by first letters, a row per name with an arrow
+that opens its strengths, the add and change form with quick buttons, and a
+"Waiting for your confirm" card for the owner and pharmacist. The browser
+walk through now adds a medicine and confirms one, with a refresh after each.

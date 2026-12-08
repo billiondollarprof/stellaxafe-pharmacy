@@ -1,0 +1,261 @@
+/*
+ * app/medicines/page.tsx: Medicines. The pharmacy's list of medicines, each
+ * name a row with an arrow that opens its strengths.
+ *
+ * Why: plan step 2 (docs/PLAN.md). Selling, stock in and orders all pick
+ * from this list, so it comes first. A new pharmacy starts with about 90
+ * common medicines, marked "Not checked" until the owner or pharmacist
+ * confirms each one. Anybody may add a missing medicine; a line added by
+ * sales or the store keeper waits for the owner or pharmacist to confirm it.
+ *
+ * Never: delete a medicine. A line that is no longer sold is switched off,
+ * so past sales still name it. The database checks every change again.
+ */
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import MedicineForm from './_parts/MedicineForm'
+import styles from './_parts/medicines.module.css'
+import AppShell from '@/components/shell/AppShell'
+import Icon from '@/components/shell/Icon'
+import { onChange } from '@/lib/live/changes'
+import { useRightPage } from '@/lib/auth/routes'
+import { useAuth } from '@/lib/auth/session'
+import {
+  canManage,
+  confirmMedicine,
+  findGroups,
+  groupMedicines,
+  lineState,
+  lineWords,
+  loadMedicines,
+  type Medicine,
+} from '@/lib/medicines/medicines'
+
+// ===== 1. What the form is doing, when it is open =====
+type FormState =
+  { kind: 'new' } | { kind: 'strength'; name: string } | { kind: 'change'; line: Medicine } | null
+
+// The small word after a line that is not settled yet.
+const STATE_WORDS = {
+  off: ['Off the list', styles.tagGrey],
+  pending: ['Waiting to be confirmed', styles.tagAmber],
+  unchecked: ['Not checked', styles.tagGrey],
+} as const
+
+export default function MedicinesPage() {
+  const auth = useAuth()
+  useRightPage(auth.status, '/medicines/')
+  const { client, staff: me } = auth
+  const manager = canManage(me?.role)
+
+  const [lines, setLines] = useState<Medicine[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const [form, setForm] = useState<FormState>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  // ===== 2. Load the list once, and again after each change =====
+  const reload = useCallback(async () => {
+    if (!client) return
+    try {
+      setLines(await loadMedicines(client))
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    }
+  }, [client])
+
+  useEffect(() => {
+    if (auth.status !== 'ready') return
+    const timer = window.setTimeout(reload, 0)
+    const stop = client ? onChange(client, 'records', () => void reload()) : undefined
+    return () => {
+      window.clearTimeout(timer)
+      stop?.()
+    }
+  }, [auth.status, reload, client])
+
+  const groups = useMemo(() => groupMedicines(lines ?? []), [lines])
+  const found = useMemo(() => findGroups(groups, typed), [groups, typed])
+  const waiting = useMemo(
+    () => (lines ?? []).filter((line) => line.is_active && line.status === 'pending'),
+    [lines],
+  )
+
+  if (auth.status !== 'ready' || !client || !me) return null
+
+  // ===== 3. After a save: read the list again and open that medicine =====
+  async function saved(name: string, words: string) {
+    setForm(null)
+    setProblem(null)
+    setMessage(words)
+    await reload()
+    setOpen(name.trim().toLowerCase())
+  }
+
+  async function confirm(line: Medicine) {
+    if (!client) return
+    setMessage(null)
+    const failedWords = await confirmMedicine(client, line.id)
+    if (failedWords) setProblem(failedWords)
+    else {
+      setProblem(null)
+      setMessage(`${line.name} confirmed.`)
+      await reload()
+    }
+  }
+
+  // One line of a medicine, with its buttons.
+  function lineRow(line: Medicine, showName: boolean) {
+    const state = lineState(line)
+    return (
+      <div key={line.id} className={styles.line}>
+        <span className={styles.lineText}>
+          {showName ? <b>{line.name} </b> : null}
+          {lineWords(line)}
+          {state ? (
+            <span className={`${styles.tag} ${STATE_WORDS[state][1]}`}>
+              {STATE_WORDS[state][0]}
+            </span>
+          ) : null}
+        </span>
+        {manager ? (
+          <button
+            type="button"
+            className={`${styles.button} ${styles.small}`}
+            onClick={() => {
+              setMessage(null)
+              setForm({ kind: 'change', line })
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            Change
+          </button>
+        ) : null}
+        {manager && (state === 'pending' || state === 'unchecked') ? (
+          <button
+            type="button"
+            className={`${styles.button} ${styles.small} ${styles.primary}`}
+            onClick={() => void confirm(line)}
+          >
+            Confirm
+          </button>
+        ) : null}
+      </div>
+    )
+  }
+
+  // ===== 4. The page =====
+  return (
+    <AppShell>
+      <div className={styles.page}>
+        <div className={styles.top}>
+          <h2>Medicines</h2>
+          {form ? null : (
+            <button
+              type="button"
+              className={`${styles.button} ${styles.primary}`}
+              onClick={() => {
+                setMessage(null)
+                setForm({ kind: 'new' })
+              }}
+            >
+              Add a medicine
+            </button>
+          )}
+        </div>
+
+        {message ? <p className={styles.good}>{message}</p> : null}
+        {problem ? <p className={styles.error}>{problem}</p> : null}
+
+        {form ? (
+          <div className={styles.card}>
+            <MedicineForm
+              client={client}
+              names={groups.map((group) => group.name)}
+              fixedName={form.kind === 'strength' ? form.name : undefined}
+              editing={form.kind === 'change' ? form.line : undefined}
+              manager={manager}
+              onSaved={(name, words) => void saved(name, words)}
+              onCancel={() => setForm(null)}
+            />
+          </div>
+        ) : null}
+
+        {manager && waiting.length > 0 && !form ? (
+          <div className={styles.card}>
+            <h3>Waiting for your confirm ({waiting.length})</h3>
+            <p className={styles.muted}>
+              Added by sales or the store keeper. Check each one, then confirm.
+            </p>
+            {waiting.map((line) => lineRow(line, true))}
+          </div>
+        ) : null}
+
+        <input
+          className={styles.input}
+          type="search"
+          aria-label="Find a medicine"
+          placeholder="Find a medicine: type the first letters"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+
+        {failed ? (
+          <p className={styles.error}>The list could not be read. Check the internet.</p>
+        ) : null}
+        {lines === null && !failed ? <p className={styles.muted}>Loading…</p> : null}
+        {lines && found.length === 0 ? (
+          <p className={styles.muted}>
+            {typed.trim() ? 'No medicine starts with those letters.' : 'No medicines yet.'}
+          </p>
+        ) : null}
+
+        <div className={styles.list}>
+          {found.map((group) => {
+            const key = group.name.toLowerCase()
+            const isOpen = open === key
+            const count = group.lines.length
+            return (
+              <div key={key} className={styles.group}>
+                <button
+                  type="button"
+                  className={styles.groupHead}
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : key)}
+                >
+                  <b>{group.name}</b>
+                  <small>{count === 1 ? '1 strength' : `${count} strengths`}</small>
+                  <span className={styles.arrow}>
+                    <Icon name="chevron" size={18} />
+                  </span>
+                </button>
+                {isOpen ? (
+                  <div className={styles.lines}>
+                    {group.lines.map((line) => lineRow(line, false))}
+                    <div className={styles.buttons}>
+                      <button
+                        type="button"
+                        className={`${styles.button} ${styles.small}`}
+                        onClick={() => {
+                          setMessage(null)
+                          setForm({ kind: 'strength', name: group.name })
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        Add another strength
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </AppShell>
+  )
+}

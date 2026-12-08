@@ -37,6 +37,45 @@ const PHARMACIST = {
   revoked_at: null,
 }
 
+// A made up medicine list: settled lines, starter lines not checked yet,
+// one switched off, and one added by sales that waits for a confirm.
+const line = (id, name, strength, unit, more = {}) => ({
+  id,
+  name,
+  strength,
+  unit,
+  per_card: 10,
+  per_pack: 100,
+  status: 'standard',
+  source: 'pharmacy',
+  is_active: true,
+  added_by: null,
+  confirmed_at: hoursAgo(30),
+  barcodes: [],
+  ...more,
+})
+const MEDICINES = [
+  line(1, 'Amoxicillin', '250 mg', 'capsule'),
+  line(2, 'Amoxicillin', '500 mg', 'capsule', { barcodes: [{ code: '6151100012345' }] }),
+  line(3, 'Amoxicillin and clavulanic acid', '625 mg', 'tablet', { per_card: 14, per_pack: 14 }),
+  line(4, 'Artemether and lumefantrine', '80/480 mg', 'tablet', {
+    per_card: 6,
+    per_pack: 6,
+    source: 'starter',
+    confirmed_at: null,
+  }),
+  line(5, 'Ibuprofen', '400 mg', 'tablet', { is_active: false }),
+  line(6, 'Paracetamol', '500 mg', 'tablet', { per_card: 12, per_pack: 96 }),
+  line(7, 'Paracetamol', '125 mg/5 ml', 'bottle', { per_card: null, per_pack: 1 }),
+  line(8, 'Vitamin C', '100 mg', 'tablet', {
+    status: 'pending',
+    source: 'staff',
+    confirmed_at: null,
+    per_card: null,
+    per_pack: 1000,
+  }),
+]
+
 module.exports.SCREENS = [
   // Home is different for every role.
   { path: '/', waitFor: 'Made Up Pharmacy', mustSee: ['Invite staff'] },
@@ -63,6 +102,34 @@ module.exports.SCREENS = [
     mustSee: ['Invite a new staff member', 'Send invitation', 'Copy link'],
   },
   { path: '/admin/', waitFor: 'Staff (', press: 'Activity', mustSee: ['Chioma Eze'] },
+  // Medicines: the list, a medicine opened, the form, and as sales.
+  {
+    path: '/medicines/',
+    waitFor: 'Paracetamol',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Waiting for your confirm (1)', 'Vitamin C', '2 strengths'],
+  },
+  {
+    path: '/medicines/',
+    waitFor: 'Paracetamol',
+    press: 'Paracetamol 2 strengths',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['125 mg/5 ml', 'Add another strength', 'Change'],
+  },
+  {
+    path: '/medicines/',
+    waitFor: 'Paracetamol',
+    press: 'Add a medicine',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['How many on a card', 'Not known', 'Save'],
+  },
+  {
+    path: '/medicines/',
+    waitFor: 'Paracetamol',
+    role: 'sales',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Add a medicine'],
+  },
   { path: '/install/', waitFor: 'Get Pharmacy on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.
   { path: '/privacy/', waitFor: 'Your rights' },

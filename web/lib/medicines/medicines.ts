@@ -1,0 +1,258 @@
+/*
+ * lib/medicines/medicines.ts: the pharmacy's medicine list. Reading it,
+ * finding a medicine, and the four changes (add, edit, confirm, teach a
+ * barcode), each through the database's own function.
+ *
+ * Why: plan step 2 (docs/PLAN.md) and Anthony's words: request 286, each
+ * medicine opens its own menu of strengths; request 305, a medicine is found
+ * by search, scan or voice. The "nearest" words below are what voice uses to
+ * show the 2 or 3 medicines closest to what it heard.
+ *
+ * Never: decide who may change the list. The database decides that, for
+ * every line, every time. This file only asks.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+// ===== 1. Shapes =====
+export type MedicineUnit =
+  | 'tablet'
+  | 'capsule'
+  | 'bottle'
+  | 'sachet'
+  | 'vial'
+  | 'ampoule'
+  | 'tube'
+  | 'suppository'
+  | 'pessary'
+  | 'inhaler'
+  | 'piece'
+
+export type Medicine = {
+  id: number
+  name: string
+  strength: string | null
+  unit: MedicineUnit
+  per_card: number | null
+  per_pack: number | null
+  status: 'standard' | 'pending'
+  source: 'pharmacy' | 'staff' | 'starter'
+  is_active: boolean
+  added_by: string | null
+  confirmed_at: string | null
+  barcodes: { code: string }[]
+}
+
+// One name, with all its strengths: one menu on the screen.
+export type MedicineGroup = { name: string; lines: Medicine[] }
+
+export type MedicineForm = {
+  name: string
+  strength: string
+  unit: MedicineUnit
+  per_card: number | null
+  per_pack: number | null
+}
+
+// ===== 2. Words for the screen =====
+export const UNITS: [MedicineUnit, string, string][] = [
+  ['tablet', 'Tablet', 'tablets'],
+  ['capsule', 'Capsule', 'capsules'],
+  ['bottle', 'Bottle', 'bottles'],
+  ['sachet', 'Sachet', 'sachets'],
+  ['vial', 'Vial', 'vials'],
+  ['ampoule', 'Ampoule', 'ampoules'],
+  ['tube', 'Tube', 'tubes'],
+  ['suppository', 'Suppository', 'suppositories'],
+  ['pessary', 'Pessary', 'pessaries'],
+  ['inhaler', 'Inhaler', 'inhalers'],
+  ['piece', 'Piece', 'pieces'],
+]
+
+export function unitWord(unit: MedicineUnit, count = 1): string {
+  const found = UNITS.find(([key]) => key === unit)
+  if (!found) return unit
+  return count === 1 ? found[1].toLowerCase() : found[2]
+}
+
+// The usual values, so most lines are picked, not typed (pick, never type).
+export const COMMON_STRENGTHS = [
+  '5 mg',
+  '10 mg',
+  '20 mg',
+  '50 mg',
+  '100 mg',
+  '200 mg',
+  '250 mg',
+  '400 mg',
+  '500 mg',
+  '1 g',
+  '100 ml',
+  '5 ml',
+]
+export const COMMON_PER_CARD = [4, 6, 10, 12, 14, 20, 28, 30]
+export const COMMON_PER_PACK = [10, 20, 30, 50, 100, 200, 500, 1000]
+
+// "500 mg · capsule · 10 a card · 100 a pack"
+export function lineWords(line: Medicine): string {
+  const parts = [line.strength ?? 'No strength', unitWord(line.unit)]
+  if (line.per_card) parts.push(`${line.per_card} a card`)
+  if (line.per_pack) parts.push(`${line.per_pack} a pack`)
+  return parts.join(' · ')
+}
+
+// The small word on a line that is not settled yet.
+export function lineState(line: Medicine): 'off' | 'pending' | 'unchecked' | null {
+  if (!line.is_active) return 'off'
+  if (line.status === 'pending') return 'pending'
+  if (line.source === 'starter' && !line.confirmed_at) return 'unchecked'
+  return null
+}
+
+// ===== 3. Reading the list =====
+export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]> {
+  const { data, error } = await client
+    .from('medicines')
+    .select(
+      'id, name, strength, unit, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+    )
+    .order('name')
+    .order('strength')
+    .limit(5000)
+  if (error) throw new Error('The medicine list could not be read.')
+  return (data ?? []) as Medicine[]
+}
+
+// Lines with the same name (any letter case) become one menu, A to Z.
+export function groupMedicines(lines: Medicine[]): MedicineGroup[] {
+  const groups = new Map<string, MedicineGroup>()
+  for (const line of lines) {
+    const key = line.name.trim().toLowerCase()
+    const group = groups.get(key)
+    if (group) group.lines.push(line)
+    else groups.set(key, { name: line.name.trim(), lines: [line] })
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+// ===== 4. Finding a medicine =====
+// Search: names that start with the letters first, then names with a word
+// that starts with them ("clav" finds "Amoxicillin and clavulanic acid").
+export function findGroups(groups: MedicineGroup[], typed: string): MedicineGroup[] {
+  const letters = typed.trim().toLowerCase()
+  if (!letters) return groups
+  const starts = groups.filter((group) => group.name.toLowerCase().startsWith(letters))
+  const words = groups.filter(
+    (group) =>
+      !group.name.toLowerCase().startsWith(letters) &&
+      group.name
+        .toLowerCase()
+        .split(/[\s-]+/)
+        .some((word) => word.startsWith(letters)),
+  )
+  return [...starts, ...words]
+}
+
+// A barcode: the line it was taught to, if any.
+export function findByBarcode(lines: Medicine[], code: string): Medicine | null {
+  const clean = code.trim()
+  return lines.find((line) => line.barcodes.some((barcode) => barcode.code === clean)) ?? null
+}
+
+// How many single letter changes turn one word into the other.
+export function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diagonal = above
+    }
+  }
+  return row[b.length]
+}
+
+// Voice: the names closest to what was heard, best first. One name when it
+// was heard clearly; otherwise up to 3 for the person to choose from.
+export function nearestNames(names: string[], heard: string): string[] {
+  const said = heard.trim().toLowerCase()
+  if (!said) return []
+  const scored = names.map((name) => {
+    const lower = name.toLowerCase()
+    // Compare with the start of the name as long as what was said, so
+    // "amoxicillin" finds "Amoxicillin and clavulanic acid" too.
+    const front = lower.slice(0, Math.max(said.length, 3))
+    const score = Math.min(distance(said, lower), distance(said, front)) / Math.max(said.length, 1)
+    return { name, score }
+  })
+  scored.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name))
+  const close = scored.filter((entry) => entry.score <= 0.5)
+  if (close.length === 0) return []
+  if (close[0].score === 0 && (close.length === 1 || close[1].score > 0)) return [close[0].name]
+  return close.slice(0, 3).map((entry) => entry.name)
+}
+
+// ===== 5. Changes, each through the database's function =====
+function problemWords(message: string | undefined): string {
+  if (message?.includes('Only the owner or the pharmacist')) {
+    return 'Only the owner or the pharmacist can do this.'
+  }
+  if (message?.includes('duplicate key') || message?.includes('medicines_one_per_strength')) {
+    return 'That medicine and strength is already on the list.'
+  }
+  return 'It could not be saved. Check the internet and try again.'
+}
+
+export async function addMedicine(
+  client: SupabaseClient,
+  form: MedicineForm,
+): Promise<{ id: number } | { problem: string }> {
+  const { data, error } = await client.rpc('add_medicine', {
+    med_name: form.name,
+    med_strength: form.strength,
+    med_unit: form.unit,
+    med_per_card: form.per_card,
+    med_per_pack: form.per_pack,
+  })
+  if (error) return { problem: problemWords(error.message) }
+  return { id: Number(data) }
+}
+
+export async function editMedicine(
+  client: SupabaseClient,
+  id: number,
+  form: MedicineForm,
+  active: boolean,
+): Promise<string | null> {
+  const { error } = await client.rpc('edit_medicine', {
+    med_id: id,
+    med_name: form.name,
+    med_strength: form.strength,
+    med_unit: form.unit,
+    med_per_card: form.per_card,
+    med_per_pack: form.per_pack,
+    med_active: active,
+  })
+  return error ? problemWords(error.message) : null
+}
+
+export async function confirmMedicine(client: SupabaseClient, id: number): Promise<string | null> {
+  const { error } = await client.rpc('confirm_medicine', { med_id: id })
+  return error ? problemWords(error.message) : null
+}
+
+export async function teachBarcode(
+  client: SupabaseClient,
+  id: number,
+  code: string,
+): Promise<'taught' | 'already_known' | { problem: string }> {
+  const { data, error } = await client.rpc('teach_barcode', { med_id: id, barcode: code.trim() })
+  if (error) return { problem: problemWords(error.message) }
+  return data === 'already_known' ? 'already_known' : 'taught'
+}
+
+// The owner and the pharmacist manage the list (the database checks again).
+export function canManage(role: string | undefined): boolean {
+  return role === 'owner' || role === 'pharmacist'
+}

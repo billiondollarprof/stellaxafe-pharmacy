@@ -302,6 +302,38 @@ try {
   await page.goto(`${APP}/admin/`)
   await page.getByText('Test Pharmacist A').first().waitFor()
 
+  step('Owner A adds a medicine; it is still there after a refresh')
+  await page.goto(`${APP}/medicines/`)
+  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).waitFor()
+  await page.getByRole('button', { name: 'Add a medicine' }).click()
+  await page.locator('#medicine-name').click()
+  await page.getByLabel('Type to find').fill('Made Up Tonic')
+  await page.getByLabel('Type to find').press('Enter')
+  await page.locator('#medicine-strength').click()
+  await page.getByRole('option', { name: '100 ml', exact: true }).click()
+  await page.locator('#medicine-unit').click()
+  await page.getByRole('option', { name: 'Bottle', exact: true }).click()
+  await page
+    .getByRole('group', { name: 'How many in a pack' })
+    .getByRole('button', { name: '20', exact: true })
+    .click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByText('Added to the list.').waitFor()
+  await page.reload()
+  await page.getByRole('button', { name: 'Made Up Tonic 1 strength' }).click()
+  await page.getByText('100 ml · bottle · 20 a pack').waitFor()
+
+  step('Owner A confirms a starter medicine; it stays confirmed after a refresh')
+  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).click()
+  await page.getByRole('button', { name: 'Confirm', exact: true }).first().click()
+  await page.getByText('Paracetamol confirmed.').waitFor()
+  await page.reload()
+  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).click()
+  if ((await page.getByText('Not checked', { exact: true }).count()) !== 1) {
+    throw new Error('Paracetamol should have one line left to check after one confirm')
+  }
+  await shot(page, 'medicines')
+
   step('Owner A signs out; the pharmacist is still remembered')
   await openMenuItem(page, 'Sign out')
   await page.getByText('Tap your name, then type your PIN.').waitFor()

@@ -31,10 +31,22 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   readability, floating windows and every button pass at phone, tablet and
   desktop widths. `npm run verify` is green.
 
+- Step 2 of the plan, the medicine list (request 286): each medicine is a
+  row with an arrow that opens its strengths. A new pharmacy starts with 90
+  common medicines marked "Not checked" until the owner or pharmacist
+  confirms them. Anybody may add a missing one; a line from sales or the
+  store keeper waits for the owner or pharmacist to confirm it. Lines are
+  switched off, never deleted. Card and pack sizes are quick buttons with
+  Other and Not known. 8 database tests; 12 of 12 deliberate breaks caught.
+- Checked by use (2026-12-08): on a local Supabase, the owner adds a
+  medicine, refreshes and it is still there, confirms a starter medicine,
+  refreshes and it stays confirmed. All screen checks pass.
+
 ## Next
 
-Step 2 of the plan: the medicine list with pack sizes and strengths (request
-286: each medicine opens its own menu of strengths).
+Step 2b: finding a medicine by scan (phone camera or plugged in scanner,
+a new barcode taught once) and by voice (2 to 3 nearest names, 1 when
+clear), request 305. Then step 3, stock batches.
 
 ## Not done yet in this repo
 

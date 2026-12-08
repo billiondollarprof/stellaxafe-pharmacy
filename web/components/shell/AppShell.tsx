@@ -37,6 +37,7 @@ import { SCREENS_TO_FETCH } from './screens'
 // The parts of the pharmacy, in the order of docs/PLAN.md section 4.
 const MENU = [
   { href: '/', icon: 'home', label: 'Home', ready: true },
+  { href: '/medicines/', icon: 'pill', label: 'Medicines', ready: true },
   // The store keeper never sells (Anthony, 2026-12-08), so Sell is not shown.
   { href: '/sell/', icon: 'cart', label: 'Sell', ready: false, notFor: ['store_keeper'] },
   { href: '/stock/', icon: 'box', label: 'Stock', ready: false },

@@ -1,0 +1,291 @@
+/*
+ * medicines.module.css: the Medicines screen and its form. Values match the
+ * Staff screen (admin.module.css), so the app keeps one look.
+ */
+
+/* ===== 1. Page ===== */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.top h2 {
+  flex: 1 1 auto;
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.good {
+  color: var(--grn);
+  margin: 0;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+/* ===== 2. Cards ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  box-shadow:
+    0 1px 2px rgba(15, 34, 56, 0.04),
+    0 14px 30px -20px rgba(15, 34, 56, 0.3);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* ===== 3. The list, one row per medicine name ===== */
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.group {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.groupHead {
+  font: inherit;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 10px 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.groupHead:hover {
+  background: var(--tint-2);
+}
+
+.groupHead b {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.groupHead small {
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+/* The arrow points right when closed and down when open (request 286). */
+.arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--mut);
+  transform: rotate(-90deg);
+  transition: transform 0.15s;
+}
+
+.groupHead[aria-expanded='true'] .arrow {
+  transform: none;
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.lineText {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+
+.tagAmber {
+  background: var(--warn-bg-1);
+  color: var(--amb);
+}
+
+.tagGrey {
+  background: var(--c-eef1f5);
+  color: var(--mut);
+}
+
+/* ===== 4. Buttons ===== */
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.button {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: #8fb4f0;
+}
+
+.primary {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.small {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ===== 5. The form ===== */
+.form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label,
+.pickLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.pick {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pickButtons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  font: inherit;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.tick {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.tick input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+}

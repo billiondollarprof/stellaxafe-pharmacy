@@ -1,0 +1,214 @@
+/*
+ * app/medicines/_parts/MedicineForm.tsx: the form to add a medicine, add
+ * another strength to one, or change a line.
+ *
+ * Why: plan step 2 (docs/PLAN.md). Every box offers choices first (Rhema's
+ * rule, pick never type): the name from the list or Other, the strength from
+ * the usual ones or Other, the unit from a list, and the card and pack sizes
+ * as quick buttons. Sales and the store keeper may add; their line waits for
+ * the owner or pharmacist to confirm it, and the form says so.
+ *
+ * Never: decide who may save. The database refuses what a person may not do.
+ */
+'use client'
+
+import { useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import QuickPick from './QuickPick'
+import styles from './medicines.module.css'
+import SearchSelect from '@/components/options/SearchSelect'
+import {
+  COMMON_PER_CARD,
+  COMMON_PER_PACK,
+  COMMON_STRENGTHS,
+  UNITS,
+  addMedicine,
+  editMedicine,
+  type Medicine,
+  type MedicineForm as Form,
+  type MedicineUnit,
+} from '@/lib/medicines/medicines'
+
+type Props = {
+  client: SupabaseClient
+  // Every name already on the list, to pick from.
+  names: string[]
+  // Adding another strength: the name is set and cannot change here.
+  fixedName?: string
+  // Changing a line: its values to start from.
+  editing?: Medicine
+  manager: boolean
+  onSaved: (name: string, message: string) => void
+  onCancel: () => void
+}
+
+// ===== 1. The form =====
+export default function MedicineForm({
+  client,
+  names,
+  fixedName,
+  editing,
+  manager,
+  onSaved,
+  onCancel,
+}: Props) {
+  const [name, setName] = useState(editing?.name ?? fixedName ?? '')
+  const [typingName, setTypingName] = useState(false)
+  const [strength, setStrength] = useState(editing?.strength ?? '')
+  const [typingStrength, setTypingStrength] = useState(
+    Boolean(editing?.strength && !COMMON_STRENGTHS.includes(editing.strength)),
+  )
+  const [unit, setUnit] = useState<MedicineUnit>(editing?.unit ?? 'tablet')
+  const [perCard, setPerCard] = useState<number | null>(editing?.per_card ?? null)
+  const [perPack, setPerPack] = useState<number | null>(editing?.per_pack ?? null)
+  const [active, setActive] = useState(editing?.is_active ?? true)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const ready = name.trim().length >= 2
+  const title = editing
+    ? `Change ${editing.name}`
+    : fixedName
+      ? `Another strength of ${fixedName}`
+      : 'Add a medicine'
+
+  // ===== 2. Save =====
+  async function save() {
+    setBusy(true)
+    setProblem(null)
+    const form: Form = {
+      name: name.trim(),
+      strength: strength.trim(),
+      unit,
+      per_card: perCard,
+      per_pack: perPack,
+    }
+    if (editing) {
+      const failed = await editMedicine(client, editing.id, form, active)
+      setBusy(false)
+      if (failed) setProblem(failed)
+      else onSaved(form.name, 'Saved.')
+      return
+    }
+    const result = await addMedicine(client, form)
+    setBusy(false)
+    if ('problem' in result) setProblem(result.problem)
+    else
+      onSaved(
+        form.name,
+        manager
+          ? 'Added to the list.'
+          : 'Added. It waits for the owner or pharmacist to confirm it.',
+      )
+  }
+
+  // ===== 3. The boxes =====
+  return (
+    <div className={styles.form}>
+      <h3>{title}</h3>
+
+      {fixedName ? null : (
+        <div className={styles.field}>
+          <label htmlFor="medicine-name">Medicine</label>
+          {typingName || (editing && !fixedName) ? (
+            <input
+              id="medicine-name"
+              className={styles.input}
+              placeholder="Type the name, e.g. Amoxicillin"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoFocus={!editing}
+            />
+          ) : (
+            <SearchSelect
+              id="medicine-name"
+              value={name}
+              options={names.map((each) => ({ value: each, label: each }))}
+              onChange={setName}
+              placeholder="Choose a medicine"
+              onOther={(typed) => {
+                setTypingName(true)
+                setName(typed)
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      <div className={styles.field}>
+        <label htmlFor="medicine-strength">Strength</label>
+        {typingStrength ? (
+          <input
+            id="medicine-strength"
+            className={styles.input}
+            placeholder="e.g. 625 mg, or 125 mg/5 ml"
+            value={strength}
+            onChange={(event) => setStrength(event.target.value)}
+          />
+        ) : (
+          <SearchSelect
+            id="medicine-strength"
+            value={strength}
+            options={COMMON_STRENGTHS.map((each) => ({ value: each, label: each }))}
+            onChange={setStrength}
+            placeholder="Choose the strength"
+            onOther={(typed) => {
+              setTypingStrength(true)
+              setStrength(typed)
+            }}
+          />
+        )}
+      </div>
+
+      <div className={styles.field}>
+        <label htmlFor="medicine-unit">Counted in</label>
+        <SearchSelect
+          id="medicine-unit"
+          value={unit}
+          options={UNITS.map(([key, words]) => ({ value: key, label: words }))}
+          onChange={(value) => setUnit(value as MedicineUnit)}
+          placeholder="Choose the unit"
+        />
+      </div>
+
+      <QuickPick
+        label="How many on a card"
+        choices={COMMON_PER_CARD}
+        value={perCard}
+        onChange={setPerCard}
+      />
+      <QuickPick
+        label="How many in a pack"
+        choices={COMMON_PER_PACK}
+        value={perPack}
+        onChange={setPerPack}
+      />
+
+      {editing ? (
+        <label className={styles.tick}>
+          <input
+            type="checkbox"
+            checked={active}
+            onChange={(event) => setActive(event.target.checked)}
+          />
+          In use. Untick to take it off the list for selling; it is never deleted.
+        </label>
+      ) : null}
+
+      {problem ? <p className={styles.error}>{problem}</p> : null}
+      <div className={styles.buttons}>
+        <button type="button" className={styles.button} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary}`}
+          onClick={save}
+          disabled={busy || !ready}
+        >
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </div>
+  )
+}
