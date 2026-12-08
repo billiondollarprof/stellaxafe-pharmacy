@@ -63,8 +63,9 @@ next one starts.
      (under 20,000 naira);
    - uploading the supplier's spreadsheet, which is matched to the
      medicine list and then approved line by line.
-   - Later, as paid extras (see section 6): reading a photo of the
-     supplier's invoice, and reading it aloud.
+   - speaking the names (see "Three ways" below), each line confirmed;
+   - later, as a paid extra (see section 6): reading a photo of the
+     supplier's invoice.
 5. **Orders to the supplier.** The app prepares the list from what is low.
    It is sent to the supplier on WhatsApp or as a printout. When the goods
    come, each line is ticked "Arrived as ordered", or changed to what came:
@@ -76,34 +77,50 @@ next one starts.
 7. **Reports for the owner.** Today's sales, sales by medicine and by
    staff, what the stock is worth, what is low, what expires soon.
 
-**ASK 2 (patient data, NDPA 2023):** at a sale, should the pharmacy keep
-any customer detail? My suggestion: nothing by default; a customer's name
-and phone only when the pharmacy chooses to (for a prescription, or to
-remind them about a refill). This is the law's area, so it is your call.
+**Customer details (decided 2026-12-08, request 304):** kept by default,
+because they come with a prescription; the owner can switch it off.
+
+**Three ways to find a medicine, everywhere (request 305, 2026-12-08):**
+- **Search** by the first letters.
+- **Scan** a barcode: the camera on a phone (iPhone or Android), or a
+  plugged in scanner, which types into the search box by itself. A barcode
+  seen for the first time is taught once ("Which medicine is this?") and
+  then known for everybody in that pharmacy.
+- **Speak** the name. The app shows the 2 or 3 nearest medicines on the
+  list, or just one when it heard clearly, and the person taps the right
+  one. In Stock in, many names can be said in a row; each is added as
+  "heard, please confirm" and the person confirms each line. A scanned
+  barcode, a spreadsheet or a typed invoice counts as sure; a spoken line
+  always waits for the person's confirm.
 
 ## 4b. Clinics, doctors and prescriptions (request 304, his design)
 
 Anthony, 2026-12-08. Built after the medicine list, stock and walk in sales
 (step 2 to 6), because a prescription is picked from the medicine list
-(order waiting for his yes).
+(order agreed 2026-12-08).
 
 1. **Two ways to join.** A place joins either as **a pharmacy** (drugstore
    only: owner, pharmacist, sales, store keeper) or as **a clinic with a
    pharmacy**, which also gets the **doctor** role.
 2. **A doctor writes a prescription**: the patient's name, then each
    medicine, strength, dose, how often and how many days, then Send.
-3. **Where it goes.** By default to the clinic's own pharmacy. The doctor can
+3. **Where it goes.** By default to the clinic's own pharmacy, with no
+   consent tick, because the details stay inside the clinic. The doctor can
    change it and pick another pharmacy on the platform close by, including
-   one that joined as just a pharmacy. Before it goes to another business,
-   the doctor ticks that the patient agreed (NDPA 2023).
+   one that joined as just a pharmacy. Then the doctor ticks that the
+   patient agreed (NDPA 2023).
 4. **The pharmacist sees it arrive** and dispenses, as in Rhema. The sale is
    recorded against the prescription, with the patient's name.
 5. **Not in stock: sent back.** Any medicine the pharmacy does not have, the
    pharmacist sends back to the doctor with the reason. The doctor then
-   sends it to another pharmacy, or leaves it.
-6. **Walk in sales stay.** Someone comes with a paper prescription, or none,
+   sends it to another pharmacy, or leaves it. A pharmacy that sends a
+   prescription back keeps none of the patient's details: its history shows
+   only "Prescription from Dr X, sent back".
+6. **History.** A dispensed prescription shows in the pharmacy's history
+   with the doctor, what was sold and the amounts.
+7. **Walk in sales stay.** Someone comes with a paper prescription, or none,
    and the medicines are picked and sold as usual.
-7. **Patient details** that come with a prescription are kept by default; the
+8. **Patient details** that come with a prescription are kept by default; the
    owner can switch this off.
 
 ## 5. Made up data for the demo
@@ -117,7 +134,7 @@ sales, so the client can press every button. No real person's details.
 |---|---|---|
 | The database | A new Supabase account (you set it up) | Live and testing |
 | Reading an invoice photo | An AI reading service | Paid per page |
-| Reading stock aloud | Speech to text | Paid per minute |
+| Speaking medicine names | The phone or browser's own speech recognition | Free; a paid speech service only if it hears badly |
 | SMS or WhatsApp reminders | An SMS or WhatsApp provider | Paid per message; the pharmacy buys credits |
 | POS sales coming in by themselves | Moniepoint and OPay (they send a message the moment a POS payment happens) | Free to receive, needs the pharmacy's own account keys |
 | Monthly subscription | A payment service such as Paystack | Takes a share of each payment |

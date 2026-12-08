@@ -5,15 +5,14 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-1. **Prescriptions from doctors** (request 304): his design is in
-   `docs/PLAN.md` part 4b. Waiting for his yes on building it after walk in
-   sales.
-2. Later: the new Supabase account with a live and a testing project, and a
+1. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
-3. Photos for the sign in screen, if wanted. Until then it is plain blue.
+2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 ## Decided
 
+- 2026-12-08: prescriptions from doctors come after walk in sales (plan
+  part 4b). Search, scan and voice find a medicine everywhere (plan part 4).
 - 2026-12-08: customer details are kept by default (they come with a
   prescription); the owner can switch it off (request 304).
 - 2026-12-08: four roles: owner, pharmacist, sales and store keeper. The
