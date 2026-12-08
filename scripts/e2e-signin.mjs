@@ -302,9 +302,17 @@ try {
   await page.goto(`${APP}/admin/`)
   await page.getByText('Test Pharmacist A').first().waitFor()
 
-  step('Owner A adds a medicine; it is still there after a refresh')
+  step('Owner A has the full starter list, medicines and supplies')
   await page.goto(`${APP}/medicines/`)
-  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).waitFor()
+  const paracetamol = page.getByRole('button', { name: /^Paracetamol \d+ strengths$/ })
+  await paracetamol.waitFor()
+  const medicineTab = await page.getByRole('tab', { name: /^Medicines \(\d+\)$/ }).innerText()
+  const supplyTab = await page.getByRole('tab', { name: /^Supplies \(\d+\)$/ }).innerText()
+  if (Number(medicineTab.match(/\d+/)[0]) < 500 || Number(supplyTab.match(/\d+/)[0]) < 100) {
+    throw new Error(`The starter list is short: ${medicineTab}, ${supplyTab}`)
+  }
+
+  step('Owner A adds a medicine; it is still there after a refresh')
   await page.getByRole('button', { name: 'Add a medicine' }).click()
   await page.locator('#medicine-name').click()
   await page.getByLabel('Type to find').fill('Made Up Tonic')
@@ -312,6 +320,7 @@ try {
   await page.locator('#medicine-strength').click()
   await page.getByRole('option', { name: '100 ml', exact: true }).click()
   await page.locator('#medicine-unit').click()
+  await page.getByLabel('Type to find').fill('Bottle')
   await page.getByRole('option', { name: 'Bottle', exact: true }).click()
   await page
     .getByRole('group', { name: 'How many in a pack' })
@@ -323,14 +332,34 @@ try {
   await page.getByRole('button', { name: 'Made Up Tonic 1 strength' }).click()
   await page.getByText('100 ml · bottle · 20 a pack').waitFor()
 
+  step('Owner A adds a supply on Supplies; a refresh keeps the tab and the supply')
+  await page.getByRole('tab', { name: /^Supplies/ }).click()
+  await page.getByRole('button', { name: 'Add a supply' }).click()
+  await page.locator('#medicine-name').click()
+  await page.getByLabel('Type to find').fill('Made Up Splint')
+  await page.getByLabel('Type to find').press('Enter')
+  await page.locator('#medicine-strength').click()
+  await page.getByRole('option', { name: 'Large', exact: true }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByText('Added to the list.').waitFor()
+  await page.reload()
+  await page.getByRole('button', { name: 'Made Up Splint 1 size' }).click()
+  await page.getByText('Large · piece').waitFor()
+  await page.getByRole('tab', { name: /^Medicines/ }).click()
+  await paracetamol.waitFor()
+  if (await page.getByRole('button', { name: /^Made Up Splint/ }).count()) {
+    throw new Error('The supply shows on the Medicines tab')
+  }
+
   step('Owner A confirms a starter medicine; it stays confirmed after a refresh')
-  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).click()
+  await paracetamol.click()
+  const before = await page.getByText('Not checked', { exact: true }).count()
   await page.getByRole('button', { name: 'Confirm', exact: true }).first().click()
   await page.getByText('Paracetamol confirmed.').waitFor()
   await page.reload()
-  await page.getByRole('button', { name: 'Paracetamol 2 strengths' }).click()
-  if ((await page.getByText('Not checked', { exact: true }).count()) !== 1) {
-    throw new Error('Paracetamol should have one line left to check after one confirm')
+  await paracetamol.click()
+  if ((await page.getByText('Not checked', { exact: true }).count()) !== before - 1) {
+    throw new Error('Paracetamol should have one line fewer to check after one confirm')
   }
   await shot(page, 'medicines')
 

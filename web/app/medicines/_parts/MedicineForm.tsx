@@ -5,7 +5,8 @@
  * Why: plan step 2 (docs/PLAN.md). Every box offers choices first (Rhema's
  * rule, pick never type): the name from the list or Other, the strength from
  * the usual ones or Other, the unit from a list, and the card and pack sizes
- * as quick buttons. Sales and the store keeper may add; their line waits for
+ * as quick buttons. A line is a medicine or a supply (request 306); a
+ * supply has a size instead of a strength and no card. Sales and the store keeper may add; their line waits for
  * the owner or pharmacist to confirm it, and the form says so.
  *
  * Never: decide who may save. The database refuses what a person may not do.
@@ -20,25 +21,29 @@ import SearchSelect from '@/components/options/SearchSelect'
 import {
   COMMON_PER_CARD,
   COMMON_PER_PACK,
+  COMMON_SIZES,
   COMMON_STRENGTHS,
   UNITS,
   addMedicine,
   editMedicine,
   type Medicine,
   type MedicineForm as Form,
+  type MedicineKind,
   type MedicineUnit,
 } from '@/lib/medicines/medicines'
 
 type Props = {
   client: SupabaseClient
-  // Every name already on the list, to pick from.
-  names: string[]
+  // Every name already on the list, to pick from, medicines and supplies.
+  names: Record<MedicineKind, string[]>
+  // Which one a new line starts as (the tab the person is on).
+  startKind: MedicineKind
   // Adding another strength: the name is set and cannot change here.
   fixedName?: string
   // Changing a line: its values to start from.
   editing?: Medicine
   manager: boolean
-  onSaved: (name: string, message: string) => void
+  onSaved: (name: string, message: string, kind: MedicineKind) => void
   onCancel: () => void
 }
 
@@ -46,19 +51,28 @@ type Props = {
 export default function MedicineForm({
   client,
   names,
+  startKind,
   fixedName,
   editing,
   manager,
   onSaved,
   onCancel,
 }: Props) {
+  const [kind, setKind] = useState<MedicineKind>(editing?.kind ?? startKind)
+  const supply = kind === 'supply'
   const [name, setName] = useState(editing?.name ?? fixedName ?? '')
   const [typingName, setTypingName] = useState(false)
   const [strength, setStrength] = useState(editing?.strength ?? '')
   const [typingStrength, setTypingStrength] = useState(
-    Boolean(editing?.strength && !COMMON_STRENGTHS.includes(editing.strength)),
+    Boolean(
+      editing?.strength &&
+      !COMMON_STRENGTHS.includes(editing.strength) &&
+      !COMMON_SIZES.includes(editing.strength),
+    ),
   )
-  const [unit, setUnit] = useState<MedicineUnit>(editing?.unit ?? 'tablet')
+  const [unit, setUnit] = useState<MedicineUnit>(
+    editing?.unit ?? (startKind === 'supply' ? 'piece' : 'tablet'),
+  )
   const [perCard, setPerCard] = useState<number | null>(editing?.per_card ?? null)
   const [perPack, setPerPack] = useState<number | null>(editing?.per_pack ?? null)
   const [active, setActive] = useState(editing?.is_active ?? true)
@@ -69,8 +83,12 @@ export default function MedicineForm({
   const title = editing
     ? `Change ${editing.name}`
     : fixedName
-      ? `Another strength of ${fixedName}`
-      : 'Add a medicine'
+      ? supply
+        ? `Another size of ${fixedName}`
+        : `Another strength of ${fixedName}`
+      : supply
+        ? 'Add a supply'
+        : 'Add a medicine'
 
   // ===== 2. Save =====
   async function save() {
@@ -80,14 +98,15 @@ export default function MedicineForm({
       name: name.trim(),
       strength: strength.trim(),
       unit,
-      per_card: perCard,
+      kind,
+      per_card: supply ? null : perCard,
       per_pack: perPack,
     }
     if (editing) {
       const failed = await editMedicine(client, editing.id, form, active)
       setBusy(false)
       if (failed) setProblem(failed)
-      else onSaved(form.name, 'Saved.')
+      else onSaved(form.name, 'Saved.', kind)
       return
     }
     const result = await addMedicine(client, form)
@@ -99,6 +118,7 @@ export default function MedicineForm({
         manager
           ? 'Added to the list.'
           : 'Added. It waits for the owner or pharmacist to confirm it.',
+        kind,
       )
   }
 
@@ -108,13 +128,42 @@ export default function MedicineForm({
       <h3>{title}</h3>
 
       {fixedName ? null : (
+        <div className={styles.pick} role="group" aria-label="Medicine or supply">
+          <span className={styles.pickLabel}>Medicine or supply</span>
+          <div className={styles.pickButtons}>
+            {(
+              [
+                ['medicine', 'Medicine'],
+                ['supply', 'Supply, e.g. syringe, gloves'],
+              ] as const
+            ).map(([key, words]) => (
+              <button
+                key={key}
+                type="button"
+                className={styles.chip}
+                aria-pressed={kind === key}
+                onClick={() => {
+                  setKind(key)
+                  if (!editing) setUnit(key === 'supply' ? 'piece' : 'tablet')
+                }}
+              >
+                {words}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {fixedName ? null : (
         <div className={styles.field}>
-          <label htmlFor="medicine-name">Medicine</label>
+          <label htmlFor="medicine-name">{supply ? 'Supply' : 'Medicine'}</label>
           {typingName || (editing && !fixedName) ? (
             <input
               id="medicine-name"
               className={styles.input}
-              placeholder="Type the name, e.g. Amoxicillin"
+              placeholder={
+                supply ? 'Type the name, e.g. Crepe bandage' : 'Type the name, e.g. Amoxicillin'
+              }
               value={name}
               onChange={(event) => setName(event.target.value)}
               autoFocus={!editing}
@@ -123,9 +172,9 @@ export default function MedicineForm({
             <SearchSelect
               id="medicine-name"
               value={name}
-              options={names.map((each) => ({ value: each, label: each }))}
+              options={names[kind].map((each) => ({ value: each, label: each }))}
               onChange={setName}
-              placeholder="Choose a medicine"
+              placeholder={supply ? 'Choose a supply' : 'Choose a medicine'}
               onOther={(typed) => {
                 setTypingName(true)
                 setName(typed)
@@ -136,12 +185,12 @@ export default function MedicineForm({
       )}
 
       <div className={styles.field}>
-        <label htmlFor="medicine-strength">Strength</label>
+        <label htmlFor="medicine-strength">{supply ? 'Size' : 'Strength'}</label>
         {typingStrength ? (
           <input
             id="medicine-strength"
             className={styles.input}
-            placeholder="e.g. 625 mg, or 125 mg/5 ml"
+            placeholder={supply ? 'e.g. 10 cm, 22G, 7.5' : 'e.g. 625 mg, or 125 mg/5 ml'}
             value={strength}
             onChange={(event) => setStrength(event.target.value)}
           />
@@ -149,9 +198,12 @@ export default function MedicineForm({
           <SearchSelect
             id="medicine-strength"
             value={strength}
-            options={COMMON_STRENGTHS.map((each) => ({ value: each, label: each }))}
+            options={(supply ? COMMON_SIZES : COMMON_STRENGTHS).map((each) => ({
+              value: each,
+              label: each,
+            }))}
             onChange={setStrength}
-            placeholder="Choose the strength"
+            placeholder={supply ? 'Choose the size' : 'Choose the strength'}
             onOther={(typed) => {
               setTypingStrength(true)
               setStrength(typed)
@@ -171,12 +223,14 @@ export default function MedicineForm({
         />
       </div>
 
-      <QuickPick
-        label="How many on a card"
-        choices={COMMON_PER_CARD}
-        value={perCard}
-        onChange={setPerCard}
-      />
+      {supply ? null : (
+        <QuickPick
+          label="How many on a card"
+          choices={COMMON_PER_CARD}
+          value={perCard}
+          onChange={setPerCard}
+        />
+      )}
       <QuickPick
         label="How many in a pack"
         choices={COMMON_PER_PACK}

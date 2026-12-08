@@ -21,6 +21,7 @@ function line(over: Partial<Medicine>): Medicine {
     name: 'Amoxicillin',
     strength: '500 mg',
     unit: 'capsule',
+    kind: 'medicine',
     per_card: null,
     per_pack: null,
     status: 'standard',

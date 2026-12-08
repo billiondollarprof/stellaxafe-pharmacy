@@ -5,7 +5,8 @@
 -- one strength (Amoxicillin 500 mg capsule), with the unit it is counted in
 -- and, when known, how many units are on a card and in a pack. Barcodes are
 -- taught to a line once and then known for everybody in that pharmacy. A
--- new pharmacy starts with a starter list of medicines common in Nigeria.
+-- new pharmacy starts with a starter list of medicines and supplies common
+-- in Nigeria (the list itself is in 20261208130000_starter_list.sql).
 --
 -- Why: the plan, step 2 (docs/PLAN.md), and Anthony's words: request 286
 -- (2026-12-06) "each medicine button has its own menu" of strengths; request
@@ -25,16 +26,21 @@
 --   - Every write goes through a function, so the app is never trusted with
 --     the pharmacy, the status or the author.
 --
+--   - A line is a medicine or a supply (syringes, gloves, test strips):
+--     Anthony, 2026-12-08 (request 306), "So we'll have supplies list."
+--
 -- Never: let one pharmacy see, change or teach anything on another's list.
 -- =============================================================================
 
 
 -- ===== 1. The units a medicine is counted in ==================================
--- The smallest thing sold on its own: a tablet, a bottle, a sachet.
+-- The smallest thing sold on its own: a tablet, a bottle, a sachet, and for
+-- supplies a piece, a pair of gloves, a roll of cotton wool, a box.
 
 create type public.medicine_unit as enum (
   'tablet', 'capsule', 'bottle', 'sachet', 'vial', 'ampoule', 'tube',
-  'suppository', 'pessary', 'inhaler', 'piece'
+  'suppository', 'pessary', 'inhaler', 'piece',
+  'pack', 'box', 'roll', 'pair', 'set', 'strip', 'kit'
 );
 
 
@@ -46,6 +52,8 @@ create table public.medicines (
   name          text not null check (length(trim(name)) between 2 and 120),
   strength      text check (strength is null or length(trim(strength)) between 1 and 60),
   unit          public.medicine_unit not null default 'tablet',
+  -- A medicine, or a supply such as a syringe or gloves (request 306).
+  kind          text not null default 'medicine' check (kind in ('medicine', 'supply')),
   -- How many units on one card (a strip), and in one pack. Unknown: empty.
   per_card      integer check (per_card is null or per_card between 1 and 1000),
   per_pack      integer check (per_pack is null or per_pack between 1 and 100000),
@@ -95,102 +103,16 @@ create trigger medicine_barcodes_activity after insert on public.medicine_barcod
 
 create table private.starter_medicines (
   id        bigint generated always as identity primary key,
-  name      text not null,
-  strength  text,
-  unit      public.medicine_unit not null
+  name      text not null check (length(trim(name)) between 2 and 120),
+  strength  text check (strength is null or length(trim(strength)) between 1 and 60),
+  unit      public.medicine_unit not null,
+  kind      text not null default 'medicine' check (kind in ('medicine', 'supply'))
 );
 
-insert into private.starter_medicines (name, strength, unit) values
-  ('Paracetamol', '500 mg', 'tablet'),
-  ('Paracetamol', '120 mg/5 ml syrup', 'bottle'),
-  ('Ibuprofen', '200 mg', 'tablet'),
-  ('Ibuprofen', '400 mg', 'tablet'),
-  ('Ibuprofen', '100 mg/5 ml suspension', 'bottle'),
-  ('Diclofenac', '50 mg', 'tablet'),
-  ('Diclofenac', '75 mg/3 ml injection', 'ampoule'),
-  ('Aspirin', '75 mg', 'tablet'),
-  ('Tramadol', '50 mg', 'capsule'),
-  ('Amoxicillin', '250 mg', 'capsule'),
-  ('Amoxicillin', '500 mg', 'capsule'),
-  ('Amoxicillin', '125 mg/5 ml suspension', 'bottle'),
-  ('Amoxicillin and clavulanic acid', '625 mg', 'tablet'),
-  ('Amoxicillin and clavulanic acid', '1 g', 'tablet'),
-  ('Ampicillin and cloxacillin', '500 mg', 'capsule'),
-  ('Ciprofloxacin', '500 mg', 'tablet'),
-  ('Levofloxacin', '500 mg', 'tablet'),
-  ('Metronidazole', '200 mg', 'tablet'),
-  ('Metronidazole', '400 mg', 'tablet'),
-  ('Metronidazole', '200 mg/5 ml suspension', 'bottle'),
-  ('Azithromycin', '500 mg', 'tablet'),
-  ('Erythromycin', '500 mg', 'tablet'),
-  ('Cefuroxime', '500 mg', 'tablet'),
-  ('Ceftriaxone', '1 g injection', 'vial'),
-  ('Doxycycline', '100 mg', 'capsule'),
-  ('Co-trimoxazole', '480 mg', 'tablet'),
-  ('Nitrofurantoin', '100 mg', 'capsule'),
-  ('Fluconazole', '150 mg', 'capsule'),
-  ('Clotrimazole', '1% cream', 'tube'),
-  ('Clotrimazole', '500 mg', 'pessary'),
-  ('Artemether and lumefantrine', '20/120 mg', 'tablet'),
-  ('Artemether and lumefantrine', '80/480 mg', 'tablet'),
-  ('Artesunate', '60 mg injection', 'vial'),
-  ('Dihydroartemisinin and piperaquine', '40/320 mg', 'tablet'),
-  ('Sulfadoxine and pyrimethamine', '500/25 mg', 'tablet'),
-  ('Albendazole', '400 mg', 'tablet'),
-  ('Mebendazole', '100 mg', 'tablet'),
-  ('Omeprazole', '20 mg', 'capsule'),
-  ('Esomeprazole', '40 mg', 'tablet'),
-  ('Ranitidine', '150 mg', 'tablet'),
-  ('Magnesium trisilicate', null, 'tablet'),
-  ('Antacid', 'suspension', 'bottle'),
-  ('Metoclopramide', '10 mg', 'tablet'),
-  ('Hyoscine butylbromide', '10 mg', 'tablet'),
-  ('Loperamide', '2 mg', 'capsule'),
-  ('Oral rehydration salts', null, 'sachet'),
-  ('Zinc sulfate', '20 mg', 'tablet'),
-  ('Bisacodyl', '5 mg', 'tablet'),
-  ('Amlodipine', '5 mg', 'tablet'),
-  ('Amlodipine', '10 mg', 'tablet'),
-  ('Lisinopril', '10 mg', 'tablet'),
-  ('Losartan', '50 mg', 'tablet'),
-  ('Nifedipine', '20 mg', 'tablet'),
-  ('Hydrochlorothiazide', '25 mg', 'tablet'),
-  ('Methyldopa', '250 mg', 'tablet'),
-  ('Atenolol', '50 mg', 'tablet'),
-  ('Furosemide', '40 mg', 'tablet'),
-  ('Atorvastatin', '20 mg', 'tablet'),
-  ('Metformin', '500 mg', 'tablet'),
-  ('Metformin', '850 mg', 'tablet'),
-  ('Glibenclamide', '5 mg', 'tablet'),
-  ('Glimepiride', '2 mg', 'tablet'),
-  ('Insulin, soluble', '100 IU/ml', 'vial'),
-  ('Salbutamol', '4 mg', 'tablet'),
-  ('Salbutamol', '100 mcg', 'inhaler'),
-  ('Prednisolone', '5 mg', 'tablet'),
-  ('Chlorphenamine', '4 mg', 'tablet'),
-  ('Loratadine', '10 mg', 'tablet'),
-  ('Cetirizine', '10 mg', 'tablet'),
-  ('Promethazine', '25 mg', 'tablet'),
-  ('Cough syrup', null, 'bottle'),
-  ('Folic acid', '5 mg', 'tablet'),
-  ('Ferrous sulfate', '200 mg', 'tablet'),
-  ('Vitamin B complex', null, 'tablet'),
-  ('Vitamin C', '100 mg', 'tablet'),
-  ('Multivitamin', 'syrup', 'bottle'),
-  ('Calcium and vitamin D', null, 'tablet'),
-  ('Diazepam', '5 mg', 'tablet'),
-  ('Amitriptyline', '25 mg', 'tablet'),
-  ('Carbamazepine', '200 mg', 'tablet'),
-  ('Hydrocortisone', '1% cream', 'tube'),
-  ('Gentamicin', '80 mg/2 ml injection', 'ampoule'),
-  ('Water for injection', '10 ml', 'ampoule'),
-  ('Normal saline', '0.9% 500 ml', 'bottle'),
-  ('Dextrose', '5% 500 ml', 'bottle'),
-  ('Syringe', '5 ml', 'piece'),
-  ('Cotton wool', null, 'piece'),
-  ('Gauze bandage', null, 'piece'),
-  ('Methylated spirit', null, 'bottle'),
-  ('Povidone iodine', null, 'bottle');
+create unique index starter_medicines_one_per_strength
+  on private.starter_medicines (lower(trim(name)), lower(trim(coalesce(strength, ''))));
+
+-- The lines themselves are added by 20261208130000_starter_list.sql.
 
 
 -- ===== 5. Who may confirm and edit the list ===================================
@@ -216,7 +138,7 @@ grant  execute on function private.can_manage_medicines() to authenticated;
 
 create function private.add_medicine(
   med_name text, med_strength text, med_unit public.medicine_unit,
-  med_per_card integer, med_per_pack integer
+  med_per_card integer, med_per_pack integer, med_kind text default 'medicine'
 )
 returns bigint
 language plpgsql
@@ -241,9 +163,10 @@ begin
   if found_id is not null then
     return found_id;
   end if;
-  insert into public.medicines (pharmacy_id, name, strength, unit, per_card, per_pack, status, source, added_by)
+  insert into public.medicines (pharmacy_id, name, strength, unit, kind, per_card, per_pack, status, source, added_by)
   values (
-    place, clean_name, clean_str, coalesce(med_unit, 'tablet'), med_per_card, med_per_pack,
+    place, clean_name, clean_str, coalesce(med_unit, 'tablet'), coalesce(med_kind, 'medicine'),
+    med_per_card, med_per_pack,
     case when manager then 'standard' else 'pending' end,
     case when manager then 'pharmacy' else 'staff' end,
     (select auth.uid())
@@ -258,7 +181,7 @@ $$;
 
 create function private.edit_medicine(
   med_id bigint, med_name text, med_strength text, med_unit public.medicine_unit,
-  med_per_card integer, med_per_pack integer, med_active boolean
+  med_per_card integer, med_per_pack integer, med_active boolean, med_kind text default null
 )
 returns void
 language plpgsql
@@ -273,6 +196,7 @@ begin
   set name = trim(med_name),
       strength = nullif(trim(coalesce(med_strength, '')), ''),
       unit = med_unit,
+      kind = coalesce(med_kind, kind),
       per_card = med_per_card,
       per_pack = med_per_pack,
       is_active = med_active
@@ -359,8 +283,8 @@ begin
   where email = lower(trim(owner_email)) and status = 'waiting';
   insert into public.staff_invites (pharmacy_id, email, full_name, role)
   values (new_id, lower(trim(owner_email)), trim(owner_name), 'owner');
-  insert into public.medicines (pharmacy_id, name, strength, unit, status, source)
-  select new_id, s.name, s.strength, s.unit, 'standard', 'starter'
+  insert into public.medicines (pharmacy_id, name, strength, unit, kind, status, source)
+  select new_id, s.name, s.strength, s.unit, s.kind, 'standard', 'starter'
   from private.starter_medicines s
   order by s.id;
   return new_id;
@@ -374,12 +298,12 @@ revoke all on public.medicines, public.medicine_barcodes from anon, authenticate
 revoke all on private.starter_medicines from public, anon, authenticated;
 grant select on public.medicines, public.medicine_barcodes to authenticated;
 
-revoke execute on function private.add_medicine(text, text, public.medicine_unit, integer, integer) from public, anon;
-revoke execute on function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean) from public, anon;
+revoke execute on function private.add_medicine(text, text, public.medicine_unit, integer, integer, text) from public, anon;
+revoke execute on function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text) from public, anon;
 revoke execute on function private.confirm_medicine(bigint) from public, anon;
 revoke execute on function private.teach_barcode(bigint, text) from public, anon;
-grant  execute on function private.add_medicine(text, text, public.medicine_unit, integer, integer) to authenticated;
-grant  execute on function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean) to authenticated;
+grant  execute on function private.add_medicine(text, text, public.medicine_unit, integer, integer, text) to authenticated;
+grant  execute on function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text) to authenticated;
 grant  execute on function private.confirm_medicine(bigint) to authenticated;
 grant  execute on function private.teach_barcode(bigint, text) to authenticated;
 
@@ -407,17 +331,17 @@ create policy medicine_barcodes_read on public.medicine_barcodes
 
 create function public.add_medicine(
   med_name text, med_strength text, med_unit public.medicine_unit,
-  med_per_card integer, med_per_pack integer
+  med_per_card integer, med_per_pack integer, med_kind text default 'medicine'
 )
 returns bigint language sql security invoker set search_path = ''
-as $$ select private.add_medicine(med_name, med_strength, med_unit, med_per_card, med_per_pack); $$;
+as $$ select private.add_medicine(med_name, med_strength, med_unit, med_per_card, med_per_pack, med_kind); $$;
 
 create function public.edit_medicine(
   med_id bigint, med_name text, med_strength text, med_unit public.medicine_unit,
-  med_per_card integer, med_per_pack integer, med_active boolean
+  med_per_card integer, med_per_pack integer, med_active boolean, med_kind text default null
 )
 returns void language sql security invoker set search_path = ''
-as $$ select private.edit_medicine(med_id, med_name, med_strength, med_unit, med_per_card, med_per_pack, med_active); $$;
+as $$ select private.edit_medicine(med_id, med_name, med_strength, med_unit, med_per_card, med_per_pack, med_active, med_kind); $$;
 
 create function public.confirm_medicine(med_id bigint)
 returns void language sql security invoker set search_path = ''
@@ -427,11 +351,11 @@ create function public.teach_barcode(med_id bigint, barcode text)
 returns text language sql security invoker set search_path = ''
 as $$ select private.teach_barcode(med_id, barcode); $$;
 
-revoke execute on function public.add_medicine(text, text, public.medicine_unit, integer, integer) from public, anon;
-revoke execute on function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean) from public, anon;
+revoke execute on function public.add_medicine(text, text, public.medicine_unit, integer, integer, text) from public, anon;
+revoke execute on function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text) from public, anon;
 revoke execute on function public.confirm_medicine(bigint) from public, anon;
 revoke execute on function public.teach_barcode(bigint, text) from public, anon;
-grant  execute on function public.add_medicine(text, text, public.medicine_unit, integer, integer) to authenticated;
-grant  execute on function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean) to authenticated;
+grant  execute on function public.add_medicine(text, text, public.medicine_unit, integer, integer, text) to authenticated;
+grant  execute on function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text) to authenticated;
 grant  execute on function public.confirm_medicine(bigint) to authenticated;
 grant  execute on function public.teach_barcode(bigint, text) to authenticated;

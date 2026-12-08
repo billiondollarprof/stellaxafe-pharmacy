@@ -51,8 +51,9 @@ next one starts.
 2. **The medicine list.** Each medicine opens its own menu of strengths
    and forms (request 286). Each one has its pack sizes, for example 1
    pack = 10 cards = 100 tablets, so stock can come in by the pack and go
-   out by the card or the tablet. A starter list of medicines common in
-   Nigeria. Pick, never type: "Other" is always there and what is typed is
+   out by the card or the tablet. A starter list of about 1,300 lines
+   (every line of Rhema's list and more), with supplies as their own list,
+   all "Not checked" until the pharmacy confirms (request 306). Pick, never type: "Other" is always there and what is typed is
    saved to the list.
 3. **Stock.** Each delivery is kept as a batch with its batch number,
    expiry date, cost price and selling price. What expires first is sold

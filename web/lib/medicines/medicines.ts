@@ -26,12 +26,23 @@ export type MedicineUnit =
   | 'pessary'
   | 'inhaler'
   | 'piece'
+  | 'pack'
+  | 'box'
+  | 'roll'
+  | 'pair'
+  | 'set'
+  | 'strip'
+  | 'kit'
+
+// A medicine, or a supply such as a syringe or gloves (request 306).
+export type MedicineKind = 'medicine' | 'supply'
 
 export type Medicine = {
   id: number
   name: string
   strength: string | null
   unit: MedicineUnit
+  kind: MedicineKind
   per_card: number | null
   per_pack: number | null
   status: 'standard' | 'pending'
@@ -49,6 +60,7 @@ export type MedicineForm = {
   name: string
   strength: string
   unit: MedicineUnit
+  kind: MedicineKind
   per_card: number | null
   per_pack: number | null
 }
@@ -66,6 +78,13 @@ export const UNITS: [MedicineUnit, string, string][] = [
   ['pessary', 'Pessary', 'pessaries'],
   ['inhaler', 'Inhaler', 'inhalers'],
   ['piece', 'Piece', 'pieces'],
+  ['pack', 'Pack', 'packs'],
+  ['box', 'Box', 'boxes'],
+  ['roll', 'Roll', 'rolls'],
+  ['pair', 'Pair', 'pairs'],
+  ['set', 'Set', 'sets'],
+  ['strip', 'Strip', 'strips'],
+  ['kit', 'Kit', 'kits'],
 ]
 
 export function unitWord(unit: MedicineUnit, count = 1): string {
@@ -88,6 +107,21 @@ export const COMMON_STRENGTHS = [
   '1 g',
   '100 ml',
   '5 ml',
+]
+// The usual sizes of a supply: gloves, bandages, syringes, cannulas.
+export const COMMON_SIZES = [
+  'Small',
+  'Medium',
+  'Large',
+  'Adult',
+  'Child',
+  '2 ml',
+  '5 ml',
+  '10 ml',
+  '7.5 cm',
+  '10 cm',
+  '22G',
+  '24G',
 ]
 export const COMMON_PER_CARD = [4, 6, 10, 12, 14, 20, 28, 30]
 export const COMMON_PER_PACK = [10, 20, 30, 50, 100, 200, 500, 1000]
@@ -113,7 +147,7 @@ export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]>
   const { data, error } = await client
     .from('medicines')
     .select(
-      'id, name, strength, unit, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+      'id, name, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
     )
     .order('name')
     .order('strength')
@@ -214,6 +248,7 @@ export async function addMedicine(
     med_unit: form.unit,
     med_per_card: form.per_card,
     med_per_pack: form.per_pack,
+    med_kind: form.kind,
   })
   if (error) return { problem: problemWords(error.message) }
   return { id: Number(data) }
@@ -233,6 +268,7 @@ export async function editMedicine(
     med_per_card: form.per_card,
     med_per_pack: form.per_pack,
     med_active: active,
+    med_kind: form.kind,
   })
   return error ? problemWords(error.message) : null
 }

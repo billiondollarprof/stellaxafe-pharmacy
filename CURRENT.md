@@ -32,14 +32,15 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   desktop widths. `npm run verify` is green.
 
 - Step 2 of the plan, the medicine list (request 286): each medicine is a
-  row with an arrow that opens its strengths. A new pharmacy starts with 90
-  common medicines marked "Not checked" until the owner or pharmacist
-  confirms them. Anybody may add a missing one; a line from sales or the
+  row with an arrow that opens its strengths. A new pharmacy starts with 1,278
+  lines (523 medicine names and 115 supply names, request 306), marked
+  "Not checked" until the owner or pharmacist confirms them. Medicines and
+  Supplies are two tabs. Anybody may add a missing one; a line from sales or the
   store keeper waits for the owner or pharmacist to confirm it. Lines are
   switched off, never deleted. Card and pack sizes are quick buttons with
-  Other and Not known. 8 database tests; 12 of 12 deliberate breaks caught.
+  Other and Not known. 12 database tests; 18 of 18 deliberate breaks caught.
 - Checked by use (2026-12-08): on a local Supabase, the owner adds a
-  medicine, refreshes and it is still there, confirms a starter medicine,
+  medicine and a supply, refreshes and both are still there, confirms a starter medicine,
   refreshes and it stays confirmed. All screen checks pass.
 
 ## Next

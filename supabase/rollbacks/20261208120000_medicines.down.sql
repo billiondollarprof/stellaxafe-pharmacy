@@ -27,12 +27,12 @@ drop table public.medicine_barcodes;
 drop table public.medicines;
 drop table private.starter_medicines;
 
-drop function public.add_medicine(text, text, public.medicine_unit, integer, integer);
-drop function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean);
+drop function public.add_medicine(text, text, public.medicine_unit, integer, integer, text);
+drop function public.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text);
 drop function public.confirm_medicine(bigint);
 drop function public.teach_barcode(bigint, text);
-drop function private.add_medicine(text, text, public.medicine_unit, integer, integer);
-drop function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean);
+drop function private.add_medicine(text, text, public.medicine_unit, integer, integer, text);
+drop function private.edit_medicine(bigint, text, text, public.medicine_unit, integer, integer, boolean, text);
 drop function private.confirm_medicine(bigint);
 drop function private.teach_barcode(bigint, text);
 drop function private.can_manage_medicines();

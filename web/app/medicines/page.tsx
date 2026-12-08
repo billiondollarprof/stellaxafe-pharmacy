@@ -8,12 +8,16 @@
  * confirms each one. Anybody may add a missing medicine; a line added by
  * sales or the store keeper waits for the owner or pharmacist to confirm it.
  *
+ * Two tabs, Medicines and Supplies (request 306: "So we'll have supplies
+ * list"). The starter list has about 1,000 medicines and 200 supplies.
+ *
  * Never: delete a medicine. A line that is no longer sold is switched off,
  * so past sales still name it. The database checks every change again.
  */
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import MedicineForm from './_parts/MedicineForm'
 import styles from './_parts/medicines.module.css'
 import AppShell from '@/components/shell/AppShell'
@@ -30,6 +34,7 @@ import {
   lineWords,
   loadMedicines,
   type Medicine,
+  type MedicineKind,
 } from '@/lib/medicines/medicines'
 
 // ===== 1. What the form is doing, when it is open =====
@@ -43,7 +48,7 @@ const STATE_WORDS = {
   unchecked: ['Not checked', styles.tagGrey],
 } as const
 
-export default function MedicinesPage() {
+function Medicines() {
   const auth = useAuth()
   useRightPage(auth.status, '/medicines/')
   const { client, staff: me } = auth
@@ -51,6 +56,12 @@ export default function MedicinesPage() {
 
   const [lines, setLines] = useState<Medicine[] | null>(null)
   const [failed, setFailed] = useState(false)
+  // The tab is kept in the address (?tab=supplies), so a refresh opens it.
+  const router = useRouter()
+  const params = useSearchParams()
+  const tab: MedicineKind = params.get('tab') === 'supplies' ? 'supply' : 'medicine'
+  const setTab = (kind: MedicineKind) =>
+    router.replace(kind === 'supply' ? '/medicines/?tab=supplies' : '/medicines/')
   const [typed, setTyped] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
@@ -78,8 +89,15 @@ export default function MedicinesPage() {
     }
   }, [auth.status, reload, client])
 
-  const groups = useMemo(() => groupMedicines(lines ?? []), [lines])
-  const found = useMemo(() => findGroups(groups, typed), [groups, typed])
+  const groups = useMemo(
+    () => ({
+      medicine: groupMedicines((lines ?? []).filter((line) => line.kind !== 'supply')),
+      supply: groupMedicines((lines ?? []).filter((line) => line.kind === 'supply')),
+    }),
+    [lines],
+  )
+  const found = useMemo(() => findGroups(groups[tab], typed), [groups, tab, typed])
+  const supplies = tab === 'supply'
   const waiting = useMemo(
     () => (lines ?? []).filter((line) => line.is_active && line.status === 'pending'),
     [lines],
@@ -88,8 +106,10 @@ export default function MedicinesPage() {
   if (auth.status !== 'ready' || !client || !me) return null
 
   // ===== 3. After a save: read the list again and open that medicine =====
-  async function saved(name: string, words: string) {
+  async function saved(name: string, words: string, kind: MedicineKind) {
     setForm(null)
+    setTab(kind)
+    setTyped('')
     setProblem(null)
     setMessage(words)
     await reload()
@@ -163,7 +183,7 @@ export default function MedicinesPage() {
                 setForm({ kind: 'new' })
               }}
             >
-              Add a medicine
+              {supplies ? 'Add a supply' : 'Add a medicine'}
             </button>
           )}
         </div>
@@ -175,11 +195,15 @@ export default function MedicinesPage() {
           <div className={styles.card}>
             <MedicineForm
               client={client}
-              names={groups.map((group) => group.name)}
+              names={{
+                medicine: groups.medicine.map((group) => group.name),
+                supply: groups.supply.map((group) => group.name),
+              }}
+              startKind={tab}
               fixedName={form.kind === 'strength' ? form.name : undefined}
               editing={form.kind === 'change' ? form.line : undefined}
               manager={manager}
-              onSaved={(name, words) => void saved(name, words)}
+              onSaved={(name, words, kind) => void saved(name, words, kind)}
               onCancel={() => setForm(null)}
             />
           </div>
@@ -195,11 +219,37 @@ export default function MedicinesPage() {
           </div>
         ) : null}
 
+        <div className={styles.tabs} role="tablist">
+          {(
+            [
+              ['medicine', 'Medicines'],
+              ['supply', 'Supplies'],
+            ] as const
+          ).map(([key, words]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => {
+                setTab(key)
+                setOpen(null)
+              }}
+            >
+              {words} ({groups[key].length})
+            </button>
+          ))}
+        </div>
+
         <input
           className={styles.input}
           type="search"
-          aria-label="Find a medicine"
-          placeholder="Find a medicine: type the first letters"
+          aria-label={supplies ? 'Find a supply' : 'Find a medicine'}
+          placeholder={
+            supplies
+              ? 'Find a supply: type the first letters'
+              : 'Find a medicine: type the first letters'
+          }
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
         />
@@ -210,7 +260,11 @@ export default function MedicinesPage() {
         {lines === null && !failed ? <p className={styles.muted}>Loading…</p> : null}
         {lines && found.length === 0 ? (
           <p className={styles.muted}>
-            {typed.trim() ? 'No medicine starts with those letters.' : 'No medicines yet.'}
+            {typed.trim()
+              ? 'Nothing starts with those letters.'
+              : supplies
+                ? 'No supplies yet.'
+                : 'No medicines yet.'}
           </p>
         ) : null}
 
@@ -228,7 +282,15 @@ export default function MedicinesPage() {
                   onClick={() => setOpen(isOpen ? null : key)}
                 >
                   <b>{group.name}</b>
-                  <small>{count === 1 ? '1 strength' : `${count} strengths`}</small>
+                  <small>
+                    {supplies
+                      ? count === 1
+                        ? '1 size'
+                        : `${count} sizes`
+                      : count === 1
+                        ? '1 strength'
+                        : `${count} strengths`}
+                  </small>
                   <span className={styles.arrow}>
                     <Icon name="chevron" size={18} />
                   </span>
@@ -246,7 +308,7 @@ export default function MedicinesPage() {
                           window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
                       >
-                        Add another strength
+                        {supplies ? 'Add another size' : 'Add another strength'}
                       </button>
                     </div>
                   </div>
@@ -257,5 +319,14 @@ export default function MedicinesPage() {
         </div>
       </div>
     </AppShell>
+  )
+}
+
+// The address is read in the browser, so the page waits for it.
+export default function MedicinesPage() {
+  return (
+    <Suspense fallback={null}>
+      <Medicines />
+    </Suspense>
   )
 }

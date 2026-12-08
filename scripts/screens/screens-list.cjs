@@ -44,6 +44,7 @@ const line = (id, name, strength, unit, more = {}) => ({
   name,
   strength,
   unit,
+  kind: 'medicine',
   per_card: 10,
   per_pack: 100,
   status: 'standard',
@@ -73,6 +74,21 @@ const MEDICINES = [
     confirmed_at: null,
     per_card: null,
     per_pack: 1000,
+  }),
+  // Supplies (request 306).
+  line(9, 'Crepe bandage', '10 cm', 'roll', { kind: 'supply', per_card: null, per_pack: 12 }),
+  line(10, 'Crepe bandage', '15 cm', 'roll', { kind: 'supply', per_card: null, per_pack: 12 }),
+  line(11, 'Examination gloves', '100', 'box', {
+    kind: 'supply',
+    per_card: null,
+    per_pack: null,
+    source: 'starter',
+    confirmed_at: null,
+  }),
+  line(12, 'Syringe and needle', '5 ml', 'piece', {
+    kind: 'supply',
+    per_card: null,
+    per_pack: 100,
   }),
 ]
 
@@ -129,6 +145,20 @@ module.exports.SCREENS = [
     role: 'sales',
     extra: { 'rest/v1/medicines': MEDICINES },
     mustSee: ['Add a medicine'],
+  },
+  {
+    path: '/medicines/?tab=supplies',
+    waitFor: 'Crepe bandage',
+    press: 'Crepe bandage 2 sizes',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Supplies (3)', '15 cm', 'Add another size'],
+  },
+  {
+    path: '/medicines/?tab=supplies',
+    waitFor: 'Crepe bandage',
+    press: 'Add a supply',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Add a supply', 'Choose the size', 'How many in a pack'],
   },
   { path: '/install/', waitFor: 'Get Pharmacy on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.

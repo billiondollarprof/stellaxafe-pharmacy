@@ -29,3 +29,12 @@ Medicines in the menu, search by first letters, a row per name with an arrow
 that opens its strengths, the add and change form with quick buttons, and a
 "Waiting for your confirm" card for the owner and pharmacist. The browser
 walk through now adds a medicine and confirms one, with a refresh after each.
+
+Request 306: "Why only 90?" The starter list now holds every line of the
+Rhema app's medicine list (653, the same spelling kept once) plus common
+Nigerian pharmacy medicines, brands and supplies: 1,278 lines, 1,059
+medicines and 219 supplies. Each line is marked medicine or supply; the
+Medicines screen has two tabs, kept in the address. The unit list gained
+pack, box, roll, pair, set, strip and kit. The list is its own migration
+(20261208130000_starter_list.sql); the medicines migration was changed in
+place, because no database outside this computer and CI has run it yet.
