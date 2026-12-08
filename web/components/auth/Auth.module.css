@@ -1,0 +1,421 @@
+/*
+ * Auth.module.css: the look of the sign in and lock cards.
+ * Values come from the RHEMA demo (.lgn, .lc, .btn, .otp), so the screens
+ * match what the hospital already approved.
+ */
+
+/* ===== 1. The page behind the card (demo .lgn) ===== */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  /* Room above and below the card for the legal links and the developer
+     line (request 156), so the card never covers them. */
+  padding: 64px 16px;
+  position: relative;
+  background: linear-gradient(150deg, #0a2a5e, #1565c0 60%, #42a5f5);
+}
+
+/* ===== 2. The white card (demo .lc) ===== */
+.card {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 26px;
+  width: min(400px, 100%);
+  display: grid;
+  /* One column that may shrink below its content's natural width, so wide
+     content (6 code boxes) squeezes instead of stretching the card. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+}
+
+/* The sign in card sits above the photo slideshow (request 110). */
+.overPhotos {
+  position: relative;
+  z-index: 1;
+}
+
+.card h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+}
+
+.lead {
+  margin: 0 0 4px;
+  text-align: center;
+  color: var(--mut);
+}
+
+/* The hospital's logo at the top of the card (request 114). */
+.logo {
+  margin: 0 auto;
+  box-shadow: 0 8px 20px -10px rgba(10, 42, 94, 0.6);
+}
+
+/* A pitched hospital's name under its letters (2026-11-24). */
+.brandName {
+  margin: -4px 0 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+/* ===== 3. Fields and buttons (demo inputs and .btn) ===== */
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+  margin: 4px 0 -4px;
+}
+
+.input {
+  font: inherit;
+  color: var(--ink);
+  width: 100%;
+  padding: 10px;
+  min-height: 42px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.input:focus {
+  outline: 0;
+  border-color: #4a86ee;
+  box-shadow: 0 0 0 4px rgba(31, 95, 208, 0.12);
+}
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  /* A secondary button looks like a button: blue outline, blue words
+     (Anthony, 2026-11-09: "a white button on a white screen... looking
+     like you just wrote a text"). Primary and danger set their own. */
+  border: 1.5px solid var(--link);
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--tint-3);
+}
+
+.primary {
+  background: linear-gradient(180deg, #2a74e6, #1f5fd0);
+  border-color: var(--link);
+  color: #fff;
+  box-shadow: 0 8px 16px -8px rgba(31, 95, 208, 0.7);
+}
+
+/* The main button stays blue under the mouse, a little darker. Without this
+   the pale hover of .button showed white words on a pale blue (2026-11-27). */
+.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2466d0, #1a52b8);
+}
+
+.quiet {
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ===== 4. The code and PIN boxes (demo .otp) ===== */
+.boxes {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 12px 0;
+  width: 100%;
+}
+
+/* Boxes share the card's width and never grow past 46px, so 6 of them fit
+   a 320px phone without spilling over the card's edge. */
+.box {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 46px;
+  height: 56px;
+  text-align: center;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--card);
+}
+
+.box:focus {
+  outline: 0;
+  border-color: #4a86ee;
+  box-shadow: 0 0 0 4px rgba(31, 95, 208, 0.12);
+}
+
+@media (max-width: 359px) {
+  .boxes {
+    gap: 5px;
+  }
+  .box {
+    height: 50px;
+  }
+}
+
+/* ===== 5. Messages ===== */
+.error {
+  margin: 0;
+  color: var(--red);
+  text-align: center;
+  font-size: 13px;
+}
+
+.note {
+  margin: 0;
+  color: var(--mut);
+  text-align: center;
+  font-size: 12px;
+}
+
+/* ===== 6. People remembered on this device ===== */
+.people {
+  display: grid;
+  gap: 8px;
+}
+
+.person {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.person:hover {
+  border-color: #8fb4f0;
+  background: var(--tint-2);
+}
+
+.person small {
+  display: block;
+  color: var(--mut);
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bl);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.badgeLarge {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+  margin: 0 auto;
+}
+
+/* ===== 7. The lock card, over the idle screen ===== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+  background: rgba(6, 31, 99, 0.55);
+  backdrop-filter: blur(6px);
+  z-index: 10;
+}
+
+.tapArea {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ===== The legal links and the developer line (request 156) ===== */
+/* Phone: the links sit at the top left; the developer line at the bottom. */
+.legalLinks {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+
+.legalLinks a {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 8px 10px;
+  min-height: 34px;
+  border-radius: 999px;
+  background: rgba(10, 42, 94, 0.45);
+}
+
+.legalLinks a:hover {
+  background: rgba(10, 42, 94, 0.7);
+}
+
+.credit {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  /* It is only words: taps go through it to the links beside it. */
+  pointer-events: none;
+}
+
+/* Computer: the links move to the bottom left corner, beside the line. */
+@media (min-width: 900px) {
+  .legalLinks {
+    top: auto;
+    bottom: 8px;
+    left: 16px;
+  }
+}
+
+/* ===== The agreement tick on the first PIN (request 156) ===== */
+.agree {
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--tint-1);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-334155);
+  cursor: pointer;
+}
+
+.agree input {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: #1f5fd0;
+}
+
+.agree a {
+  color: var(--link);
+  font-weight: 600;
+}
+
+/* ===== The email box with its drop down of remembered emails ===== */
+.combo {
+  display: grid;
+  gap: 6px;
+}
+
+.comboRow {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.comboArrow {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 18px;
+  min-width: 46px;
+  border: 1.5px solid var(--link);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.comboList {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(15, 34, 56, 0.12);
+}
+
+.comboItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.comboPick {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  text-align: left;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.comboPick:hover,
+.comboPick[aria-selected='true'] {
+  background: var(--tint-2);
+}
+
+.comboForget {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--mut-2);
+  cursor: pointer;
+}

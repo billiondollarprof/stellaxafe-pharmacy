@@ -1,0 +1,116 @@
+/*
+ * home.module.css: the home screen. Values from the RHEMA demo (.acts,
+ * .act, .tiles, .tile, .card, .pc, .callb, .sg).
+ */
+
+/* ===== 1. Page ===== */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+}
+
+.greeting h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.greeting span {
+  color: var(--mut);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow:
+    0 1px 2px rgba(15, 34, 56, 0.04),
+    0 14px 30px -20px rgba(15, 34, 56, 0.3);
+}
+
+.card h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+}
+
+/* ===== 2. Banner (closing time) ===== */
+.banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--warn-bg-2);
+  border: 1px solid var(--c-ffe0a3);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.banner div {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner small {
+  display: block;
+  color: var(--mut);
+}
+
+/* ===== 3. Quick actions ===== */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.action {
+  font: inherit;
+  color: #fff;
+  border: 0;
+  border-bottom: 5px solid color-mix(in srgb, var(--c), #000 40%);
+  border-radius: 20px;
+  padding: 14px;
+  text-align: left;
+  font-weight: 700;
+  display: grid;
+  gap: 8px;
+  min-height: 92px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--c), #fff 8%),
+    color-mix(in srgb, var(--c), #000 24%)
+  );
+  box-shadow:
+    0 12px 22px -10px color-mix(in srgb, var(--c), #000 20%),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  position: relative;
+}
+
+.action:disabled {
+  cursor: default;
+  filter: grayscale(0.55);
+  opacity: 0.6;
+}
+
+.soonTag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 2px 6px;
+}

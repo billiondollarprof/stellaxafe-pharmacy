@@ -1,0 +1,5 @@
+# StellaXafe Pharmacy: a private tool for pharmacy staff.
+# Anthony, 2026-11-03 (Rhema rule, kept here): crawlers are not supposed to be
+# able to discover it. Every crawler: stay out.
+User-agent: *
+Disallow: /

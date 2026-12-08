@@ -1,0 +1,137 @@
+/* components/confirm/FloatingWindow.module.css: the floating confirmation window. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 31, 99, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.window {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 20px;
+  width: min(420px, 100%);
+  /* Always inside the screen: never taller than it, scrolls inside if it must. */
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+}
+
+.window h3 {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.why {
+  margin: 0;
+  text-align: center;
+  color: var(--mut);
+  line-height: 1.5;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.button {
+  font: inherit;
+  font-weight: 700;
+  flex: 1 1 140px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 2px solid #1f5fd0;
+  background: #fff;
+  color: #1f5fd0;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.primary {
+  background: #1f5fd0;
+  color: #fff;
+}
+
+.danger {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+}
+
+/* The choices (the reason for a write off): buttons, never a drop down. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice,
+.choiceOn {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.choiceOn {
+  background: #1f5fd0;
+  border-color: #1f5fd0;
+  color: #fff;
+  font-weight: 700;
+}
+
+.input {
+  font: inherit;
+  min-height: 46px;
+  width: 100%;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.problem {
+  margin: 0;
+  text-align: center;
+  color: #b42318;
+}
+
+/* A short screen (a phone on its side): tighter, so it still fits whole. */
+@media (max-height: 560px) {
+  .window {
+    padding: 14px;
+    gap: 8px;
+  }
+  .window h3 {
+    font-size: 16px;
+  }
+  .button,
+  .choice,
+  .choiceOn {
+    min-height: 44px;
+  }
+}

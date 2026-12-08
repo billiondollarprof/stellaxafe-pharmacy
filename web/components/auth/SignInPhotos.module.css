@@ -1,0 +1,119 @@
+/*
+ * SignInPhotos.module.css: the photos behind the sign in card, and the blue
+ * wash over them (request 110).
+ *
+ * The photos fill the whole screen behind the card. The wash uses the same
+ * blues as the sign in page before the photos (#0a2a5e, #1565c0, #42a5f5),
+ * see through, so the photos show and the white card still stands out.
+ * Anthony, 2026-10-30: "not just a slideshow... floating gradually", so each
+ * photo zooms and drifts the whole time it shows, and the fades are slow.
+ */
+
+/* ===== 1. The layer behind the card ===== */
+.photos {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #0a2a5e;
+  pointer-events: none;
+}
+
+/* ===== 2. One photo: hidden until its turn, then fades in slowly ===== */
+.photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2.5s ease-in-out;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  will-change: transform;
+}
+
+.showing {
+  opacity: 1;
+  z-index: 1;
+}
+
+/* The photo going out stays fully there underneath, and keeps moving, while
+   the next one fades in on top. So the screen never dips to plain blue. */
+.leaving {
+  opacity: 1;
+}
+
+/* ===== 3. The float: a slow zoom and drift, a different way for each photo =====
+   It lasts the whole time the photo is on show, plus its fade out (7 + 2.5
+   seconds), so the photo never stops moving. Each photo names its own
+   animation, because some phones ignore an animation name given through a
+   variable. */
+.move1.showing img,
+.move1.leaving img,
+.move4.showing img,
+.move4.leaving img {
+  animation: float-in-right 9.5s ease-in-out forwards;
+}
+.move2.showing img,
+.move2.leaving img,
+.move5.showing img,
+.move5.leaving img {
+  animation: float-out-left 9.5s ease-in-out forwards;
+}
+.move3.showing img,
+.move3.leaving img {
+  animation: float-up 9.5s ease-in-out forwards;
+}
+
+@keyframes float-in-right {
+  from {
+    transform: scale(1.02) translate(-3%, 1%);
+  }
+  to {
+    transform: scale(1.2) translate(3%, -2%);
+  }
+}
+
+@keyframes float-out-left {
+  from {
+    transform: scale(1.2) translate(3%, 2%);
+  }
+  to {
+    transform: scale(1.02) translate(-3%, -1%);
+  }
+}
+
+@keyframes float-up {
+  from {
+    transform: scale(1.05) translate(0, 3%);
+  }
+  to {
+    transform: scale(1.2) translate(0, -3%);
+  }
+}
+
+/* ===== 4. The blue wash ===== */
+.wash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    150deg,
+    rgba(10, 42, 94, 0.86),
+    rgba(21, 101, 192, 0.66) 60%,
+    rgba(66, 165, 245, 0.55)
+  );
+}
+
+/* ===== 5. Less motion: the first photo, still ===== */
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
+  .photo img {
+    animation: none !important;
+  }
+}

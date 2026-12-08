@@ -1,0 +1,32 @@
+# CURRENT.md
+
+Where StellaXafe Pharmacy is now. Anthony's requests are recorded in the Rhema
+repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
+
+## Waiting on Anthony
+
+1. **Roles** (plan part 3): owner, pharmacist and sales, or a store keeper too?
+2. **Customer details at a sale** (plan part 4, NDPA): keep nothing by default,
+   with name and phone only when the pharmacy turns it on?
+3. Later: the new Supabase account with a live and a testing project, and a
+   Cloudflare key for the StellaXafe account (plan part 8).
+4. Photos for the sign in screen, if wanted. Until then it is plain blue.
+
+## Done (on the repo, not deployed)
+
+- Step 1 of the plan, the foundation: pharmacies kept apart in the database,
+  sign in by email code then a PIN, staff invites by the owner, roles, the
+  activity log, presence, offline saving. 13 database tests; 17 of 17
+  deliberate breaks caught.
+
+## Next
+
+Step 2 of the plan: the medicine list with pack sizes and strengths (request
+286: each medicine opens its own menu of strengths). Starts once roles are
+answered.
+
+## Not done yet in this repo
+
+- Deploy workflows (testing and live) and the database workflows: they need
+  the Supabase projects and the Cloudflare key.
+- The email sender for stellaxafe.com in Resend is not confirmed.

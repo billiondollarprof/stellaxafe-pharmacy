@@ -1,0 +1,78 @@
+/*
+ * components/options/OptionSelect.module.css: the drop down with "Other".
+ * Looks like the app's other boxes.
+ */
+.wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.select,
+.input {
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.select:focus,
+.input:focus {
+  outline: 2px solid #8fb4f0;
+  border-color: var(--link);
+}
+
+.other {
+  display: grid;
+  gap: 6px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.small {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--link);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.quiet {
+  font: inherit;
+  font-size: 13px;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mut-2);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Save it to the list for everybody" under a typed Other (2026-11-16). */
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink2);
+  min-height: 32px;
+}
+
+.tick input {
+  width: 18px;
+  height: 18px;
+}

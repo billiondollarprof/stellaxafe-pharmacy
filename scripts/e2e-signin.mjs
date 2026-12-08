@@ -1,0 +1,351 @@
+/*
+ * scripts/e2e-signin.mjs: uses the real sign in, the way pharmacy staff will.
+ *
+ * What it does: against a throwaway Supabase (started by CI, with two made up
+ * pharmacies, A and B, from scripts/e2e-signin.sh) and the built app:
+ *   1. A stranger is refused a code.
+ *   2. Owner A signs in from the invitation link with a real email code, is
+ *      stopped until the agreement is ticked, chooses a PIN, and reaches Home
+ *      with the pharmacy's name. A refresh keeps it.
+ *   3. Owner A invites a pharmacist. The invitation is saved, and is still
+ *      there after a refresh.
+ *   4. The pharmacist signs in from the link and reaches Home as a
+ *      Pharmacist of pharmacy A. Owner A now sees them on Staff.
+ *   5. Owner B signs in on another device and sees only pharmacy B: not
+ *      pharmacy A's pharmacist, and not pharmacy A's invitations.
+ *   6. Lock screen: a wrong PIN, then the right one; a refresh while locked
+ *      stays locked; two people on one device switch by tapping a name; sign
+ *      out; five wrong PINs go to Confirm it is you, and a new PIN works.
+ * Screenshots of each screen, at a phone width and a desktop width, go to
+ * e2e-screens/ for a person to look at.
+ *
+ * Why: a control that writes nothing looks exactly like one that works.
+ * This proves every sign in button really talks to Supabase, and that one
+ * pharmacy never sees another's people.
+ *
+ * Never: point it at the pharmacy's testing or live project. It reads the
+ * addresses from the environment, and CI only ever gives it local ones.
+ */
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+
+// ===== 1. Settings from CI =====
+const APP = process.env.APP_URL ?? 'http://127.0.0.1:3000'
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
+for (const address of [APP, MAILPIT]) {
+  if (
+    address.includes('supabase.co') ||
+    address.includes('workers.dev') ||
+    address.includes('stellaxafe.com')
+  ) {
+    throw new Error('Refusing: e2e only runs against local addresses')
+  }
+}
+const SHOTS = 'e2e-screens'
+mkdirSync(SHOTS, { recursive: true })
+
+// ===== 2. Helpers =====
+let shotNumber = 0
+async function shot(page, name) {
+  shotNumber += 1
+  const file = `${SHOTS}/${String(shotNumber).padStart(2, '0')}-${name}`
+  await page.screenshot({ path: `${file}-phone.png`, fullPage: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.screenshot({ path: `${file}-desktop.png`, fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+}
+
+// Pick a line from the app's own drop down (SearchSelect, 2026-11-16): open
+// the box by its label, then tap the line.
+async function pickFrom(page, label, line) {
+  await page.getByLabel(label, { exact: true }).click()
+  await page.getByRole('option', { name: line, exact: true }).click()
+}
+
+function step(text) {
+  console.log(`-- ${text}`)
+}
+
+// The newest sign in code sent to one email, from the local mailbox.
+async function latestCode(email) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const search = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+    )
+    const found = await search.json()
+    const newest = found.messages?.[0]
+    if (newest) {
+      const message = await (await fetch(`${MAILPIT}/api/v1/message/${newest.ID}`)).json()
+      const code = (message.Text || message.HTML || '').match(/\b(\d{6})\b/)
+      if (code) return code[1]
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+  throw new Error(`No code arrived for ${email}`)
+}
+
+async function clearMailbox() {
+  await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' })
+}
+
+// Wait until the PIN card has finished checking (its button says Unlock
+// again, not Checking).
+async function pinCheckDone(page) {
+  await page.getByRole('button', { name: 'Unlock', exact: true }).waitFor()
+}
+
+// Type digits into the boxes, starting from the first one.
+async function typeDigits(page, label, digits) {
+  await page.getByLabel(`${label}, digit 1`).click()
+  await page.keyboard.type(digits, { delay: 40 })
+}
+
+async function signInWithCode(page, email) {
+  await clearMailbox()
+  await page.getByLabel('Work email').fill(email)
+  await page.getByRole('button', { name: 'Send me a code' }).click()
+  await page.getByText('Enter your code').waitFor()
+  const code = await latestCode(email)
+  await typeDigits(page, 'Email code', code)
+}
+
+// The agreement tick on the first PIN (request 156). It shows, disabled,
+// while the app asks whether this person already agreed, then it is either
+// ready to tick or gone (already agreed). Tick it when it is there.
+async function tickAgreementIfAsked(page) {
+  await page.waitForFunction(() => {
+    const box = document.querySelector('input[type=checkbox]')
+    return !box || !box.disabled
+  })
+  const box = page.getByRole('checkbox')
+  if (await box.count()) await box.click()
+}
+
+async function choosePin(page, pin) {
+  await page.getByText('Choose your PIN').waitFor()
+  await tickAgreementIfAsked(page)
+  await typeDigits(page, 'Choose your PIN', pin)
+  await page.getByText('Type it again').waitFor()
+  await typeDigits(page, 'Type your PIN again', pin)
+}
+
+async function expectHome(page, name) {
+  await page.getByText(`, ${name}`).first().waitFor()
+  await page.getByText(name, { exact: true }).first().waitFor()
+}
+
+// Lock screen and Sign out sit behind the menu button (request 117).
+async function openMenuItem(page, words) {
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('menuitem', { name: words }).click()
+}
+
+async function openLockCard(page) {
+  await page.getByText('Tap anywhere to unlock').waitFor()
+  await page.getByRole('button', { name: 'Unlock' }).first().click()
+  await page.getByText('Enter your 4 digit PIN to continue').waitFor()
+}
+
+// ===== 3. The walk through =====
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+const problems = []
+page.on('pageerror', (error) => problems.push(error.message))
+// Browser messages go to the CI log, so a failure can be read without the
+// screenshots.
+page.on('console', (message) => {
+  if (message.type() === 'error' || message.type() === 'warning') {
+    console.log(`   browser ${message.type()}: ${message.text().slice(0, 300)}`)
+  }
+})
+
+// Pharmacy B's device, opened part way through.
+let other = null
+
+// Sign in from an invitation link: the email is already typed in.
+async function signInFromLink(tab, email) {
+  await tab.goto(`${APP}/sign-in/#email=${encodeURIComponent(email)}`)
+  await tab.getByText('Use the account your administrator created for you.').waitFor()
+  const filled = await tab.getByLabel('Work email').inputValue()
+  if (filled !== email) throw new Error(`The link filled in "${filled}"`)
+  await clearMailbox()
+  await tab.getByRole('button', { name: 'Send me a code' }).click()
+  await tab.getByText('Enter your code').waitFor()
+  await typeDigits(tab, 'Email code', await latestCode(email))
+}
+
+try {
+  step('A new device opens the app and lands on the email step')
+  await page.goto(`${APP}/`)
+  await page.getByText('Use the account your administrator created for you.').waitFor()
+  await shot(page, 'sign-in-email')
+
+  step('An email that is not staff gets a plain message, not a code')
+  await page.getByLabel('Work email').fill('stranger@test.pharmacy')
+  await page.getByRole('button', { name: 'Send me a code' }).click()
+  await page.getByText('We could not send a code to that email').waitFor()
+  await shot(page, 'sign-in-unknown-email')
+
+  step('Owner A opens the invitation link and signs in with a real code')
+  await signInFromLink(page, 'owner.a@test.pharmacy')
+
+  step('The PIN does not go on until the agreement is ticked')
+  await page.getByText('Choose your PIN').waitFor()
+  await shot(page, 'choose-pin')
+  await page.waitForFunction(() => {
+    const box = document.querySelector('input[type=checkbox]')
+    return box && !box.disabled
+  })
+  await typeDigits(page, 'Choose your PIN', '4821')
+  await page.getByText('Tick the box below to agree, then carry on.').waitFor()
+  if (await page.getByText('Type it again').count()) {
+    throw new Error('The PIN went on without the agreement tick')
+  }
+  await page.getByRole('checkbox').click()
+  await page.getByText('Type it again').waitFor()
+  await typeDigits(page, 'Type your PIN again', '4821')
+
+  step('Home shows Owner A, the role and the pharmacy')
+  await expectHome(page, 'Test Owner A')
+  await page.getByText('Owner · Made Up Pharmacy A').waitFor()
+  await shot(page, 'home-owner')
+
+  step('A refresh keeps her signed in and unlocked')
+  await page.reload()
+  await expectHome(page, 'Test Owner A')
+
+  step('Owner A invites a pharmacist from Staff, Invite')
+  await page.goto(`${APP}/admin/`)
+  await page.getByRole('heading', { name: /^Staff \(/ }).waitFor()
+  await shot(page, 'staff')
+  await page.getByRole('tab', { name: 'Invite' }).click()
+  await page.getByLabel('Full name').fill('Test Pharmacist A')
+  await page.getByLabel('Email').fill('pharmacist.a@test.pharmacy')
+  await page.getByRole('radio', { name: /Pharmacist/ }).click()
+  await page.getByRole('button', { name: 'Send invitation' }).click()
+  // The invitation email is sent by the Worker, which is not running here,
+  // so the screen may say the email failed. The invitation itself is saved.
+  await page.getByText('pharmacist.a@test.pharmacy · Pharmacist').waitFor()
+  await shot(page, 'invite-saved')
+
+  step('A refresh keeps the invitation')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Invite' }).click()
+  await page.getByText('pharmacist.a@test.pharmacy · Pharmacist').waitFor()
+  await openMenuItem(page, 'Sign out')
+  await page
+    .getByText(/Tap your name|Use the account your administrator/)
+    .first()
+    .waitFor()
+
+  step('The pharmacist signs in from the link and reaches Home in pharmacy A')
+  await page
+    .getByRole('button', { name: 'Sign in with a different account' })
+    .click()
+    .catch(() => {})
+  await signInFromLink(page, 'pharmacist.a@test.pharmacy')
+  await choosePin(page, '2580')
+  await expectHome(page, 'Test Pharmacist A')
+  await page.getByText('Pharmacist · Made Up Pharmacy A').waitFor()
+  await shot(page, 'home-pharmacist')
+
+  step('Owner B signs in on another device and sees only pharmacy B')
+  other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  other.on('pageerror', (error) => problems.push(`B: ${error.message}`))
+  await signInFromLink(other, 'owner.b@test.pharmacy')
+  await choosePin(other, '1357')
+  await expectHome(other, 'Test Owner B')
+  await other.getByText('Owner · Made Up Pharmacy B').waitFor()
+  await other.goto(`${APP}/admin/`)
+  await other.getByRole('heading', { name: 'Staff (1)' }).waitFor()
+  await other.getByRole('tab', { name: 'Invite' }).click()
+  await other.getByText('No open invitations.').waitFor()
+  if (
+    (await other.getByText('Test Pharmacist A').count()) ||
+    (await other.getByText('Test Owner A').count())
+  ) {
+    throw new Error("Pharmacy B can see pharmacy A's people")
+  }
+  await shot(other, 'pharmacy-b-staff')
+
+  step('Lock screen, a wrong PIN, then the right PIN')
+  await openMenuItem(page, 'Lock screen')
+  await page.getByText('Tap anywhere to unlock').waitFor()
+  await shot(page, 'locked-idle')
+  await openLockCard(page)
+  await shot(page, 'lock-card')
+  await typeDigits(page, 'Your PIN', '0000')
+  await page.getByText('That PIN is not right. Try again.').waitFor()
+  await pinCheckDone(page)
+  await typeDigits(page, 'Your PIN', '2580')
+  await expectHome(page, 'Test Pharmacist A')
+
+  step('A refresh while locked stays locked')
+  await openMenuItem(page, 'Lock screen')
+  await page.getByText('Tap anywhere to unlock').waitFor()
+  await page.reload()
+  await page.getByText('Tap anywhere to unlock').waitFor()
+
+  step('Owner A taps her own name at the lock screen and uses her own PIN')
+  await openLockCard(page)
+  await page.getByRole('button', { name: 'Sign in as someone else' }).click()
+  await page.getByText('Tap your name, then type your PIN.').waitFor()
+  await shot(page, 'choose-account')
+  await page.getByRole('button', { name: /Test Owner A/ }).click()
+  await page.getByText('Welcome back, Test Owner A').waitFor()
+  await typeDigits(page, 'Your PIN', '4821')
+  await expectHome(page, 'Test Owner A')
+
+  step('Owner A now sees the pharmacist on Staff')
+  await page.goto(`${APP}/admin/`)
+  await page.getByText('Test Pharmacist A').first().waitFor()
+
+  step('Owner A signs out; the pharmacist is still remembered')
+  await openMenuItem(page, 'Sign out')
+  await page.getByText('Tap your name, then type your PIN.').waitFor()
+  await page.getByRole('button', { name: /Test Pharmacist A/ }).waitFor()
+  if (await page.getByRole('button', { name: /Test Owner A/ }).count()) {
+    throw new Error('Owner A is still listed after signing out')
+  }
+
+  step('Five wrong PINs go straight to Confirm it is you')
+  await page.getByRole('button', { name: /Test Pharmacist A/ }).click()
+  await openLockCard(page)
+  for (let i = 0; i < 4; i++) {
+    await typeDigits(page, 'Your PIN', '9999')
+    await page.getByText('That PIN is not right. Try again.').waitFor()
+    await pinCheckDone(page)
+  }
+  await typeDigits(page, 'Your PIN', '9999')
+  await page.getByText('The PIN was wrong 5 times.').waitFor()
+  await page.getByRole('heading', { name: 'Confirm it is you' }).waitFor()
+  await shot(page, 'pin-locked-out')
+
+  step('Another email is refused; her own email gets a code; a new PIN works')
+  await page.getByLabel('Work email').fill('someone@test.pharmacy')
+  await page.getByRole('button', { name: 'Send me a code' }).click()
+  await page.getByText('That is not the email Test Pharmacist A was invited with.').waitFor()
+  await signInWithCode(page, 'pharmacist.a@test.pharmacy')
+  await choosePin(page, '3690')
+  await expectHome(page, 'Test Pharmacist A')
+  await openMenuItem(page, 'Lock screen')
+  await openLockCard(page)
+  await typeDigits(page, 'Your PIN', '3690')
+  await expectHome(page, 'Test Pharmacist A')
+
+  if (problems.length) throw new Error(`Page errors: ${problems.join(' | ')}`)
+  console.log('E2E SIGN IN PASSED')
+} catch (error) {
+  await page.screenshot({ path: `${SHOTS}/zz-failure.png`, fullPage: true }).catch(() => {})
+  console.error('E2E SIGN IN FAILED:', error.message)
+  if (other) {
+    await other.screenshot({ path: `${SHOTS}/zz-failure-b.png`, fullPage: true }).catch(() => {})
+    const otherScreen = await other.innerText('body').catch(() => '')
+    console.error("On pharmacy B's screen at the time:\n" + otherScreen.slice(0, 1500))
+  }
+  const onScreen = await page.innerText('body').catch(() => '')
+  console.error('On screen at the time:\n' + onScreen.slice(0, 1500))
+  process.exitCode = 1
+} finally {
+  await browser.close()
+}

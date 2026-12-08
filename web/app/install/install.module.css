@@ -1,0 +1,74 @@
+/*
+ * install.module.css: the "Get RHEMA on every device" page. Same card
+ * style as the install card in the app, so both feel like one thing.
+ */
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 16px 40px;
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+
+.page > :global(*) {
+  max-width: 560px;
+}
+
+.top {
+  justify-self: stretch;
+  max-width: none;
+  display: flex;
+}
+
+.back {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tab {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--bl);
+  border-color: var(--link);
+  color: #fff;
+}
+
+.panel {
+  width: 100%;
+  max-width: 860px !important;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+}

@@ -1,0 +1,422 @@
+/*
+ * AppShell.module.css: the frame. Values from the RHEMA demo (.top, .nav).
+ * Phone: menu along the bottom. 760px and wider: menu down the left.
+ */
+
+/* ===== 1. Whole screen ===== */
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* ===== 2. Top bar ===== */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(100deg, #0a2a5e, #1565c0);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  /* The hospital's red as a thin divider, as on its letterhead (request 114). */
+  border-bottom: 3px solid var(--brand-red);
+}
+
+.topBrand {
+  flex-shrink: 0;
+  display: flex;
+}
+
+.topInner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topLogo {
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.topDivider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+}
+
+.who b,
+.who small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.who small {
+  opacity: 0.75;
+}
+
+.topButton {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-height: 36px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* On small phones only the icons show, so the name keeps its room. */
+@media (max-width: 420px) {
+  .topButton span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+/* ===== 2b. The menu behind the three lines (request 117) ===== */
+.menuWrap {
+  flex-shrink: 0;
+}
+
+.menuPanel {
+  position: fixed;
+  top: calc(62px + env(safe-area-inset-top, 0px));
+  right: var(--panel-right);
+  width: min(260px, calc(100vw - 24px));
+  z-index: 40;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  box-shadow:
+    0 2px 6px rgba(15, 34, 56, 0.08),
+    0 24px 48px -16px rgba(15, 34, 56, 0.35);
+  animation: menu-unroll 0.2s ease-out;
+}
+
+@keyframes menu-unroll {
+  from {
+    clip-path: inset(0 0 100% 0 round 16px);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 16px);
+    opacity: 1;
+  }
+}
+
+.menuItem {
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  min-height: 46px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--bg);
+}
+
+.menuSoon {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.menuSoon:hover {
+  background: none;
+}
+
+.menuSoon em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.menuRed {
+  color: var(--red);
+}
+
+.menuLine {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuPanel {
+    animation: none;
+  }
+}
+
+/* ===== 3. Body and menu ===== */
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 0;
+}
+
+.nav {
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+}
+
+.navItem {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  color: var(--mut);
+  font-size: 11px;
+  text-decoration: none;
+  position: relative;
+}
+
+.navItem.on {
+  color: var(--link);
+  font-weight: 700;
+}
+
+.soon {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.soon em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+}
+
+@media (min-width: 760px) {
+  .body {
+    flex-direction: row;
+  }
+
+  .nav {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 96px;
+    flex: 0 0 96px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    padding: 12px 4px;
+    position: sticky;
+    top: 58px;
+    height: calc(100dvh - 58px);
+  }
+
+  .navItem {
+    flex: 0 0 auto;
+    padding: 12px 2px;
+  }
+
+  .main {
+    padding: 20px 24px;
+  }
+
+  /* The top bar on a desktop: the logo centred above the 96px menu, then
+     the name and the buttons lined up with the page column below, so the
+     bar and the page share the same edges (Anthony, 2026-10-31: "balance
+     the interface for desktop properly"). */
+  .top {
+    padding-left: 0;
+    padding-right: 0;
+    /* No gap after the logo's 96px, so the edges match the page exactly. */
+    gap: 0;
+  }
+
+  .topBrand {
+    flex: 0 0 96px;
+    justify-content: center;
+  }
+
+  .topInner {
+    max-width: calc(var(--page-width) + 48px);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* The space above the left menu already keeps the logo apart. */
+  .topDivider {
+    display: none;
+  }
+}
+
+/* ===== 4. Printing (the full medical history, request 128) =====
+   Only the page itself goes on paper: no top bar, no menu. */
+@media print {
+  .top,
+  .nav,
+  .menuPanel {
+    display: none !important;
+  }
+  .app {
+    background: var(--card);
+  }
+  .main {
+    padding: 0;
+  }
+}
+
+/* ===== 5. The unread bubble on Messages ===== */
+.bubble {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brand-red);
+  color: #fff;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* ===== 6. Notifications (request 132): the bubble on the menu button and
+   the count beside Notifications inside the menu ===== */
+.menuWrap > button {
+  position: relative;
+}
+
+.menuBubble {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brand-red);
+  color: #fff;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px #0f3d8a;
+}
+
+.menuCount {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--brand-red);
+  color: #fff;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* The refresh button turns while the app loads again (request 157). */
+.turning svg {
+  animation: turn 0.7s ease-in-out;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The back button sits first in the top bar (request 171b), on tablets
+   and computers only; on a phone it would crowd the bar (his word,
+   2026-11-09). */
+.backButton {
+  margin-right: 4px;
+}
+
+/* On a phone too (request 240i, 2026-11-23: "when you are using iPhone,
+   it's difficult to go back... it doesn't take space. Just be at the
+   corner"): a slim arrow only, beside the logo. */
+@media (max-width: 699px) {
+  .backButton {
+    padding: 6px;
+    margin-right: 0;
+  }
+}
+
+/* Refresh at the bottom of the menu: computers and tablets only, and the
+   only blue button in the menu (Anthony, 2026-11-10). */
+.refreshSide {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .refreshSide {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    margin-top: auto;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--bl);
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 2px;
+    margin-bottom: 4px;
+    cursor: pointer;
+  }
+}

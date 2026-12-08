@@ -1,0 +1,30 @@
+# .github/dependabot.yml: Dependabot, GitHub's free tool that opens an
+# update when an outside package the app is built on has a new version.
+#
+# Why: request 283b (Anthony, 2026-12-06, "keep the system healthier"):
+# security fixes should arrive without anyone remembering to look.
+# Each update goes to `testing` first, where CI runs every check, exactly like
+# our own work (CLAUDE.md section 9).
+#
+# Never: point this at main.
+version: 2
+updates:
+  # The app, the Worker and the build tools (one lock file for all three).
+  - package-ecosystem: npm
+    directory: /
+    target-branch: testing
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Small updates arrive together as one, so there is less to look at.
+      minor-and-patch:
+        update-types: [minor, patch]
+  # The steps GitHub Actions uses in our workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: testing
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3

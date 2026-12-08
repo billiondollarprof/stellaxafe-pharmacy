@@ -1,0 +1,498 @@
+/*
+ * admin.module.css: the Admin screen (request 112). Values match the
+ * patients pages and the RHEMA demo (.card, .shd, .fld, .chk, .tag).
+ */
+
+/* ===== 1. Page and tabs ===== */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.tabs button {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  color: var(--mut);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--bl);
+  color: #fff;
+}
+
+/* Two columns on a wide screen: list beside the chosen person. */
+.split {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ===== 2. Cards ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  box-shadow:
+    0 1px 2px rgba(15, 34, 56, 0.04),
+    0 14px 30px -20px rgba(15, 34, 56, 0.3);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sectionHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.sectionHead i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #e6f0ff, #cfe0fb);
+  color: var(--link);
+  flex-shrink: 0;
+}
+
+.sectionHead div {
+  min-width: 0;
+}
+
+.sectionHead b {
+  display: block;
+  font-size: 15px;
+}
+
+.sectionHead small {
+  color: var(--mut);
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+.good {
+  color: var(--grn);
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ===== 3. Fields and ticks ===== */
+.fields {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 560px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+  margin: 0 0 5px;
+}
+
+.input {
+  font: inherit;
+  color: var(--ink);
+  width: 100%;
+  padding: 10px;
+  min-height: 42px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.input:focus {
+  outline: 0;
+  border-color: #4a86ee;
+  box-shadow: 0 0 0 4px rgba(31, 95, 208, 0.12);
+}
+
+/* The three roles, as buttons to tap (RolePicker). */
+.roles {
+  display: grid;
+  gap: 8px;
+}
+
+.roleChoice {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.roleChoice small {
+  color: var(--mut);
+}
+
+.roleOn {
+  border-color: var(--bl);
+  box-shadow: inset 0 0 0 1px var(--bl);
+  background: color-mix(in srgb, var(--bl) 8%, var(--card));
+}
+
+/* ===== 4. Buttons ===== */
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  /* A secondary button looks like a button: blue outline, blue words
+     (Anthony, 2026-11-09: "a white button on a white screen... looking
+     like you just wrote a text"). Primary and danger set their own. */
+  border: 1.5px solid var(--link);
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--tint-3);
+}
+
+.primary {
+  background: linear-gradient(180deg, #2a74e6, #1f5fd0);
+  border-color: var(--link);
+  color: #fff;
+  box-shadow: 0 8px 16px -8px rgba(31, 95, 208, 0.7);
+}
+
+.danger {
+  color: var(--red);
+  border-color: var(--c-f5c2c0);
+}
+
+.dangerFull {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.small {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ===== 5. Lists of people, invitations and rooms ===== */
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  font: inherit;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px;
+  color: var(--ink);
+  flex-wrap: wrap;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+button.row[aria-current='true'],
+button.row:hover {
+  border-color: #8fb4f0;
+  background: var(--tint-2);
+}
+
+.rowText {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.rowText b {
+  display: block;
+}
+
+.rowText small {
+  display: block;
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--tint-5);
+  color: var(--link);
+}
+
+.tagGreen {
+  background: var(--c-e3f6ea);
+  color: var(--grn);
+}
+
+.tagAmber {
+  background: var(--warn-bg-1);
+  color: var(--amb);
+}
+
+.tagRed {
+  background: var(--bad-bg);
+  color: var(--red);
+}
+
+.tagGrey {
+  background: var(--c-eef1f5);
+  color: var(--mut);
+}
+
+/* ===== 6. Activity cards (demo logsH) ===== */
+.people {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Each card as tall as its own content, not the tallest in its row. */
+.people > .card {
+  align-content: start;
+}
+
+@media (min-width: 760px) {
+  .people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.times small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.times b {
+  font-size: 14px;
+}
+
+.lines {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.lines div {
+  border-left: 3px solid var(--c-cfe0fb);
+  padding-left: 8px;
+}
+
+.lines b {
+  margin-right: 6px;
+}
+
+/* ===== 7. The PIN check, floating in the middle ===== */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 31, 99, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.dialog {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 20px;
+  width: min(400px, 100%);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+}
+
+.dialog h3 {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+}
+
+.dialog p {
+  margin: 0;
+  text-align: center;
+  color: var(--mut);
+}
+
+.dialog .buttons > * {
+  flex: 1;
+}
+
+/* The invitation link, shown when copying is not possible. */
+.link {
+  font-size: 12px;
+  word-break: break-all;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px;
+  user-select: all;
+}
+
+/* ===== The price list (Settings part 1, 2026-11-16) ===== */
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.priceRow > span {
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.priceRow .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Lab prices waiting for the admin: across the whole width, first. */
+.waitingCard {
+  grid-column: 1 / -1;
+  border-color: var(--c-ffe0a3, #ffe0a3);
+}
+
+/* ===== One line per History entry (request 300) ===== */
+/* Cut with "..." when it does not fit; a cut line opens when tapped. */
+.lineOne {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineOne[role='button'],
+.lineOpen {
+  cursor: pointer;
+}
+
+/* ===== "Last seen" in a small tag, where Offline was (request 300) ===== */
+.tagSeen {
+  display: inline-grid;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: right;
+  border-radius: 8px;
+}
+
+.tagSeen span:first-child {
+  font-weight: 500;
+}
+
+/* The name gives up a little room, so the tag stays on the same line. */
+.row:has(.tagSeen) .rowText {
+  flex-basis: 110px;
+}
