@@ -81,6 +81,31 @@ any customer detail? My suggestion: nothing by default; a customer's name
 and phone only when the pharmacy chooses to (for a prescription, or to
 remind them about a refill). This is the law's area, so it is your call.
 
+## 4b. Clinics, doctors and prescriptions (request 304, his design)
+
+Anthony, 2026-12-08. Built after the medicine list, stock and walk in sales
+(step 2 to 6), because a prescription is picked from the medicine list
+(order waiting for his yes).
+
+1. **Two ways to join.** A place joins either as **a pharmacy** (drugstore
+   only: owner, pharmacist, sales, store keeper) or as **a clinic with a
+   pharmacy**, which also gets the **doctor** role.
+2. **A doctor writes a prescription**: the patient's name, then each
+   medicine, strength, dose, how often and how many days, then Send.
+3. **Where it goes.** By default to the clinic's own pharmacy. The doctor can
+   change it and pick another pharmacy on the platform close by, including
+   one that joined as just a pharmacy. Before it goes to another business,
+   the doctor ticks that the patient agreed (NDPA 2023).
+4. **The pharmacist sees it arrive** and dispenses, as in Rhema. The sale is
+   recorded against the prescription, with the patient's name.
+5. **Not in stock: sent back.** Any medicine the pharmacy does not have, the
+   pharmacist sends back to the doctor with the reason. The doctor then
+   sends it to another pharmacy, or leaves it.
+6. **Walk in sales stay.** Someone comes with a paper prescription, or none,
+   and the medicines are picked and sold as usual.
+7. **Patient details** that come with a prescription are kept by default; the
+   owner can switch this off.
+
 ## 5. Made up data for the demo
 
 The demo carries a made up pharmacy with made up stock, suppliers and

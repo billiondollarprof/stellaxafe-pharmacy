@@ -5,9 +5,9 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-1. **Prescriptions from doctors** (request 304): said back to Anthony,
-   waiting for his yes and two answers (where a doctor belongs; when to
-   build it).
+1. **Prescriptions from doctors** (request 304): his design is in
+   `docs/PLAN.md` part 4b. Waiting for his yes on building it after walk in
+   sales.
 2. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
 3. Photos for the sign in screen, if wanted. Until then it is plain blue.
