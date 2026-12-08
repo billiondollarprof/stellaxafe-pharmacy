@@ -1,7 +1,7 @@
 /*
  * lib/auth/roles.ts: how each staff role is written on screen.
  *
- * Why: the database stores roles as short codes (owner, pharmacist, sales).
+ * Why: the database stores roles as short codes (owner, pharmacist, sales, store_keeper).
  * Staff read words ("Owner", "Pharmacist", "Sales").
  *
  * Never: decide access from these words. Access is decided in the database.
@@ -12,6 +12,7 @@ const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
   pharmacist: 'Pharmacist',
   sales: 'Sales',
+  store_keeper: 'Store keeper',
 }
 
 export function roleLabel(role: string): string {
@@ -19,7 +20,7 @@ export function roleLabel(role: string): string {
 }
 
 // The roles the owner can give, in the order they show on the invite form.
-export const ROLES = ['pharmacist', 'sales', 'owner'] as const
+export const ROLES = ['pharmacist', 'sales', 'store_keeper', 'owner'] as const
 
 // ===== 2. Two letters for the round name badge, e.g. "Chioma Eze" -> "CE" =====
 export function initials(name: string): string {

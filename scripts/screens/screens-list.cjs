@@ -42,6 +42,12 @@ module.exports.SCREENS = [
   { path: '/', waitFor: 'Made Up Pharmacy', mustSee: ['Invite staff'] },
   { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Stock in'] },
   { path: '/', waitFor: 'Made Up Pharmacy', role: 'sales', mustSee: ['Sell', 'Stock'] },
+  {
+    path: '/',
+    waitFor: 'Made Up Pharmacy',
+    role: 'store_keeper',
+    mustSee: ['Stock in', 'Orders'],
+  },
   // Staff, for the owner: the list, then Invite, then Activity.
   {
     path: '/admin/',

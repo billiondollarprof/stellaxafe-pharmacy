@@ -61,6 +61,7 @@ export type LogRow = {
 export const ROLES: [string, string, string][] = [
   ['pharmacist', 'Pharmacist', 'Stock, orders, sales and the medicine list'],
   ['sales', 'Sales', 'Sells, and sees what is in stock and its price'],
+  ['store_keeper', 'Store keeper', 'Receives deliveries, stock in, counts the shelves'],
   ['owner', 'Owner', 'Everything, including staff, prices and reports'],
 ]
 

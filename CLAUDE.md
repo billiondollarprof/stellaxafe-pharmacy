@@ -28,8 +28,8 @@ particular to the pharmacy. `AGENTS.md`, `GEMINI.md` and
   compares it with `private.my_pharmacy()`. A test proves pharmacy B can
   never see, invite or change anything of pharmacy A. Every new table gets
   the same test.
-- **Roles:** owner, pharmacist, sales (waiting on Anthony's answer, plan
-  part 3). The owner is the admin.
+- **Roles:** owner, pharmacist, sales, store keeper (decided 2026-12-08,
+  plan part 3). The owner is the admin.
 - **A new pharmacy is started by StellaXafe only**
   (`private.start_pharmacy`, service role). Nobody signs up on their own.
 - **No customer details by default** (plan part 4, waiting on Anthony).

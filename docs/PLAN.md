@@ -36,9 +36,9 @@ needed on the parts marked **ASK** before they are built.
 | Owner | Everything, including prices, staff, reports and money |
 | Pharmacist | Stock in, orders, sales, the medicine list |
 | Sales | Sell, and see what is in stock and its price |
+| Store keeper | Receive deliveries and stock in, count the shelves; never sells |
 
-**ASK 1:** are these three roles right, or does a pharmacy need another,
-such as a store keeper who only does stock?
+Decided 2026-12-08: "Let there be a store keeper".
 
 ## 4. The first version: the demo for the client (287 and 295)
 

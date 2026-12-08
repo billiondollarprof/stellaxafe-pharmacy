@@ -16,3 +16,8 @@ two made up pharmacies, and the screen list, fake data and window check cover
 Home for each role, Staff, Invite, Activity, Install and the two documents.
 All pass. The chosen role button's background became the app's light blue
 tint, because the readability check could not read the mixed colour.
+
+Anthony answered: "Let there be a store keeper". Added store keeper as the
+fourth role (database, invite form, Home buttons Stock, Stock in and Orders,
+no Sell in the menu), with a database check that was proven to catch a
+break. On customer details his words read two ways, so he was asked again.

@@ -57,6 +57,7 @@ const BY_ROLE: Record<string, Action[]> = {
   owner: [SELL, STOCK, REPORTS, INVITE],
   pharmacist: [SELL, STOCK, STOCK_IN, ORDERS],
   sales: [SELL, STOCK],
+  store_keeper: [STOCK, STOCK_IN, ORDERS],
 }
 
 // ===== 2. The buttons =====

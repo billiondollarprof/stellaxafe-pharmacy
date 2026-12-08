@@ -36,6 +36,7 @@ const ROLE_WORDS: Record<string, string> = {
   owner: 'Owner',
   pharmacist: 'Pharmacist',
   sales: 'Sales',
+  store_keeper: 'Store keeper',
 }
 
 type Invite = {

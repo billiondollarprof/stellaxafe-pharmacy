@@ -37,7 +37,8 @@ import { SCREENS_TO_FETCH } from './screens'
 // The parts of the pharmacy, in the order of docs/PLAN.md section 4.
 const MENU = [
   { href: '/', icon: 'home', label: 'Home', ready: true },
-  { href: '/sell/', icon: 'cart', label: 'Sell', ready: false },
+  // The store keeper never sells (Anthony, 2026-12-08), so Sell is not shown.
+  { href: '/sell/', icon: 'cart', label: 'Sell', ready: false, notFor: ['store_keeper'] },
   { href: '/stock/', icon: 'box', label: 'Stock', ready: false },
   { href: '/orders/', icon: 'truck', label: 'Orders', ready: false },
 ]
@@ -45,8 +46,15 @@ const MENU = [
 // Only for the owner. The database checks it again on every read and change.
 const ADMIN_ITEM = { href: '/admin/', icon: 'shield', label: 'Staff', ready: true }
 
+// The items this person sees: none marked notFor their role, and Staff for
+// the owner.
+function menuFor(role: string, isAdmin: boolean) {
+  const mine = MENU.filter((item) => !(item as { notFor?: string[] }).notFor?.includes(role))
+  return isAdmin ? [...mine, ADMIN_ITEM] : mine
+}
+
 // Home is lit only on Home; any other item is lit on its own pages too
-// (Patients stays lit on Register and Edit).
+// (Stock stays lit on Stock in, when it is built).
 function isHere(path: string, href: string) {
   return href === '/' ? path === '/' : path.startsWith(href)
 }
@@ -170,7 +178,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className={styles.body}>
           {/* ===== 3. Menu ===== */}
           <nav className={styles.nav} aria-label="Main menu">
-            {(staff.can_admin ? [...MENU, ADMIN_ITEM] : MENU).map((item) =>
+            {menuFor(staff.role, staff.can_admin).map((item) =>
               item.ready ? (
                 <Link
                   key={item.href}

@@ -62,7 +62,7 @@ export type AuthStatus =
 export type StaffMember = {
   id: string
   full_name: string
-  // owner, pharmacist or sales.
+  // owner, pharmacist, sales or store_keeper.
   role: string
   // True for the owner only (the database sets it from the role).
   can_admin: boolean

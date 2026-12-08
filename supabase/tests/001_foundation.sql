@@ -100,6 +100,12 @@ begin
   if (select pharmacy_id from public.staff_invites where email = 'new1@test.pharmacy') <> 901 then
     raise exception 'FAIL 3: the invitation is not in pharmacy A';
   end if;
+  -- The fourth role: a store keeper can be invited too.
+  answer := public.invite_staff('keeper1@test.pharmacy', 'Store Keeper A', 'store_keeper');
+  if answer <> 'invited'
+     or (select role from public.staff_invites where email = 'keeper1@test.pharmacy') <> 'store_keeper' then
+    raise exception 'FAIL 3: the owner could not invite a store keeper (%)', answer;
+  end if;
 end $$;
 reset role;
 \echo 'PASS 3: only the owner invites, into their own pharmacy, once'

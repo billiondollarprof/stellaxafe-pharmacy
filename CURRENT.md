@@ -5,12 +5,17 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-1. **Roles** (plan part 3): owner, pharmacist and sales, or a store keeper too?
-2. **Customer details at a sale** (plan part 4, NDPA): keep nothing by default,
+1. **Customer details at a sale** (plan part 4, NDPA): keep nothing by default,
    with name and phone only when the pharmacy turns it on?
-3. Later: the new Supabase account with a live and a testing project, and a
+2. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
-4. Photos for the sign in screen, if wanted. Until then it is plain blue.
+3. Photos for the sign in screen, if wanted. Until then it is plain blue.
+
+## Decided
+
+- 2026-12-08: four roles: owner, pharmacist, sales and store keeper. The
+  store keeper receives deliveries and stock in, counts the shelves, and
+  never sells.
 
 ## Done (on the repo, not deployed)
 
@@ -27,8 +32,7 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 ## Next
 
 Step 2 of the plan: the medicine list with pack sizes and strengths (request
-286: each medicine opens its own menu of strengths). Starts once roles are
-answered.
+286: each medicine opens its own menu of strengths).
 
 ## Not done yet in this repo
 

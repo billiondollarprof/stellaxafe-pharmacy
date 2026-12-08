@@ -37,7 +37,9 @@ create extension if not exists pgcrypto with schema extensions;
 
 -- owner: everything. pharmacist: stock, orders, sales, the medicine list.
 -- sales: sell, and see stock and prices.
-create type public.staff_role as enum ('owner', 'pharmacist', 'sales');
+-- store_keeper: receive deliveries and stock in, count the shelves, never
+-- sell (Anthony, 2026-12-08: "Let there be a store keeper").
+create type public.staff_role as enum ('owner', 'pharmacist', 'sales', 'store_keeper');
 
 
 -- ===== 3. Pharmacies =========================================================
