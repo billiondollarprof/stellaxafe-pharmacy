@@ -11,3 +11,8 @@ scoped to its pharmacy, 13 tests and 17 caught breaks; the web app cut down
 to Home and Staff with the pharmacy's roles; the Worker with health, time,
 errors and invite email; Rx icons; legal pages rewritten for a pharmacy.
 Asked Anthony about roles and customer details.
+Then the checks were made the pharmacy's own: the sign in walk through uses
+two made up pharmacies, and the screen list, fake data and window check cover
+Home for each role, Staff, Invite, Activity, Install and the two documents.
+All pass. The chosen role button's background became the app's light blue
+tint, because the readability check could not read the mixed colour.

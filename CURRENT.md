@@ -18,6 +18,11 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   sign in by email code then a PIN, staff invites by the owner, roles, the
   activity log, presence, offline saving. 13 database tests; 17 of 17
   deliberate breaks caught.
+- Checked by use (2026-12-08): the sign in walk through passes on a local
+  Supabase. Owner A signs in, invites a pharmacist, the pharmacist joins
+  pharmacy A, and owner B sees none of pharmacy A's people. Layout,
+  readability, floating windows and every button pass at phone, tablet and
+  desktop widths. `npm run verify` is green.
 
 ## Next
 

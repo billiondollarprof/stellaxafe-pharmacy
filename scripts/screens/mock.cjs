@@ -8,60 +8,19 @@
  *
  * Use:
  *   const { signIn, mockSupabase, overflow, shoot } = require('./mock.cjs')
- *   await signIn(context, { role: 'nurse', roomId: 6 })
- *   const calls = await mockSupabase(page, { 'rest/v1/allergies': [...] })
+ *   await signIn(context, { role: 'pharmacist' })
+ *   const calls = await mockSupabase(page, { 'rest/v1/staff_invites': [...] })
  *
  * Never: put a real person's details here. Made up people only.
  */
 const STAFF_ID = '00000000-0000-0000-0000-0000000000e1'
 
-// ===== 1. Made up data that most screens need =====
-const ROOMS = [
-  [1, 'Front Desk', 'front_desk'],
-  [2, 'Consultant Room 1', 'consultation'],
-  [3, 'Consultant Room 2', 'consultation'],
-  [5, "Matron's Office", 'matron'],
-  [6, 'Nursing Station 1', 'nursing'],
-  [8, 'Laboratory', 'laboratory'],
-  [9, 'Pharmacy', 'pharmacy'],
-  [10, 'Admin Office', 'office'],
-].map(([id, name, kind]) => ({ id, name, kind, is_active: true }))
-
-const PATIENT = {
-  id: 1,
-  patient_number: 'RMC-000001',
-  full_name: 'Adaeze Okafor',
-  date_of_birth: '1990-05-12',
-  sex: 'female',
-  category: 'individual',
-  phone: '08035550126',
-  email: null,
-  address: '12 Adeola Street',
-  town: 'Surulere',
-  lga: 'Surulere',
-  state: 'Lagos',
-  country: 'Nigeria',
-  next_of_kin_name: 'Ngozi Okoro',
-  next_of_kin_relationship: 'Sister',
-  next_of_kin_phone: '08035550111',
-  created_at: new Date().toISOString(),
-  last_seen: null,
-  open_visit: null,
-  today: [],
-}
+// ===== 1. The made up pharmacy =====
+const PHARMACY = { id: 1, name: 'Made Up Pharmacy' }
 
 // ===== 2. A signed in person in the browser (unlocked unless locked: true) =====
-async function signIn(
-  context,
-  {
-    name = 'Chioma Eze',
-    role = 'front_desk',
-    roomId = 1,
-    medical = false,
-    locked = false,
-    admin = false,
-  } = {},
-) {
+// role is owner, pharmacist or sales. The owner is the admin.
+async function signIn(context, { name = 'Chioma Eze', role = 'owner', locked = false } = {}) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const exp = Math.floor(Date.now() / 1000) + 3600
   const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: STAFF_ID, exp, role: 'authenticated' })}.c2ln`
@@ -98,18 +57,13 @@ async function signIn(
     },
     [STAFF_ID, session, name, role, locked],
   )
-  const room = ROOMS.find((r) => r.id === roomId) ?? null
   context.__staff = {
     id: STAFF_ID,
     full_name: name,
     role,
-    can_admin: admin,
-    can_medical: medical,
-    can_lab: role === 'laboratory' || role === 'doctor' || role === 'admin',
-    can_pharmacy: role === 'pharmacy' || role === 'doctor' || role === 'admin',
-    can_announce: role === 'nurse' || role === 'admin',
-    room_id: room?.id ?? null,
-    room: room ? { name: room.name, kind: room.kind } : null,
+    can_admin: role === 'owner',
+    pharmacy_id: PHARMACY.id,
+    pharmacy: { name: PHARMACY.name },
   }
 }
 
@@ -133,12 +87,9 @@ async function mockSupabase(page, extra = {}) {
     if (req.method() !== 'GET') {
       writes.push(`${req.method()} ${url.split('/v1/')[1]} ${req.postData() || ''}`)
       // Database functions answer in their own shape; table writes answer 201.
-      if (url.includes('/rpc/call_attention')) return json('sent')
-      if (url.includes('/rpc/open_record')) return json(null)
       if (url.includes('/rpc/')) return json([])
       return json([], 201)
     }
-    if (url.includes('/rest/v1/staff') && url.includes('room_id=not.is.null')) return json([])
     // One person (the signed in one), or the staff list on the Admin page.
     if (url.includes('/rest/v1/staff') && !url.includes('staff_')) {
       // The signed in person's own row is asked for by id; the Admin list is not.
@@ -150,8 +101,6 @@ async function mockSupabase(page, extra = {}) {
         ...(extra.__staffList ?? []),
       ])
     }
-    if (url.includes('/rest/v1/rooms')) return json(ROOMS)
-    if (url.includes('/rest/v1/patients')) return json(single ? PATIENT : [PATIENT])
     if (url.includes('/auth/v1/user')) return json({ id: STAFF_ID })
     return json(single ? null : [])
   })
@@ -294,7 +243,7 @@ async function shoot(page, folder, name) {
 }
 
 // ===== Before a check: what a screen's "press" opens =====
-// press names, in this order: a button by its words; an option of a drop
+// press names, in this order: a button by its words; a tab; an option of a drop
 // down (the category on Register, request 228b, 2026-11-20); or a folded
 // record section by its heading (request 228a). Every check uses this, so
 // a form that shows only after a choice is still checked.
@@ -303,6 +252,12 @@ async function pressFirst(page, screen) {
   const button = page.getByRole('button', { name: screen.press, exact: true }).first()
   if (await button.count()) {
     await button.click()
+    return
+  }
+  // A tab by its words (Staff, Invite, Activity on the Staff screen).
+  const tab = page.getByRole('tab', { name: screen.press, exact: true }).first()
+  if (await tab.count()) {
+    await tab.click()
     return
   }
   const dropDown = page.locator(`select:has(option:text-is("${screen.press}"))`).first()
@@ -315,8 +270,7 @@ async function pressFirst(page, screen) {
 
 module.exports = {
   STAFF_ID,
-  ROOMS,
-  PATIENT,
+  PHARMACY,
   signIn,
   mockSupabase,
   overflow,

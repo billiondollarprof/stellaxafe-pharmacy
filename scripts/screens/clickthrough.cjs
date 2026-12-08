@@ -35,7 +35,7 @@ const SKIP = /^(Sign out|Lock screen)$/
 async function openScreen(browser, screen) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   await signIn(context, {
-    role: screen.role ?? (screen.medical ? 'nurse' : 'front_desk'),
+    role: screen.role ?? 'owner',
     medical: Boolean(screen.medical),
     admin: Boolean(screen.admin),
     // The room, when the screen needs one (request 217c: a consulting room).

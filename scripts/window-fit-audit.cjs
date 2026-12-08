@@ -1,49 +1,40 @@
 /*
  * scripts/window-fit-audit.cjs: every floating window fits the screen.
  *
- * Why: Anthony, 2026-12-02: "the window should fit. If it's mobile, it should fit
- * the mobile screen. Everything should be within the viewport. If it's desktop,
- * like landscape, it should fit well." For each window (Write off the debt,
- * Discharge in its three steps, Admit, Disconnect Google Drive) at five sizes
- * (a small phone, a phone, a phone on its side, a tablet, a desktop) it
- * measures the window against the screen and fails if any part is outside, or
- * the page scrolls sideways. Run with the screens build (scripts/screens/serve.sh).
+ * Why: the Rhema rule (Anthony, 2026-12-02: "the window should fit. If it's
+ * mobile, it should fit the mobile screen. Everything should be within the
+ * viewport."). For each window (Cancel an invitation, Suspend a person, both
+ * asking for the owner's PIN) at five sizes (a small phone, a phone, a phone
+ * on its side, a tablet, a desktop) it measures the window against the
+ * screen and fails if any part is outside, or the page scrolls sideways. Run
+ * with the screens build (scripts/screens/serve.sh).
  *
  * Add a window here when one is built.
  */
 const { chromium } = require('playwright')
-const { signIn, mockSupabase } = require('/home/user/Rhema/scripts/screens/mock.cjs')
-const list = require('/home/user/Rhema/scripts/screens/screens-list.cjs')
-const S = list.SCREENS || list
-const debt = S.find(
-  (e) =>
-    e.path === '/debts/' &&
-    e.extra &&
-    e.extra['rpc/outstanding_debts'] &&
-    e.extra['rpc/outstanding_debts'].length,
-)
-const stay = S.find(
-  (e) => e.press === 'Discharge' && e.mustSee && e.mustSee[0] === 'Discharge this patient?',
-)
-const detail = {
-  patient_id: 11,
-  full_name: 'Ada Obi',
-  patient_number: 'RMC-000011',
-  phone: '08035550111',
-  owed: 30000,
-  since: new Date().toISOString(),
-  state: 'discharged',
-  items: [
-    {
-      kind: 'bill',
-      id: 5,
-      at: new Date().toISOString(),
-      words: 'Bed space: Regular',
-      amount: 80000,
-    },
-  ],
-  payments: [],
+const { signIn, mockSupabase } = require('./screens/mock.cjs')
+
+const PHARMACIST = {
+  id: '00000000-0000-0000-0000-0000000000e2',
+  full_name: 'Bisi Ade',
+  email: 'bisi.ade@example.com',
+  role: 'pharmacist',
+  can_admin: false,
+  is_active: true,
+  revoked_at: null,
 }
+const INVITES = [
+  {
+    id: 1,
+    email: 'tunde.ola@example.com',
+    full_name: 'Tunde Ola',
+    role: 'sales',
+    status: 'waiting',
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 70 * 3600 * 1000).toISOString(),
+    token: 'made-up-token',
+  },
+]
 const SIZES = [
   [320, 568],
   [390, 844],
@@ -69,78 +60,28 @@ async function fit(page, label, vw, vh) {
   const b = await chromium.launch()
   let bad = 0
   for (const [vw, vh] of SIZES) {
-    // 1. Write off the debt, with the Other box open (the tallest state)
+    // 1. Cancel an invitation
     let ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'doctor', medical: true, roomId: 2 })
+    await signIn(ctx, { role: 'owner' })
     let page = await ctx.newPage()
-    await mockSupabase(page, {
-      'rpc/outstanding_debts': debt.extra['rpc/outstanding_debts'],
-      'rpc/debt_detail': detail,
-    })
-    await page.goto('http://127.0.0.1:3100/debts/')
-    await page.getByRole('button', { name: /Ada Obi/ }).click()
-    await page.getByRole('button', { name: 'Write off the debt' }).click()
-    await page.getByRole('button', { name: 'Other', exact: true }).click()
+    await mockSupabase(page, { 'rest/v1/staff_invites': INVITES })
+    await page.goto('http://127.0.0.1:3100/admin/')
+    await page.getByRole('tab', { name: 'Invite' }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Cancel', exact: true }).first().click()
     await page.waitForTimeout(300)
-    if (!(await fit(page, 'Write off (Other open)', vw, vh))) bad++
-    if (vw === 390) await page.screenshot({ path: '/tmp/claude-0/rimg/win-writeoff.png' })
+    if (!(await fit(page, 'Cancel an invitation', vw, vh))) bad++
     await ctx.close()
-    // 2. Discharge: the three steps
+    // 2. Suspend a person
     ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'doctor', medical: true, roomId: 2 })
+    await signIn(ctx, { role: 'owner' })
     page = await ctx.newPage()
-    await mockSupabase(page, {
-      'rest/v1/admissions': stay.extra['rest/v1/admissions'],
-      'rpc/bill_statement': {
-        ...stay.extra['rpc/bill_statement'],
-        balance: 30000,
-        billed: 80000,
-        paid: 50000,
-      },
-    })
-    await page.goto('http://127.0.0.1:3100/patients/?p=1')
-    await page.getByText('Inpatient').first().waitFor({ timeout: 15000 })
-    await page.getByRole('button', { name: 'Discharge', exact: true }).first().click()
+    await mockSupabase(page, { __staffList: [PHARMACIST] })
+    await page.goto('http://127.0.0.1:3100/admin/')
+    await page.getByText('Bisi Ade').first().click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Change role or access' }).click()
+    await page.getByRole('button', { name: 'Suspend', exact: true }).first().click()
     await page.waitForTimeout(300)
-    if (!(await fit(page, 'Discharge: ask', vw, vh))) bad++
-    await page.getByRole('button', { name: 'Yes', exact: true }).click()
-    await page.waitForTimeout(400)
-    if (!(await fit(page, 'Discharge: the bill', vw, vh))) bad++
-    await page.getByRole('button', { name: 'Discharge on credit' }).click()
-    await page.waitForTimeout(300)
-    if (!(await fit(page, 'Discharge: the PIN', vw, vh))) bad++
-    await ctx.close()
-    // 3. Admit
-    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'front_desk' })
-    page = await ctx.newPage()
-    await mockSupabase(page, {})
-    await page.goto('http://127.0.0.1:3100/patients/?p=1')
-    await page.getByRole('button', { name: 'Admit', exact: true }).first().click({ timeout: 15000 })
-    await page.waitForTimeout(300)
-    if (!(await fit(page, 'Admit', vw, vh))) bad++
-    await ctx.close()
-    // 4. Disconnect Google Drive
-    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'admin', admin: true, medical: true })
-    page = await ctx.newPage()
-    await mockSupabase(page, {
-      'rpc/drive_link_status': {
-        connected: true,
-        google_email: 'hospital@example.com',
-        connected_at: new Date().toISOString(),
-        last_backup_at: null,
-        last_backup_file: null,
-        last_problem: null,
-      },
-    })
-    await page.goto('http://127.0.0.1:3100/admin/?tab=data')
-    await page
-      .getByRole('button', { name: 'Disconnect', exact: true })
-      .first()
-      .click({ timeout: 15000 })
-    await page.waitForTimeout(300)
-    if (!(await fit(page, 'Disconnect Drive', vw, vh))) bad++
+    if (!(await fit(page, 'Suspend a person', vw, vh))) bad++
     await ctx.close()
   }
   await b.close()

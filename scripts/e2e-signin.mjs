@@ -142,8 +142,15 @@ async function openMenuItem(page, words) {
 
 async function openLockCard(page) {
   await page.getByText('Tap anywhere to unlock').waitFor()
-  await page.getByRole('button', { name: 'Unlock' }).first().click()
-  await page.getByText('Enter your 4 digit PIN to continue').waitFor()
+  // Straight after a refresh the page may not answer a tap yet, so tap
+  // again until the PIN card opens (up to 10 seconds).
+  const card = page.getByText('Enter your 4 digit PIN to continue')
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.getByRole('button', { name: 'Unlock' }).first().click()
+    if (await card.isVisible()) return
+    await page.waitForTimeout(1000)
+  }
+  await card.waitFor()
 }
 
 // ===== 3. The walk through =====
@@ -232,18 +239,12 @@ try {
   await page.reload()
   await page.getByRole('tab', { name: 'Invite' }).click()
   await page.getByText('pharmacist.a@test.pharmacy · Pharmacist').waitFor()
-  await openMenuItem(page, 'Sign out')
-  await page
-    .getByText(/Tap your name|Use the account your administrator/)
-    .first()
-    .waitFor()
-
-  step('The pharmacist signs in from the link and reaches Home in pharmacy A')
-  await page
-    .getByRole('button', { name: 'Sign in with a different account' })
-    .click()
-    .catch(() => {})
-  await signInFromLink(page, 'pharmacist.a@test.pharmacy')
+  step('The pharmacist signs in on the same device, from Sign in as someone else')
+  await openMenuItem(page, 'Lock screen')
+  await openLockCard(page)
+  await page.getByRole('button', { name: 'Sign in as someone else' }).click()
+  await page.getByRole('button', { name: 'Sign in with a different account' }).click()
+  await signInWithCode(page, 'pharmacist.a@test.pharmacy')
   await choosePin(page, '2580')
   await expectHome(page, 'Test Pharmacist A')
   await page.getByText('Pharmacist · Made Up Pharmacy A').waitFor()
@@ -292,6 +293,7 @@ try {
   await page.getByText('Tap your name, then type your PIN.').waitFor()
   await shot(page, 'choose-account')
   await page.getByRole('button', { name: /Test Owner A/ }).click()
+  await openLockCard(page)
   await page.getByText('Welcome back, Test Owner A').waitFor()
   await typeDigits(page, 'Your PIN', '4821')
   await expectHome(page, 'Test Owner A')

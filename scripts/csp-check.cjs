@@ -69,7 +69,7 @@ const PATHS = ['/', ...screens(OUT)]
   let bad = 0
   for (const path of PATHS) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-    await signIn(context, { name: 'Ada Admin', role: 'admin', admin: true, medical: true })
+    await signIn(context, { name: 'Ada Owner', role: 'owner' })
     const page = await context.newPage()
     await mockSupabase(page)
     // The screens server sends no headers, so add each page's own policy.
