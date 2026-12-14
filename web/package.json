@@ -9,19 +9,19 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
-    "next": "^16.4.5",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.4.5",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5.9.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "browserslist": [
     "safari >= 15",
