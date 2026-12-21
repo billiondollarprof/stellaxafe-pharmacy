@@ -214,3 +214,9 @@ After implementing security-relevant code:
 - [ ] LLM/model output validated and encoded before use (if AI features present)
 - [ ] Personal data is classified, minimized to a stated purpose, and has a retention limit
 - [ ] Deletion and export requests work end-to-end (including backups, caches, and analytics copies)
+
+## Log (newest last)
+
+Each time this skill is improved, add one dated line: what went wrong, and what changed.
+
+- 2026-12-21: log started. Earlier changes are in the git history of this folder.

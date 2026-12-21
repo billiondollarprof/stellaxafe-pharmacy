@@ -119,3 +119,9 @@ looking without a real database, so no patient data can reach a picture.
   `next build`) rebuilt `web/out` without the fake Supabase address. Run
   `scripts/screens/serve.sh` again, and run `verify` after these checks,
   not between them (found 2026-12-08).
+
+## Log (newest last)
+
+Each time this skill is improved, add one dated line: what went wrong, and what changed.
+
+- 2026-12-21: log started. Earlier changes are in the git history of this folder.

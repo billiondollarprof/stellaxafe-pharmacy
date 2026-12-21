@@ -503,6 +503,30 @@ Keep the details that carry the writer's voice unless they hurt the meaning:
 
 The patterns come from Wikipedia's ["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup, and from reviews of AI-generated text on Wikipedia and elsewhere. Most of these signals change with the model and the text type: El Attar, Dönmez, Maurer, and Falenska, "A Systematic Analysis of Linguistic Features in AI-Generated English Text Detection Across Domains and Models" ([arXiv:2606.04177](https://arxiv.org/abs/2606.04177), 2026), which covers 30 LLMs.
 
+## Checks a script does for you
+
+Two rules can be counted, so a script counts them instead of trusting memory:
+
+- `python3 .claude/skills/humanizer/scripts/check_prose.py FILES_OR_FOLDERS` fails on any em dash, en dash, or hyphen used as a dash, in Markdown, HTML and text (code is skipped). Add `--banned FILE` with one word per line to fail on banned words too, such as client names in a book.
+- `python3 .claude/skills/humanizer/scripts/check_master.py` fails if this copy of the skill differs from the master.
+
+The script finds what can be counted. The reading in "How to rewrite" above still finds the rest.
+
+## One master copy
+
+This skill sits in several of Anthony's repositories. The master is in the Rhema repository, `.claude/skills/humanizer/`. Improve the master first, then copy everything above the MASTER COPY line, and the `scripts` folder, into every other copy. Each repository keeps its own rules below that line. Never improve a copy alone (Anthony, 2026-12-21).
+
+## Log (newest last)
+
+Each time this skill is improved, add one dated line: what went wrong, and what changed.
+
+- 2026-10-27: version 3.1.0 of github.com/blader/humanizer added to Rhema, read whole first.
+- 2026-12-02: upgraded to upstream 4.0.0, keeping the rule that no fact is ever made up.
+- 2026-12-04: Anthony's rules written into the skill: no made up facts, no em or en dashes, his voice wins.
+- 2026-12-21: made the one master copy for every repository. Added this log, the two check scripts (`check_prose.py`, `check_master.py`) and the MASTER COPY line. Found before this: three versions in five repositories (Amara Private still on 3.1.0).
+
+<!-- MASTER COPY ENDS HERE. Everything above is the same in every repository. Below: this repository's own rules. -->
+
 ## Rhema rules
 
 This is the Humanizer Rhema already used (3.1.0), improved with what 4.0.0 of github.com/blader/humanizer (commit a32f244) does better. Anthony's rules, 2026-12-04, win over everything above:

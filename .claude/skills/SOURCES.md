@@ -5,7 +5,10 @@ saved in our own GitHub, and checked before use. Each one below was read
 on 2026-10-27 before it was added. Every one is plain written instructions.
 None installs hooks (scripts that run by themselves) or calls out to the
 internet on its own. Each keeps its original licence file, and none was
-changed.
+changed, except that on 2026-12-21 every skill got a Log section at the end
+(Anthony's rule: each improvement adds a dated line), and the humanizer got
+its `scripts` folder and the MASTER COPY line. When updating a skill from
+its source, keep the Log section.
 
 | Skill | Source and commit | Licence | Why it is here |
 |---|---|---|---|
