@@ -160,18 +160,27 @@ end $$;
 
 
 -- ===== 4. Who may make a sign in account =====================================
-grant insert on auth.users to supabase_auth_admin;
-set local role supabase_auth_admin;
+-- On a real Supabase nobody may act as its sign in service, so there the
+-- question the trigger asks is checked instead, and the trigger itself is
+-- used for real by scripts/e2e-signin.mjs (a stranger, then Admin A).
 do $$
 begin
+  if private.has_open_setup('stranger@test.pharmacy') or not private.has_open_setup('New@test.pharmacy') then
+    raise exception 'FAIL 4: the wrong person may make an account';
+  end if;
+  if not pg_has_role(current_user, 'supabase_auth_admin', 'SET') then
+    insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f1', 'new@test.pharmacy');
+    return;
+  end if;
+  set local role supabase_auth_admin;
   begin
     insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f9', 'stranger@test.pharmacy');
     raise exception 'FAIL 4: a stranger made an account';
   exception when insufficient_privilege then null;
   end;
+  insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f1', 'new@test.pharmacy');
+  reset role;
 end $$;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f1', 'new@test.pharmacy');
-reset role;
 \echo 'PASS 4: the person with a code can make an account, a stranger cannot'
 
 

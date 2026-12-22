@@ -11,6 +11,12 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    Cloudflare key for the StellaXafe account (plan part 8).
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
+3. **GitHub will not run this repo's checks** (2026-12-22): "recent account
+   payments have failed or your spending limit needs to be increased". The
+   repo is private, so its minutes are paid ones. Until then run CI's three
+   jobs by hand: `npm run verify`, `scripts/db-test.sh ... --tests-only` and
+   `scripts/e2e-signin.sh` (start `dockerd`, install `supabase@2.122.0`).
+
 ## Decided
 
 - 2026-12-22 (request 357, AmaraMed): one app; what a place is, chosen at setup,
@@ -34,7 +40,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   kinds and their locks in the database. 11 new database tests, 15 of 15
   deliberate breaks caught. Only the pharmacy shop can be opened today; the
   other four show "Soon". Walked with made up answers by
-  `scripts/screens/setup.cjs`, and for real by `scripts/e2e-signin.mjs` in CI.
+  `scripts/screens/setup.cjs`, and for real by `scripts/e2e-signin.sh` on a
+  local Supabase (all 24 steps passed, 2026-12-22).
 - Step 1 of the plan, the foundation: pharmacies kept apart in the database,
   sign in by email code then a PIN, staff invites by the owner, roles, the
   activity log, presence, offline saving. 13 database tests; 17 of 17

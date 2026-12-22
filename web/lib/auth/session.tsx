@@ -137,7 +137,11 @@ async function loadStaff(
 ): Promise<StaffMember | null | 'offline'> {
   const { data, error } = await client
     .from('staff')
-    .select('id, full_name, role, can_admin, place_id, place:places(name, kind)')
+    // The link is named, because past_staff links the two tables as well and
+    // Supabase refuses to guess between them (found 2026-12-22).
+    .select(
+      'id, full_name, role, can_admin, place_id, place:places!staff_place_id_fkey(name, kind)',
+    )
     .eq('id', id)
     .maybeSingle()
   if (error && isNetworkFailure(error)) return 'offline'

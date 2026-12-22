@@ -49,3 +49,8 @@ reloading 2.5 seconds after it opened and wiping what was typed (AppFreshness
 did not know the page, now a test covers every page); Sell and Stock still on
 a laboratory's Home. A person removed from one place can open another, so
 the StellaXafe person can set up place after place with one email.
+The run on a real Supabase found the worst one: past_staff links staff to
+places a second time, so Supabase refused "place:places(...)" and nobody could
+have signed in. The link is now named. GitHub refused to start the checks
+(payment), so all three CI jobs were run on this computer. vite was updated
+for a critical warning published that day.
