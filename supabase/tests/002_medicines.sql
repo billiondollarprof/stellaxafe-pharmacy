@@ -1,10 +1,10 @@
 -- =============================================================================
 -- 002_medicines.sql: tests for the medicine list and its barcodes.
 --
--- What this proves: a new pharmacy starts with the starter list; the owner
+-- What this proves: a new pharmacy starts with the starter list; the admin
 -- and pharmacist add standard lines, sales and the store keeper add pending
 -- ones that only they and the confirmers see; the same medicine is never
--- listed twice; only the owner and pharmacist edit and confirm; a barcode is
+-- listed twice; only the admin and pharmacist edit and confirm; a barcode is
 -- taught once per pharmacy; one pharmacy can never see, change or teach on
 -- another's list; nobody signed out touches anything; the log is written.
 --
@@ -14,27 +14,25 @@
 \set ON_ERROR_STOP on
 begin;
 
--- Two made up pharmacies. A: owner, pharmacist, sales, store keeper. B: owner.
-insert into public.pharmacies (id, name) overriding system value values
+-- Two made up pharmacies. A: admin, pharmacist, sales, store keeper. B: admin.
+insert into public.places (id, name) overriding system value values
   (911, 'Test Pharmacy A'), (912, 'Test Pharmacy B');
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000002a1', 'owner-a@test.pharmacy'),
+  ('00000000-0000-0000-0000-0000000002a1', 'admin-a@test.pharmacy'),
   ('00000000-0000-0000-0000-0000000002a2', 'pharmacist-a@test.pharmacy'),
   ('00000000-0000-0000-0000-0000000002a3', 'sales-a@test.pharmacy'),
   ('00000000-0000-0000-0000-0000000002a4', 'keeper-a@test.pharmacy'),
-  ('00000000-0000-0000-0000-0000000002b1', 'owner-b@test.pharmacy');
-insert into public.staff (id, pharmacy_id, full_name, email, role) values
-  ('00000000-0000-0000-0000-0000000002a1', 911, 'Owner A', 'owner-a@test.pharmacy', 'owner'),
+  ('00000000-0000-0000-0000-0000000002b1', 'admin-b@test.pharmacy');
+insert into public.staff (id, place_id, full_name, email, role) values
+  ('00000000-0000-0000-0000-0000000002a1', 911, 'Admin A', 'admin-a@test.pharmacy', 'admin'),
   ('00000000-0000-0000-0000-0000000002a2', 911, 'Pharmacist A', 'pharmacist-a@test.pharmacy', 'pharmacist'),
   ('00000000-0000-0000-0000-0000000002a3', 911, 'Sales A', 'sales-a@test.pharmacy', 'sales'),
   ('00000000-0000-0000-0000-0000000002a4', 911, 'Keeper A', 'keeper-a@test.pharmacy', 'store_keeper'),
-  ('00000000-0000-0000-0000-0000000002b1', 912, 'Owner B', 'owner-b@test.pharmacy', 'owner');
+  ('00000000-0000-0000-0000-0000000002b1', 912, 'Admin B', 'admin-b@test.pharmacy', 'admin');
 
 
 -- ===== 1. A new pharmacy starts with the starter list ========================
-set local role service_role;
-select private.start_pharmacy('Test Pharmacy C', 'owner-c@test.pharmacy', 'Owner C') as new_place \gset
-reset role;
+select private.new_place('Test Pharmacy C', 'pharmacy') as new_place \gset
 do $$
 declare
   copied integer;
@@ -42,7 +40,7 @@ declare
 begin
   select count(*) into starter from private.starter_medicines;
   select count(*) into copied from public.medicines
-  where pharmacy_id = (select id from public.pharmacies where name = 'Test Pharmacy C')
+  where place_id = (select id from public.places where name = 'Test Pharmacy C')
     and source = 'starter' and status = 'standard' and confirmed_at is null;
   if starter < 50 or copied <> starter then
     raise exception 'FAIL 1: the new pharmacy got % of % starter lines', copied, starter;
@@ -66,14 +64,14 @@ select public.add_medicine('Keeper Cream', '30 g', 'tube', null, null) as cream 
 reset role;
 do $$
 begin
-  if (select status from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911) <> 'standard' then
+  if (select status from public.medicines where name = 'Amoxicillin' and place_id = 911) <> 'standard' then
     raise exception 'FAIL 2: the pharmacist''s line is not standard';
   end if;
   if (select status from public.medicines where name = 'Made Up Syrup') <> 'pending'
      or (select status from public.medicines where name = 'Keeper Cream') <> 'pending' then
     raise exception 'FAIL 2: a line from sales or the store keeper is not pending';
   end if;
-  if (select per_card from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911) <> 10 then
+  if (select per_card from public.medicines where name = 'Amoxicillin' and place_id = 911) <> 10 then
     raise exception 'FAIL 2: the card size was not kept';
   end if;
 end $$;
@@ -127,7 +125,7 @@ reset role;
 \echo 'PASS 3: the same name and strength is one line'
 
 
--- ===== 4. Only the owner and the pharmacist edit and confirm =================
+-- ===== 4. Only the admin and the pharmacist edit and confirm =================
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000002a3"}', true);
 set local role authenticated;
 do $$
@@ -150,7 +148,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into public.medicines (pharmacy_id, name, status) values (911, 'Direct', 'standard');
+    insert into public.medicines (place_id, name, status) values (911, 'Direct', 'standard');
     raise exception 'FAIL 4: a line was added without the function';
   exception when insufficient_privilege then null;
   end;
@@ -161,7 +159,7 @@ set local role authenticated;
 do $$
 declare
   syrup bigint := (select id from public.medicines where name = 'Made Up Syrup');
-  amox  bigint := (select id from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911);
+  amox  bigint := (select id from public.medicines where name = 'Amoxicillin' and place_id = 911);
 begin
   perform public.confirm_medicine(syrup);
   perform public.edit_medicine(amox, 'Amoxicillin', '500 mg', 'capsule', 10, 200, false);
@@ -185,7 +183,7 @@ begin
   end if;
 end $$;
 reset role;
-\echo 'PASS 4: only the owner and pharmacist edit and confirm; a confirmed line is for everybody'
+\echo 'PASS 4: only the admin and pharmacist edit and confirm; a confirmed line is for everybody'
 
 
 -- ===== 5. A barcode is taught once per pharmacy ==============================
@@ -221,12 +219,12 @@ do $$
 declare
   a_line bigint;
 begin
-  if exists (select 1 from public.medicines where pharmacy_id = 911)
-     or exists (select 1 from public.medicine_barcodes where pharmacy_id = 911) then
+  if exists (select 1 from public.medicines where place_id = 911)
+     or exists (select 1 from public.medicine_barcodes where place_id = 911) then
     raise exception 'FAIL 6: pharmacy B sees A''s list';
   end if;
   reset role;
-  select id into a_line from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911;
+  select id into a_line from public.medicines where name = 'Amoxicillin' and place_id = 911;
   set local role authenticated;
   begin
     perform public.edit_medicine(a_line, 'Taken', null, 'tablet', null, null, false);
@@ -247,8 +245,8 @@ end $$;
 reset role;
 do $$
 begin
-  if (select name from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911) <> 'Amoxicillin'
-     or (select confirmed_by from public.medicines where name = 'Amoxicillin' and pharmacy_id = 911) is not null then
+  if (select name from public.medicines where name = 'Amoxicillin' and place_id = 911) <> 'Amoxicillin'
+     or (select confirmed_by from public.medicines where name = 'Amoxicillin' and place_id = 911) is not null then
     raise exception 'FAIL 6: A''s line was changed by pharmacy B';
   end if;
 end $$;
@@ -284,11 +282,11 @@ do $$
 begin
   if not exists (
     select 1 from public.activity_log
-    where pharmacy_id = 911 and table_name = 'medicines' and action = 'insert'
+    where place_id = 911 and table_name = 'medicines' and action = 'insert'
       and actor_id = '00000000-0000-0000-0000-0000000002a2'
   ) or not exists (
     select 1 from public.activity_log
-    where pharmacy_id = 911 and table_name = 'medicine_barcodes'
+    where place_id = 911 and table_name = 'medicine_barcodes'
   ) then
     raise exception 'FAIL 8: adding a medicine or a barcode was not logged';
   end if;

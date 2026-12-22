@@ -4,7 +4,7 @@
  * Why: the Rhema rule (Anthony, 2026-12-02: "the window should fit. If it's
  * mobile, it should fit the mobile screen. Everything should be within the
  * viewport."). For each window (Cancel an invitation, Suspend a person, both
- * asking for the owner's PIN) at five sizes (a small phone, a phone, a phone
+ * asking for the admin's PIN) at five sizes (a small phone, a phone, a phone
  * on its side, a tablet, a desktop) it measures the window against the
  * screen and fails if any part is outside, or the page scrolls sideways. Run
  * with the screens build (scripts/screens/serve.sh).
@@ -62,7 +62,7 @@ async function fit(page, label, vw, vh) {
   for (const [vw, vh] of SIZES) {
     // 1. Cancel an invitation
     let ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'owner' })
+    await signIn(ctx, { role: 'admin' })
     let page = await ctx.newPage()
     await mockSupabase(page, { 'rest/v1/staff_invites': INVITES })
     await page.goto('http://127.0.0.1:3100/admin/')
@@ -73,7 +73,7 @@ async function fit(page, label, vw, vh) {
     await ctx.close()
     // 2. Suspend a person
     ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'owner' })
+    await signIn(ctx, { role: 'admin' })
     page = await ctx.newPage()
     await mockSupabase(page, { __staffList: [PHARMACIST] })
     await page.goto('http://127.0.0.1:3100/admin/')

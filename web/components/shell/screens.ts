@@ -17,8 +17,15 @@ export const SCREENS_TO_FETCH = ['/', '/medicines/', '/admin/']
 // Each one opens before the app is in use, or is opened by a full page load.
 export const NOT_FETCHED_AHEAD: Record<string, string> = {
   '/sign-in/': 'opens before sign in, so nothing is idle yet',
+  '/setup/': 'opening a new place, before sign in, once',
   '/lock/': 'opens before the PIN, and fetches Home itself',
   '/install/': 'the installation guide, opened from a card once',
   '/privacy/': 'a public page, read rarely',
   '/terms/': 'a public page, read rarely',
 }
+
+// ===== 3. Drawn without the app's menu (AppShell) =====
+// AppFreshness must know them: it reloads any other screen that has not
+// drawn itself 2.5 seconds after a tap. Found 2026-12-22: the setup page
+// was missing here, so it reloaded and wiped what was being typed.
+export const WITHOUT_SHELL = ['/install/', '/lock/', '/sign-in/', '/setup/', '/terms/', '/privacy/']

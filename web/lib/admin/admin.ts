@@ -1,15 +1,15 @@
 /*
  * lib/admin/admin.ts: everything the Staff screen reads and writes.
  *
- * Why: copied from the Rhema app's Admin. The owner invites staff, changes
+ * Why: copied from the Rhema app's Admin. The admin invites staff, changes
  * a person's role, suspends, unsuspends or removes them with their own PIN,
  * and sees who is online and what each person did.
  *
- * Every change here goes through the database, which checks the owner, the
+ * Every change here goes through the database, which checks the admin, the
  * pharmacy and the PIN itself (supabase/migrations/..._foundation.sql). The
  * screen only asks.
  *
- * Never: decide here who is the owner, or check a PIN here. Never put a
+ * Never: decide here who is the admin, or check a PIN here. Never put a
  * customer's details into an activity line; a line names the record.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -57,12 +57,12 @@ export type LogRow = {
 }
 
 // ===== 2. Words for roles =====
-// What each role may do, in the words the owner reads when inviting.
+// What each role may do, in the words the admin reads when inviting.
 export const ROLES: [string, string, string][] = [
   ['pharmacist', 'Pharmacist', 'Stock, orders, sales and the medicine list'],
   ['sales', 'Sales', 'Sells, and sees what is in stock and its price'],
   ['store_keeper', 'Store keeper', 'Receives deliveries, stock in, counts the shelves'],
-  ['owner', 'Owner', 'Everything, including staff, prices and reports'],
+  ['admin', 'Admin', 'Everything, including staff, prices and reports'],
 ]
 
 // ===== 3. Reading =====
@@ -337,7 +337,7 @@ export async function saveStaff(
 // What a line says, e.g. "Updated a staff member: role". It names the
 // record, never a customer.
 const THINGS: Record<string, string> = {
-  pharmacies: 'the pharmacy profile',
+  places: 'the profile',
   staff: 'a staff member',
   staff_invites: 'an invitation',
   medicines: 'a medicine',

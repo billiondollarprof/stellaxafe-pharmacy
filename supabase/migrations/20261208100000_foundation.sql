@@ -35,20 +35,20 @@ create extension if not exists pgcrypto with schema extensions;
 
 -- ===== 2. Fixed lists ========================================================
 
--- owner: everything. pharmacist: stock, orders, sales, the medicine list.
+-- admin: everything. pharmacist: stock, orders, sales, the medicine list.
 -- sales: sell, and see stock and prices.
 -- store_keeper: receive deliveries and stock in, count the shelves, never
 -- sell (Anthony, 2026-12-08: "Let there be a store keeper").
-create type public.staff_role as enum ('owner', 'pharmacist', 'sales', 'store_keeper');
+create type public.staff_role as enum ('admin', 'pharmacist', 'sales', 'store_keeper');
 
 
 -- ===== 3. Pharmacies =========================================================
 -- One row per pharmacy that uses the app. Made by StellaXafe (the service
--- key, never a signed in person), through private.start_pharmacy below.
+-- key, never a signed in person), through private.start_place below.
 -- The address and area are here so pharmacies near each other can be found
 -- later (request 297).
 
-create table public.pharmacies (
+create table public.places (
   id          bigint generated always as identity primary key,
   name        text not null check (length(trim(name)) between 2 and 120),
   address     text check (address is null or length(address) <= 300),
@@ -69,11 +69,11 @@ create table public.pharmacies (
 
 create table public.staff (
   id                   uuid primary key references auth.users (id) on delete restrict,
-  pharmacy_id          bigint not null references public.pharmacies (id),
+  place_id          bigint not null references public.places (id),
   full_name            text not null check (length(trim(full_name)) between 2 and 120),
   email                text not null unique check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   role                 public.staff_role not null,
-  -- The owner of the pharmacy. Kept as its own column so the screens copied
+  -- The admin of the pharmacy. Kept as its own column so the screens copied
   -- from Rhema (which ask can_admin) work unchanged. Set from the role.
   can_admin            boolean not null default false,
   is_active            boolean not null default true,
@@ -87,7 +87,7 @@ create table public.staff (
   updated_at           timestamptz not null default now()
 );
 
-create index staff_pharmacy_idx on public.staff (pharmacy_id);
+create index staff_place_idx on public.staff (place_id);
 
 -- can_admin always follows the role, so the two can never disagree.
 create function private.admin_follows_role()
@@ -96,7 +96,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  new.can_admin := new.role = 'owner';
+  new.can_admin := new.role = 'admin';
   return new;
 end;
 $$;
@@ -110,7 +110,7 @@ create trigger staff_admin_follows_role
 
 -- ===== 5. Who is asking: the helpers =========================================
 -- Each answers one question about the signed in person. They run as the
--- database owner (security definer) so they can read staff without tripping
+-- database admin (security definer) so they can read staff without tripping
 -- its own rules, and each one checks auth.uid() itself.
 
 create function private.is_active_staff()
@@ -122,26 +122,26 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.staff s
-    join public.pharmacies p on p.id = s.pharmacy_id
+    join public.places p on p.id = s.place_id
     where s.id = (select auth.uid()) and s.is_active and p.is_active
   );
 $$;
 
 -- The pharmacy of the signed in person, or null if they are not active
 -- staff of an active pharmacy. Every rule below compares rows with this.
-create function private.my_pharmacy()
+create function private.my_place()
 returns bigint
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select s.pharmacy_id from public.staff s
-  join public.pharmacies p on p.id = s.pharmacy_id
+  select s.place_id from public.staff s
+  join public.places p on p.id = s.place_id
   where s.id = (select auth.uid()) and s.is_active and p.is_active;
 $$;
 
-create function private.is_owner()
+create function private.is_admin()
 returns boolean
 language sql
 stable
@@ -150,8 +150,8 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.staff s
-    join public.pharmacies p on p.id = s.pharmacy_id
-    where s.id = (select auth.uid()) and s.is_active and p.is_active and s.role = 'owner'
+    join public.places p on p.id = s.place_id
+    where s.id = (select auth.uid()) and s.is_active and p.is_active and s.role = 'admin'
   );
 $$;
 
@@ -165,18 +165,18 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.staff s
-    join public.pharmacies p on p.id = s.pharmacy_id
+    join public.places p on p.id = s.place_id
     where s.id = (select auth.uid()) and s.is_active and p.is_active and s.role = any (roles)
   );
 $$;
 
 revoke execute on function private.is_active_staff()                 from public, anon;
-revoke execute on function private.my_pharmacy()                     from public, anon;
-revoke execute on function private.is_owner()                        from public, anon;
+revoke execute on function private.my_place()                     from public, anon;
+revoke execute on function private.is_admin()                        from public, anon;
 revoke execute on function private.has_role(public.staff_role[])     from public, anon;
 grant  execute on function private.is_active_staff()                 to authenticated;
-grant  execute on function private.my_pharmacy()                     to authenticated;
-grant  execute on function private.is_owner()                        to authenticated;
+grant  execute on function private.my_place()                     to authenticated;
+grant  execute on function private.is_admin()                        to authenticated;
 grant  execute on function private.has_role(public.staff_role[])     to authenticated;
 
 
@@ -195,7 +195,7 @@ $$;
 
 revoke execute on function private.touch_updated_at() from public, anon, authenticated;
 
-create trigger pharmacies_touch before update on public.pharmacies
+create trigger places_touch before update on public.places
   for each row execute function private.touch_updated_at();
 create trigger staff_touch before update on public.staff
   for each row execute function private.touch_updated_at();
@@ -203,12 +203,12 @@ create trigger staff_touch before update on public.staff
 
 -- ===== 7. The activity log ===================================================
 -- Written only by the database, through the trigger below. Nobody can add,
--- change or delete a line through the API, the owner included. It records
+-- change or delete a line through the API, the admin included. It records
 -- WHICH fields changed, never their values.
 
 create table public.activity_log (
   id                 bigint generated always as identity primary key,
-  pharmacy_id        bigint references public.pharmacies (id),
+  place_id        bigint references public.places (id),
   happened_at        timestamptz not null default now(),
   -- When the entry was saved on a phone with no network (Rhema request 296).
   saved_on_device_at timestamptz,
@@ -219,7 +219,7 @@ create table public.activity_log (
   changed_fields     text[]
 );
 
-create index activity_log_pharmacy_time_idx on public.activity_log (pharmacy_id, happened_at desc);
+create index activity_log_place_time_idx on public.activity_log (place_id, happened_at desc);
 create index activity_log_actor_idx on public.activity_log (actor_id, happened_at desc);
 
 create function private.write_activity()
@@ -246,12 +246,14 @@ begin
 
   -- The pharmacy the row belongs to: the pharmacies table is its own.
   place := case
-    when tg_table_name = 'pharmacies' then (row_data ->> 'id')::bigint
-    else (row_data ->> 'pharmacy_id')::bigint
+    when tg_table_name = 'places' then (row_data ->> 'id')::bigint
+    else (row_data ->> 'place_id')::bigint
   end;
 
-  insert into public.activity_log (pharmacy_id, actor_id, action, table_name, record_id, changed_fields)
-  values (place, (select auth.uid()), lower(tg_op), tg_table_name, row_data ->> 'id', changed);
+  -- Somebody opening a new place is not staff for the first few lines, so
+  -- those lines carry no name; their own staff line follows them.
+  insert into public.activity_log (place_id, actor_id, action, table_name, record_id, changed_fields)
+  values (place, (select s.id from public.staff s where s.id = (select auth.uid())), lower(tg_op), tg_table_name, row_data ->> 'id', changed);
 
   return new;
 end;
@@ -259,7 +261,7 @@ $$;
 
 revoke execute on function private.write_activity() from public, anon, authenticated;
 
-create trigger pharmacies_activity after insert or update on public.pharmacies
+create trigger places_activity after insert or update on public.places
   for each row execute function private.write_activity();
 create trigger staff_activity after insert or update on public.staff
   for each row execute function private.write_activity();
@@ -305,12 +307,12 @@ revoke execute on function private.refuse_double() from public, anon, authentica
 
 
 -- ===== 9. Invitations ========================================================
--- The owner invites staff by email. Only an email with a waiting invitation
+-- The admin invites staff by email. Only an email with a waiting invitation
 -- can make a sign in account. An invitation lasts 72 hours.
 
 create table public.staff_invites (
   id            bigint generated always as identity primary key,
-  pharmacy_id   bigint not null references public.pharmacies (id),
+  place_id   bigint not null references public.places (id),
   email         text not null
                 check (email = lower(trim(email)) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   full_name     text not null check (length(trim(full_name)) between 2 and 120),
@@ -325,7 +327,7 @@ create table public.staff_invites (
 
 create unique index staff_invites_one_waiting on public.staff_invites (email)
   where status = 'waiting';
-create index staff_invites_pharmacy_idx on public.staff_invites (pharmacy_id, created_at desc);
+create index staff_invites_place_idx on public.staff_invites (place_id, created_at desc);
 
 create trigger staff_invites_activity
   after insert or update on public.staff_invites
@@ -510,7 +512,7 @@ end;
 $$;
 
 
--- ===== 11. Inviting and managing staff (the owner) ===========================
+-- ===== 11. Inviting and managing staff (the admin) ===========================
 
 -- Answers: invited, already_sent (a double tap), already_staff, suspended,
 -- already_invited, not_available (the email is staff of another pharmacy;
@@ -523,11 +525,11 @@ set search_path = ''
 as $$
 declare
   clean_email text := lower(trim(person_email));
-  mine        bigint := private.my_pharmacy();
+  mine        bigint := private.my_place();
   other       public.staff;
 begin
-  if not private.is_owner() then
-    raise exception 'Only the owner can invite staff' using errcode = '42501';
+  if not private.is_admin() then
+    raise exception 'Only the admin can invite staff' using errcode = '42501';
   end if;
   if person_name is null or length(trim(person_name)) < 2 then
     raise exception 'A name is needed' using errcode = '22023';
@@ -546,7 +548,7 @@ begin
 
   select * into other from public.staff where lower(email) = clean_email;
   if found then
-    if other.pharmacy_id <> mine then
+    if other.place_id <> mine then
       return 'not_available';
     end if;
     if other.is_active then
@@ -563,7 +565,7 @@ begin
   ) then
     if exists (
       select 1 from public.staff_invites
-      where email = clean_email and status = 'waiting' and pharmacy_id <> mine
+      where email = clean_email and status = 'waiting' and place_id <> mine
     ) then
       return 'not_available';
     end if;
@@ -573,7 +575,7 @@ begin
   update public.staff_invites set status = 'replaced'
   where email = clean_email and status = 'waiting';
 
-  insert into public.staff_invites (pharmacy_id, email, full_name, role, invited_by)
+  insert into public.staff_invites (place_id, email, full_name, role, invited_by)
   values (mine, clean_email, trim(person_name), person_role, (select auth.uid()));
   return 'invited';
 end;
@@ -588,12 +590,12 @@ as $$
 declare
   invite public.staff_invites;
 begin
-  if not private.is_owner() then
-    raise exception 'Only the owner can send invitations' using errcode = '42501';
+  if not private.is_admin() then
+    raise exception 'Only the admin can send invitations' using errcode = '42501';
   end if;
 
   select * into invite from public.staff_invites
-  where id = invite_id and pharmacy_id = private.my_pharmacy();
+  where id = invite_id and place_id = private.my_place();
   if not found then
     raise exception 'No such invitation' using errcode = '22023';
   end if;
@@ -632,8 +634,8 @@ as $$
 declare
   pin_answer text;
 begin
-  if not private.is_owner() then
-    raise exception 'Only the owner can cancel invitations' using errcode = '42501';
+  if not private.is_admin() then
+    raise exception 'Only the admin can cancel invitations' using errcode = '42501';
   end if;
   pin_answer := private.check_my_pin(pin);
   if pin_answer <> 'ok' then
@@ -641,7 +643,7 @@ begin
   end if;
 
   update public.staff_invites set status = 'cancelled'
-  where id = invite_id and status = 'waiting' and pharmacy_id = private.my_pharmacy();
+  where id = invite_id and status = 'waiting' and place_id = private.my_place();
   return 'cancelled';
 end;
 $$;
@@ -675,13 +677,13 @@ begin
     update public.staff
     set full_name = invite.full_name, role = invite.role, is_active = true,
         revoked_at = null, pin_hash = null, pin_failed_attempts = 0
-    where id = me_id and pharmacy_id = invite.pharmacy_id;
+    where id = me_id and place_id = invite.place_id;
     if not found then
       return false;
     end if;
   else
-    insert into public.staff (id, pharmacy_id, full_name, email, role)
-    values (me_id, invite.pharmacy_id, invite.full_name, invite.email, invite.role);
+    insert into public.staff (id, place_id, full_name, email, role)
+    values (me_id, invite.place_id, invite.full_name, invite.email, invite.role);
   end if;
 
   update public.staff_invites set status = 'accepted', accepted_at = now()
@@ -690,7 +692,7 @@ begin
 end;
 $$;
 
--- suspend, unsuspend or revoke a colleague. Needs the owner's own PIN.
+-- suspend, unsuspend or revoke a colleague. Needs the admin's own PIN.
 create function private.change_staff_access(person uuid, change text, pin text)
 returns text
 language plpgsql
@@ -701,8 +703,8 @@ declare
   pin_answer text;
   target     public.staff;
 begin
-  if not private.is_owner() then
-    raise exception 'Only the owner can change staff access' using errcode = '42501';
+  if not private.is_admin() then
+    raise exception 'Only the admin can change staff access' using errcode = '42501';
   end if;
   if change not in ('suspend', 'unsuspend', 'revoke') then
     raise exception 'Unknown change' using errcode = '22023';
@@ -718,7 +720,7 @@ begin
 
   perform pg_advisory_xact_lock(hashtext('staff-access:' || person::text));
   select * into target from public.staff
-  where id = person and pharmacy_id = private.my_pharmacy();
+  where id = person and place_id = private.my_place();
   if not found then
     raise exception 'No such staff member' using errcode = '22023';
   end if;
@@ -744,7 +746,7 @@ $$;
 
 create table public.staff_sessions (
   id            bigint generated always as identity primary key,
-  pharmacy_id   bigint not null references public.pharmacies (id),
+  place_id   bigint not null references public.places (id),
   staff_id      uuid not null references public.staff (id),
   started_at    timestamptz not null default now(),
   last_seen_at  timestamptz not null default now(),
@@ -752,7 +754,7 @@ create table public.staff_sessions (
 );
 
 create index staff_sessions_staff_idx on public.staff_sessions (staff_id, started_at desc);
-create index staff_sessions_pharmacy_idx on public.staff_sessions (pharmacy_id, started_at desc);
+create index staff_sessions_place_idx on public.staff_sessions (place_id, started_at desc);
 
 create function private.note_presence(kind text)
 returns void
@@ -762,7 +764,7 @@ set search_path = ''
 as $$
 declare
   me_id   uuid := (select auth.uid());
-  mine    bigint := private.my_pharmacy();
+  mine    bigint := private.my_place();
   open_id bigint;
 begin
   if mine is null then
@@ -779,7 +781,7 @@ begin
   if kind = 'start' then
     update public.staff_sessions set ended_at = last_seen_at
     where staff_id = me_id and ended_at is null;
-    insert into public.staff_sessions (pharmacy_id, staff_id) values (mine, me_id);
+    insert into public.staff_sessions (place_id, staff_id) values (mine, me_id);
   elsif kind = 'seen' then
     if open_id is not null and exists (
       select 1 from public.staff_sessions
@@ -789,7 +791,7 @@ begin
       open_id := null;
     end if;
     if open_id is null then
-      insert into public.staff_sessions (pharmacy_id, staff_id) values (mine, me_id);
+      insert into public.staff_sessions (place_id, staff_id) values (mine, me_id);
     else
       update public.staff_sessions set last_seen_at = now() where id = open_id;
     end if;
@@ -842,11 +844,11 @@ $$;
 
 
 -- ===== 14. Starting a new pharmacy (StellaXafe only) ==========================
--- Makes the pharmacy and invites its owner. Only the service key can run
+-- Makes the pharmacy and invites its admin. Only the service key can run
 -- it (a GitHub workflow, never the app), so no signed in person can make a
 -- pharmacy. Returns the new pharmacy's id.
 
-create function private.start_pharmacy(pharmacy_name text, owner_email text, owner_name text)
+create function private.start_place(place_name text, admin_email text, admin_name text)
 returns bigint
 language plpgsql
 security definer
@@ -855,33 +857,33 @@ as $$
 declare
   new_id bigint;
 begin
-  insert into public.pharmacies (name) values (trim(pharmacy_name)) returning id into new_id;
+  insert into public.places (name) values (trim(place_name)) returning id into new_id;
   update public.staff_invites set status = 'replaced'
-  where email = lower(trim(owner_email)) and status = 'waiting';
-  insert into public.staff_invites (pharmacy_id, email, full_name, role)
-  values (new_id, lower(trim(owner_email)), trim(owner_name), 'owner');
+  where email = lower(trim(admin_email)) and status = 'waiting';
+  insert into public.staff_invites (place_id, email, full_name, role)
+  values (new_id, lower(trim(admin_email)), trim(admin_name), 'admin');
   return new_id;
 end;
 $$;
 
-revoke execute on function private.start_pharmacy(text, text, text) from public, anon, authenticated;
+revoke execute on function private.start_place(text, text, text) from public, anon, authenticated;
 grant usage on schema private to service_role;
-grant  execute on function private.start_pharmacy(text, text, text) to service_role;
+grant  execute on function private.start_place(text, text, text) to service_role;
 
 
 -- ===== 15. Grants: which actions are possible at all ==========================
 -- Then the RLS rules in section 16 decide which rows.
 
-revoke all on public.pharmacies, public.staff, public.staff_invites,
+revoke all on public.places, public.staff, public.staff_invites,
               public.staff_sessions, public.activity_log
   from anon, authenticated;
 
-grant select on public.pharmacies to authenticated;
-grant update (name, address, area, state, phone, whatsapp) on public.pharmacies to authenticated;
+grant select on public.places to authenticated;
+grant update (name, address, area, state, phone, whatsapp) on public.places to authenticated;
 
 -- Staff: everything except the PIN columns can be read. Changes go through
 -- the functions above, never straight to the table.
-grant select (id, pharmacy_id, full_name, email, role, can_admin, is_active, revoked_at,
+grant select (id, place_id, full_name, email, role, can_admin, is_active, revoked_at,
               terms_agreed_at, terms_version, created_at, updated_at)
   on public.staff to authenticated;
 grant update (full_name, role) on public.staff to authenticated;
@@ -918,50 +920,50 @@ grant  execute on function private.mark_offline_save(text, text, timestamptz) to
 
 -- ===== 16. Row level security (RLS) ==========================================
 
-alter table public.pharmacies     enable row level security;
+alter table public.places     enable row level security;
 alter table public.staff          enable row level security;
 alter table public.staff_invites  enable row level security;
 alter table public.staff_sessions enable row level security;
 alter table public.activity_log   enable row level security;
 
--- A person sees their own pharmacy only. The owner edits its profile.
-create policy pharmacies_read on public.pharmacies
+-- A person sees their own pharmacy only. The admin edits its profile.
+create policy places_read on public.places
   for select to authenticated
-  using (id = (select private.my_pharmacy()));
-create policy pharmacies_owner_update on public.pharmacies
+  using (id = (select private.my_place()));
+create policy places_admin_update on public.places
   for update to authenticated
-  using (id = (select private.my_pharmacy()) and (select private.is_owner()))
-  with check (id = (select private.my_pharmacy()) and (select private.is_owner()));
+  using (id = (select private.my_place()) and (select private.is_admin()))
+  with check (id = (select private.my_place()) and (select private.is_admin()));
 
--- Staff see colleagues in their own pharmacy. The owner changes a name or a
--- role, never their own role (so a pharmacy always keeps an owner).
+-- Staff see colleagues in their own pharmacy. The admin changes a name or a
+-- role, never their own role (so a pharmacy always keeps an admin).
 create policy staff_read on public.staff
   for select to authenticated
-  using (pharmacy_id = (select private.my_pharmacy()));
-create policy staff_owner_update on public.staff
+  using (place_id = (select private.my_place()));
+create policy staff_admin_update on public.staff
   for update to authenticated
-  using (pharmacy_id = (select private.my_pharmacy()) and (select private.is_owner()))
+  using (place_id = (select private.my_place()) and (select private.is_admin()))
   with check (
-    pharmacy_id = (select private.my_pharmacy()) and (select private.is_owner())
-    and (id <> (select auth.uid()) or role = 'owner')
+    place_id = (select private.my_place()) and (select private.is_admin())
+    and (id <> (select auth.uid()) or role = 'admin')
   );
 
 create policy staff_invites_read on public.staff_invites
   for select to authenticated
-  using (pharmacy_id = (select private.my_pharmacy()) and (select private.is_owner()));
+  using (place_id = (select private.my_place()) and (select private.is_admin()));
 
--- Each person sees their own stretches; the owner sees the pharmacy's.
+-- Each person sees their own stretches; the admin sees the pharmacy's.
 create policy staff_sessions_read on public.staff_sessions
   for select to authenticated
   using (
-    pharmacy_id = (select private.my_pharmacy())
-    and (staff_id = (select auth.uid()) or (select private.is_owner()))
+    place_id = (select private.my_place())
+    and (staff_id = (select auth.uid()) or (select private.is_admin()))
   );
 
--- The activity log: the owner reads their pharmacy's lines.
+-- The activity log: the admin reads their pharmacy's lines.
 create policy activity_log_read on public.activity_log
   for select to authenticated
-  using (pharmacy_id = (select private.my_pharmacy()) and (select private.is_owner()));
+  using (place_id = (select private.my_place()) and (select private.is_admin()));
 
 
 -- ===== 17. The public doors ==================================================

@@ -1,15 +1,15 @@
 /*
- * app/admin/page.tsx: Staff. The owner's people, invitations and the
+ * app/admin/page.tsx: Staff. The admin's people, invitations and the
  * activity log, in three tabs.
  *
  * Why: copied from the Rhema app's Admin (its request 112: "super simple
  * system to use... easy flow"). One page, a few tabs, and the tab is kept
  * in the address (?tab=invite), so a refresh opens the right one.
  *
- * Only the owner sees this page. The database checks it again on every
+ * Only the admin sees this page. The database checks it again on every
  * read and change, so the page hiding itself is only a courtesy.
  *
- * Never: show anything here to somebody who is not the owner.
+ * Never: show anything here to somebody who is not the admin.
  */
 'use client'
 
@@ -73,7 +73,7 @@ function Admin() {
       <div className={styles.page}>
         <h2>Staff</h2>
         {!me.can_admin ? (
-          <p className={styles.muted}>Only the owner can open this page.</p>
+          <p className={styles.muted}>Only the admin can open this page.</p>
         ) : (
           <>
             <div className={styles.tabs} role="tablist">

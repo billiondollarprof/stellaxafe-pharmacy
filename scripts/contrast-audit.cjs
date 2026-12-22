@@ -92,7 +92,7 @@ function faintText(floor) {
     for (const screen of SCREENS) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
       await signIn(context, {
-        role: screen.role ?? 'owner',
+        role: screen.role ?? 'admin',
         medical: Boolean(screen.medical),
         admin: Boolean(screen.admin),
         ...(screen.roomId ? { roomId: screen.roomId } : {}),

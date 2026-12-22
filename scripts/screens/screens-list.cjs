@@ -4,7 +4,7 @@
  * check (scripts/overflow-audit.cjs) and the click-through check
  * (scripts/screens/clickthrough.cjs). Add a screen here when it is built.
  *
- * Fields: path, waitFor (text that shows it loaded), role (owner, the
+ * Fields: path, waitFor (text that shows it loaded), role (admin, the
  * default, pharmacist or sales), press (a button to press first), mustSee
  * (text that must be on the screen), extra (made up rows by part of a URL).
  *
@@ -103,7 +103,7 @@ module.exports.SCREENS = [
     role: 'store_keeper',
     mustSee: ['Stock in', 'Orders'],
   },
-  // Staff, for the owner: the list, then Invite, then Activity.
+  // Staff, for the admin: the list, then Invite, then Activity.
   {
     path: '/admin/',
     waitFor: 'Staff (',

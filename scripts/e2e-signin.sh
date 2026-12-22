@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# e2e-signin.sh: start a throwaway Supabase, start two made up pharmacies,
+# e2e-signin.sh: start a throwaway Supabase, make two setup codes,
 # build the app against it, serve it, and run scripts/e2e-signin.mjs.
 #
 # Runs in CI (GitHub's computer). Needs Docker and the Supabase CLI.
@@ -20,16 +20,19 @@ SECRET="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
 MAILPIT="${MAILPIT_URL:-${INBUCKET_URL:-http://127.0.0.1:54324}}"
 test -n "$KEY" && test -n "$SECRET" || { echo "Local keys not found"; exit 1; }
 
-# ===== 2. Two made up pharmacies, each with an owner =====
-# A pharmacy is started by StellaXafe only (private.start_pharmacy, the
-# service role), which invites its owner. Each owner then gets a sign in
-# account, and becomes staff the first time they sign in.
-psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
-set role service_role;
-select private.start_pharmacy('Made Up Pharmacy A', 'owner.a@test.pharmacy', 'Test Owner A');
-select private.start_pharmacy('Made Up Pharmacy B', 'owner.b@test.pharmacy', 'Test Owner B');
-reset role;
+# ===== 2. The Worker's secret, and two setup codes =====
+# A place is opened with a setup code from StellaXafe only (the service
+# role). Both made up pharmacies are opened with one, through the real setup
+# screen, by scripts/e2e-signin.mjs. Everything here is thrown away.
+APP_SERVER_SECRET="$(openssl rand -hex 32)"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -v secret="$APP_SERVER_SECRET" <<'SQL'
+select vault.create_secret(:'secret', 'app_server_secret');
 SQL
+make_code() {
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qtA -c "set role service_role" -c "select private.make_setup_code('$1')"
+}
+SETUP_CODE_A="$(make_code 'Made Up Pharmacy A')"
+SETUP_CODE_B="$(make_code 'Made Up Pharmacy B')"
 
 # ===== 3. Build the app against the throwaway Supabase and serve it =====
 NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$KEY" npm run build
@@ -38,4 +41,7 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 
 # ===== 4. Walk through sign in =====
-APP_URL="http://127.0.0.1:3000" MAILPIT_URL="$MAILPIT" node scripts/e2e-signin.mjs
+APP_URL="http://127.0.0.1:3000" MAILPIT_URL="$MAILPIT" \
+  API_URL="$API_URL" PUBLIC_KEY="$KEY" APP_SERVER_SECRET="$APP_SERVER_SECRET" \
+  SETUP_CODE_A="$SETUP_CODE_A" SETUP_CODE_B="$SETUP_CODE_B" \
+  node --experimental-strip-types scripts/e2e-signin.mjs

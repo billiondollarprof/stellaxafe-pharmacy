@@ -34,8 +34,7 @@ import CodeBoxes from '@/components/auth/CodeBoxes'
 import AppLoading from '@/components/shell/AppLoading'
 import EmailPicker from '@/components/auth/EmailPicker'
 import PersonBadge from '@/components/auth/PersonBadge'
-import Logo from '@/components/brand/Logo'
-import SignInPhotos from '@/components/auth/SignInPhotos'
+import Shell from '@/components/auth/AuthCard'
 import styles from '@/components/auth/Auth.module.css'
 import { CODE_LENGTH, PIN_LENGTH } from '@/lib/auth/config'
 import { listAccounts, type DeviceAccount } from '@/lib/auth/device-accounts'
@@ -45,7 +44,6 @@ import { roleLabel } from '@/lib/auth/roles'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { LEGAL_VERSION } from '@/components/legal/PrivacyText'
-import { BRAND } from '@/lib/brand/brand'
 
 type Step = 'choose' | 'email' | 'code'
 
@@ -142,6 +140,7 @@ export default function SignInPage() {
         <button className={styles.button} onClick={() => setStep('email')}>
           Sign in with a different account
         </button>
+        <SetUpLink />
       </Shell>
     )
   }
@@ -193,6 +192,7 @@ export default function SignInPage() {
             Back to the list of names
           </button>
         ) : null}
+        <SetUpLink />
       </Shell>
     )
   }
@@ -239,6 +239,16 @@ export default function SignInPage() {
         Use a different email
       </button>
     </Shell>
+  )
+}
+
+// ===== The way in for somebody opening a new place (request 357) =====
+// It needs a setup code from StellaXafe, so it opens nothing on its own.
+function SetUpLink() {
+  return (
+    <Link href="/setup/" className={styles.smallLink}>
+      I have a setup code
+    </Link>
   )
 }
 
@@ -503,43 +513,5 @@ function ConfirmItIsYou() {
       </button>
       {back}
     </Shell>
-  )
-}
-
-// ===== The card and its background, shared by every step =====
-// The background is the photo slideshow under a blue wash (request 110).
-function Shell({
-  title,
-  lead,
-  children,
-}: {
-  title: string
-  lead: string
-  children: React.ReactNode
-}) {
-  return (
-    <main className={styles.page}>
-      <SignInPhotos />
-      {/* data-robot-cover: the "One quick check" card covers this box
-          (request 301, lib/auth/robot-check.ts). */}
-      <section className={`${styles.card} ${styles.overPhotos}`} data-robot-cover>
-        <Logo size={72} className={styles.logo} />
-        {/* A pitched hospital's mark is only its letters, so its name shows
-            under them (Anthony, 2026-11-24: "something is off"). Rhema's
-            logo already carries the name. */}
-        {BRAND.initials ? <p className={styles.brandName}>{BRAND.name}</p> : null}
-        <h2>{title}</h2>
-        {lead ? <p className={styles.lead}>{lead}</p> : null}
-        {children}
-      </section>
-      {/* Request 156 (2026-11-08): the two documents, open without signing
-          in. Top left on a phone, bottom left on a computer, so the
-          developer line keeps the bottom middle. */}
-      <nav className={styles.legalLinks} aria-label="Privacy and terms">
-        <Link href="/privacy/">Privacy Policy</Link>
-        <Link href="/terms/">Terms of Use</Link>
-      </nav>
-      <p className={styles.credit}>Developed by StellaXafe Technologies Limited</p>
-    </main>
   )
 }

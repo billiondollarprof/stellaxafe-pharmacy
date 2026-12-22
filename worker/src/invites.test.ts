@@ -12,7 +12,7 @@ const INVITE = {
   full_name: 'Chioma Eze',
   role: 'pharmacist',
   expires_at: LATER,
-  pharmacy: { name: 'Test Pharmacy' },
+  place: { name: 'Test Pharmacy' },
 }
 
 function ask(
@@ -39,12 +39,12 @@ function pretend(rows: unknown[] | null, resendStatus = 200) {
 }
 
 describe('emailInvite', () => {
-  it('sends one email for a waiting invitation, asked as the owner', async () => {
+  it('sends one email for a waiting invitation, asked as the admin', async () => {
     const { post, calls } = pretend([INVITE])
     const response = await emailInvite(ask({ email: ' Chioma@Example.com ' }), ENV, post)
     expect(response.status).toBe(200)
     expect(calls).toHaveLength(2)
-    // Supabase is asked with the owner's own token, for this email, waiting only.
+    // Supabase is asked with the admin's own token, for this email, waiting only.
     expect(calls[0].url).toContain('email=eq.chioma%40example.com')
     expect(calls[0].url).toContain('status=eq.waiting')
     expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`)
@@ -66,7 +66,7 @@ describe('emailInvite', () => {
     expect(sent.subject).toBe('You are invited to Test Pharmacy on StellaXafe Pharmacy')
   })
 
-  it('sends nothing when the database shows no invitation (not the owner, or none waiting)', async () => {
+  it('sends nothing when the database shows no invitation (not the admin, or none waiting)', async () => {
     const { post, calls } = pretend([])
     const response = await emailInvite(ask({ email: 'x@example.com' }), ENV, post)
     expect(response.status).toBe(404)

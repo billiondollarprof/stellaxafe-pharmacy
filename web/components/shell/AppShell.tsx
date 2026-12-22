@@ -9,7 +9,7 @@
  *
  * Menu items whose part of the app is not built yet show "Soon" and cannot
  * be pressed. Each one switches on when its part is built (set `ready` in
- * section 1). The owner also gets Staff in the menu.
+ * section 1). The admin also gets Staff in the menu.
  *
  * Never: show a customer's details in the frame itself. It is on every
  * screen.
@@ -31,26 +31,38 @@ import Logo from '@/components/brand/Logo'
 import styles from './AppShell.module.css'
 import { roleLabel } from '@/lib/auth/roles'
 import { useAuth } from '@/lib/auth/session'
+import { hasPart, type Part } from '@/lib/setup/kinds'
 import { SCREENS_TO_FETCH } from './screens'
 
 // ===== 1. The menu =====
 // The parts of the pharmacy, in the order of docs/PLAN.md section 4.
 const MENU = [
   { href: '/', icon: 'home', label: 'Home', ready: true },
-  { href: '/medicines/', icon: 'pill', label: 'Medicines', ready: true },
+  { href: '/medicines/', icon: 'pill', label: 'Medicines', ready: true, part: 'medicines' },
   // The store keeper never sells (Anthony, 2026-12-08), so Sell is not shown.
-  { href: '/sell/', icon: 'cart', label: 'Sell', ready: false, notFor: ['store_keeper'] },
-  { href: '/stock/', icon: 'box', label: 'Stock', ready: false },
-  { href: '/orders/', icon: 'truck', label: 'Orders', ready: false },
+  {
+    href: '/sell/',
+    icon: 'cart',
+    label: 'Sell',
+    ready: false,
+    part: 'medicines',
+    notFor: ['store_keeper'],
+  },
+  { href: '/stock/', icon: 'box', label: 'Stock', ready: false, part: 'medicines' },
+  { href: '/orders/', icon: 'truck', label: 'Orders', ready: false, part: 'medicines' },
 ]
 
-// Only for the owner. The database checks it again on every read and change.
+// Only for the admin. The database checks it again on every read and change.
 const ADMIN_ITEM = { href: '/admin/', icon: 'shield', label: 'Staff', ready: true }
 
-// The items this person sees: none marked notFor their role, and Staff for
-// the owner.
-function menuFor(role: string, isAdmin: boolean) {
-  const mine = MENU.filter((item) => !(item as { notFor?: string[] }).notFor?.includes(role))
+// The items this person sees: only the parts their place has (request 357;
+// the database refuses the rest too), none marked notFor their role, and
+// Staff for the admin.
+function menuFor(role: string, isAdmin: boolean, kind: string | undefined) {
+  const mine = MENU.filter((item) => {
+    const { part, notFor } = item as { part?: Part; notFor?: string[] }
+    return (!part || hasPart(kind, part)) && !notFor?.includes(role)
+  })
   return isAdmin ? [...mine, ADMIN_ITEM] : mine
 }
 
@@ -179,7 +191,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className={styles.body}>
           {/* ===== 3. Menu ===== */}
           <nav className={styles.nav} aria-label="Main menu">
-            {menuFor(staff.role, staff.can_admin).map((item) =>
+            {menuFor(staff.role, staff.can_admin, staff.place?.kind).map((item) =>
               item.ready ? (
                 <Link
                   key={item.href}

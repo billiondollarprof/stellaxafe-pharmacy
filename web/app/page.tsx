@@ -43,10 +43,10 @@ export default function HomePage() {
           </h2>
           <span>
             {roleLabel(staff.role)}
-            {staff.pharmacy ? ` · ${staff.pharmacy.name}` : ''}
+            {staff.place ? ` · ${staff.place.name}` : ''}
           </span>
         </div>
-        <QuickActions role={staff.role} />
+        <QuickActions role={staff.role} kind={staff.place?.kind} />
       </div>
     </AppShell>
   )

@@ -1,14 +1,14 @@
 /*
  * app/admin/_parts/StaffTab.tsx: every staff member, online or offline, their history, and changing one.
  *
- * Why: copied from the Rhema app's Admin (Anthony, 2026-10-30): the owner
+ * Why: copied from the Rhema app's Admin (Anthony, 2026-10-30): the admin
  * can change anybody's role and can switch a person off. Suspend keeps the
  * account ("suspend does not mean the person will have to get a new
  * invitation"). Revoke ends it; the person can be invited again and starts
- * fresh. All three ask for the owner's PIN.
+ * fresh. All three ask for the admin's PIN.
  *
- * Never: offer suspend, revoke or a new role on the owner's own row (the
- * database refuses it too, so a pharmacy always keeps its owner). Never
+ * Never: offer suspend, revoke or a new role on the admin's own row (the
+ * database refuses it too, so a pharmacy always keeps its admin). Never
  * change a person without the Save button or the PIN box.
  */
 'use client'
@@ -267,7 +267,7 @@ function PersonEditor({
       {/* ----- Suspend, unsuspend, revoke: never on your own account ----- */}
       {isMe ? (
         <p className={styles.muted}>
-          This is you. You stay the owner, so your role and access do not change here.
+          This is you. You stay the admin, so your role and access do not change here.
         </p>
       ) : (
         <div className={styles.buttons}>

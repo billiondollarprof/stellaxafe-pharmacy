@@ -51,7 +51,7 @@ async function timeTap(page, link) {
 ;(async () => {
   const browser = await chromium.launch()
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  await signIn(context, { name: 'Ada Owner', role: 'owner' })
+  await signIn(context, { name: 'Ada Admin', role: 'admin' })
   const page = await context.newPage()
   await mockSupabase(page)
   const cdp = await context.newCDPSession(page)

@@ -28,6 +28,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { WITHOUT_SHELL } from './screens'
 
 const MINE = process.env.NEXT_PUBLIC_BUILD_ID ?? 'local'
 const RELOADED_AT = 'pharmacy-reloaded-at'
@@ -75,8 +76,8 @@ export function screenShown(path: string) {
   shownPath = path
 }
 
-// Screens drawn without AppShell, which never call screenShown.
-const WITHOUT_SHELL = ['/install/', '/lock/', '/sign-in/', '/terms/', '/privacy/']
+// Screens drawn without AppShell never call screenShown, so they are left
+// alone (WITHOUT_SHELL, in screens.ts, where a test checks none is missed).
 
 // Asked by the Refresh button: is a newer version of the app live? Never
 // true on a local build.

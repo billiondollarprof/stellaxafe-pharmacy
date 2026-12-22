@@ -19,8 +19,8 @@ const STAFF_ID = '00000000-0000-0000-0000-0000000000e1'
 const PHARMACY = { id: 1, name: 'Made Up Pharmacy' }
 
 // ===== 2. A signed in person in the browser (unlocked unless locked: true) =====
-// role is owner, pharmacist or sales. The owner is the admin.
-async function signIn(context, { name = 'Chioma Eze', role = 'owner', locked = false } = {}) {
+// role is admin, pharmacist or sales. The admin is the admin.
+async function signIn(context, { name = 'Chioma Eze', role = 'admin', locked = false } = {}) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const exp = Math.floor(Date.now() / 1000) + 3600
   const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: STAFF_ID, exp, role: 'authenticated' })}.c2ln`
@@ -61,9 +61,9 @@ async function signIn(context, { name = 'Chioma Eze', role = 'owner', locked = f
     id: STAFF_ID,
     full_name: name,
     role,
-    can_admin: role === 'owner',
-    pharmacy_id: PHARMACY.id,
-    pharmacy: { name: PHARMACY.name },
+    can_admin: role === 'admin',
+    place_id: PHARMACY.id,
+    place: { name: PHARMACY.name, kind: context.__kind ?? 'pharmacy' },
   }
 }
 

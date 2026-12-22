@@ -316,6 +316,13 @@
     bottom: 8px;
     left: 16px;
   }
+  /* The line is only as wide as its words, so it never lies over the links. */
+  .credit {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
 }
 
 /* ===== The agreement tick on the first PIN (request 156) ===== */
@@ -418,4 +425,74 @@
   background: var(--card);
   color: var(--mut-2);
   cursor: pointer;
+}
+
+/* ===== The setup link under sign in, and the kinds of place (request 357) ===== */
+.smallLink {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kinds {
+  display: grid;
+  gap: 8px;
+}
+
+.kind {
+  font: inherit;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.kind small {
+  color: var(--mut);
+}
+
+.kind:hover:not(:disabled) {
+  border-color: #8fb4f0;
+}
+
+.kindOn {
+  border-color: var(--bl);
+  box-shadow: inset 0 0 0 1px var(--bl);
+  background: var(--tint-3);
+}
+
+.kind:disabled {
+  cursor: default;
+  background: var(--tint-1);
+}
+
+.kind b {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kind em {
+  color: var(--mut);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }

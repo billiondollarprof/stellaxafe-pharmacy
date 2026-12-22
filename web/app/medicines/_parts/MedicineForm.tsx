@@ -7,7 +7,7 @@
  * the usual ones or Other, the unit from a list, and the card and pack sizes
  * as quick buttons. A line is a medicine or a supply (request 306); a
  * supply has a size instead of a strength and no card. Sales and the store keeper may add; their line waits for
- * the owner or pharmacist to confirm it, and the form says so.
+ * the admin or pharmacist to confirm it, and the form says so.
  *
  * Never: decide who may save. The database refuses what a person may not do.
  */
@@ -117,7 +117,7 @@ export default function MedicineForm({
         form.name,
         manager
           ? 'Added to the list.'
-          : 'Added. It waits for the owner or pharmacist to confirm it.',
+          : 'Added. It waits for the admin or pharmacist to confirm it.',
         kind,
       )
   }

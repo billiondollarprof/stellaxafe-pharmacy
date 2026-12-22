@@ -17,22 +17,35 @@ particular to the pharmacy. `AGENTS.md`, `GEMINI.md` and
 1. Read `CURRENT.md`: what Anthony asked for, what is decided, what is next.
 2. Read `docs/PLAN.md`: what is being built, in which order.
 3. Requests are recorded in the Rhema repo (`CURRENT.md` and
-   `docs/REQUESTS.md`, numbers 286, 287, 295, 297, 303), because Anthony
+   `docs/REQUESTS.md`, numbers 286, 287, 295, 297, 303, 341, 357), because Anthony
    works in one chat there. Keep this repo's `CURRENT.md` and `SESSIONS.md`
    current too.
 
 ## 2. What is different from Rhema
 
-- **Many pharmacies, one database.** Every row carries `pharmacy_id`, and
+- **Many places, one database.** Every row carries `place_id`, and
   every RLS policy (a database rule that decides who can see which rows)
-  compares it with `private.my_pharmacy()`. A test proves pharmacy B can
+  compares it with `private.my_place()`. A test proves pharmacy B can
   never see, invite or change anything of pharmacy A. Every new table gets
   the same test.
-- **Roles:** owner, pharmacist, sales, store keeper (decided 2026-12-08,
-  plan part 3). The owner is the admin.
-- **A new pharmacy is started by StellaXafe only**
-  (`private.start_pharmacy`, service role). Nobody signs up on their own.
-- **Customer details are kept by default**, and the owner can switch it
+- **Five kinds of place** (request 357, 2026-12-22): pharmacy shop, pharmacy
+  in a clinic, laboratory, laboratory in a clinic, hospital. What a place is
+  decides what it can ever use, and it never changes from inside the app.
+  The database holds the lock (`private.kind_has`); the menu only follows it
+  (`web/lib/setup/kinds.ts`, a test keeps the two the same). **Every new
+  table and function asks `private.place_has('<part>')`.** A kind can be
+  opened only once it is in `private.kind_is_open`: add it when it is built.
+- **Roles:** admin, pharmacist, sales, store keeper. Whoever sets a place up
+  is its admin, there can be several, and one always stays. A role is
+  allowed only where its part exists (`private.role_fits_place`).
+- **A place is opened with a setup code** that StellaXafe makes
+  (`private.make_setup_code`, service role). Nobody registers on their own.
+  The code belongs to the first email that uses it, for 24 hours, and dies
+  when the place opens. It is shown once: only a scrambled copy is kept.
+  Give a code to Anthony in the chat only, never in a file.
+- **The Worker's secret** `APP_SERVER_SECRET` must be the same in Cloudflare
+  and in Supabase's vault (`app_server_secret`). Without it no code works.
+- **Customer details are kept by default**, and the admin can switch it
   off (decided 2026-12-08, request 304).
 - **Made up data only** in tests, screenshots and the demo pharmacy.
 - **Paid services are noted, not bought** (plan part 6, request 295).

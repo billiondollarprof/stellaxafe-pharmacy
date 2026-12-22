@@ -5,8 +5,8 @@
  * Why: copied from the Rhema app's Invite (Anthony, 2026-10-30): the
  * invitation is a link that opens sign in with the email already typed in,
  * but "if they do not click the link, they can still type in the email".
- * It lasts 72 hours; the owner sees when an invitation has expired and can
- * send it again. Cancelling asks for the owner's PIN. The role is picked
+ * It lasts 72 hours; the admin sees when an invitation has expired and can
+ * send it again. Cancelling asks for the admin's PIN. The role is picked
  * from three buttons that say what each person can do.
  *
  * Saving the invitation also emails it (2026-11-07, through the Worker and

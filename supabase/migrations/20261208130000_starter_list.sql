@@ -3,7 +3,7 @@
 --
 -- What this is: the starter list every new pharmacy is given: 1059 medicine
 -- lines and 219 supply lines, 824 names in all. Each is
--- copied into a new pharmacy as "Not checked", for the owner or pharmacist to
+-- copied into a new pharmacy as "Not checked", for the admin or pharmacist to
 -- confirm, change or switch off.
 --
 -- Why: Anthony, 2026-12-08 (request 306): "Why only 90? I thought we have

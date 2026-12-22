@@ -12,9 +12,10 @@
  */
 import { receiveError } from './errors'
 import { emailInvite, type InvitesEnv } from './invites'
+import { openSetup, type SetupEnv } from './setup'
 
 // ===== 1. What the Worker is given by Cloudflare =====
-export interface Env extends InvitesEnv {
+export interface Env extends InvitesEnv, SetupEnv {
   // The built screens (web/out), served as static files.
   ASSETS: Fetcher
 }
@@ -43,6 +44,11 @@ export async function handleApi(request: Request, env: Partial<Env> = {}): Promi
   // Invitation emails: see invites.ts.
   if (url.pathname === '/api/invites/email' && request.method === 'POST') {
     return emailInvite(request, env)
+  }
+
+  // Setup codes, before sign in: see setup.ts.
+  if (url.pathname === '/api/setup/open' && request.method === 'POST') {
+    return openSetup(request, env)
   }
 
   return Response.json({ error: 'Not found' }, { status: 404 })

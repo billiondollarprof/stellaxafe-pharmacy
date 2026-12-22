@@ -229,8 +229,8 @@ export function nearestNames(names: string[], heard: string): string[] {
 
 // ===== 5. Changes, each through the database's function =====
 function problemWords(message: string | undefined): string {
-  if (message?.includes('Only the owner or the pharmacist')) {
-    return 'Only the owner or the pharmacist can do this.'
+  if (message?.includes('Only the admin or the pharmacist')) {
+    return 'Only the admin or the pharmacist can do this.'
   }
   if (message?.includes('duplicate key') || message?.includes('medicines_one_per_strength')) {
     return 'That medicine and strength is already on the list.'
@@ -288,7 +288,7 @@ export async function teachBarcode(
   return data === 'already_known' ? 'already_known' : 'taught'
 }
 
-// The owner and the pharmacist manage the list (the database checks again).
+// The admin and the pharmacist manage the list (the database checks again).
 export function canManage(role: string | undefined): boolean {
-  return role === 'owner' || role === 'pharmacist'
+  return role === 'admin' || role === 'pharmacist'
 }

@@ -4,9 +4,9 @@
  *
  * Why: plan step 2 (docs/PLAN.md). Selling, stock in and orders all pick
  * from this list, so it comes first. A new pharmacy starts with about 90
- * common medicines, marked "Not checked" until the owner or pharmacist
+ * common medicines, marked "Not checked" until the admin or pharmacist
  * confirms each one. Anybody may add a missing medicine; a line added by
- * sales or the store keeper waits for the owner or pharmacist to confirm it.
+ * sales or the store keeper waits for the admin or pharmacist to confirm it.
  *
  * Two tabs, Medicines and Supplies (request 306: "So we'll have supplies
  * list"). The starter list has about 1,000 medicines and 200 supplies.

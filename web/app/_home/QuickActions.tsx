@@ -10,6 +10,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { hasPart } from '@/lib/setup/kinds'
 import Icon from '@/components/shell/Icon'
 import styles from './home.module.css'
 
@@ -54,16 +55,20 @@ const INVITE: Action = {
 }
 
 const BY_ROLE: Record<string, Action[]> = {
-  owner: [SELL, STOCK, REPORTS, INVITE],
+  admin: [SELL, STOCK, REPORTS, INVITE],
   pharmacist: [SELL, STOCK, STOCK_IN, ORDERS],
   sales: [SELL, STOCK],
   store_keeper: [STOCK, STOCK_IN, ORDERS],
 }
 
 // ===== 2. The buttons =====
-export default function QuickActions({ role }: { role: string }) {
+// Selling and stock belong to a place with medicines. A place without them
+// (a laboratory) keeps only the buttons for staff, until its own part is
+// built (request 357).
+export default function QuickActions({ role, kind }: { role: string; kind: string | undefined }) {
   const router = useRouter()
-  const actions = BY_ROLE[role] ?? BY_ROLE.sales
+  const all = BY_ROLE[role] ?? BY_ROLE.sales
+  const actions = hasPart(kind, 'medicines') ? all : all.filter((action) => action === INVITE)
   return (
     <div className={styles.actions}>
       {actions.map((action) => (

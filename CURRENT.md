@@ -5,12 +5,20 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
+0. **Request 357: his yes on step 1's database change**
+   (`20261222120000_place_setup.sql`). It has run on throwaway databases only.
 1. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 ## Decided
 
+- 2026-12-22 (request 357, AmaraMed): one app; what a place is, chosen at setup,
+  decides what it can ever use. Order: 1 setup, 2 pharmacy shop, 3 pharmacy
+  in a clinic, 4 laboratory, 5 full hospital. Nobody registers on their own:
+  a setup code from StellaXafe, dead 24 hours after it is first used. Whoever
+  sets up is the admin and can remove the StellaXafe person. "Owner" is now
+  called "admin" everywhere.
 - 2026-12-08: prescriptions from doctors come after walk in sales (plan
   part 4b). Search, scan and voice find a medicine everywhere (plan part 4).
 - 2026-12-08: customer details are kept by default (they come with a
@@ -21,6 +29,12 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Done (on the repo, not deployed)
 
+- **Request 357 step 1, setting up a place** (2026-12-22): the setup page
+  (`/setup/`, from "I have a setup code" under sign in), the codes, the five
+  kinds and their locks in the database. 11 new database tests, 15 of 15
+  deliberate breaks caught. Only the pharmacy shop can be opened today; the
+  other four show "Soon". Walked with made up answers by
+  `scripts/screens/setup.cjs`, and for real by `scripts/e2e-signin.mjs` in CI.
 - Step 1 of the plan, the foundation: pharmacies kept apart in the database,
   sign in by email code then a PIN, staff invites by the owner, roles, the
   activity log, presence, offline saving. 13 database tests; 17 of 17
@@ -45,7 +59,7 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Next
 
-Step 2b: finding a medicine by scan (phone camera or plugged in scanner,
+Request 357 step 2, the pharmacy shop, starting with step 2b: finding a medicine by scan (phone camera or plugged in scanner,
 a new barcode taught once) and by voice (2 to 3 nearest names, 1 when
 clear), request 305. Then step 3, stock batches.
 

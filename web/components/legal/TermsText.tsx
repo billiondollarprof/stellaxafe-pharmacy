@@ -17,7 +17,7 @@ export default function TermsText() {
       <h2>1. Agreeing to these terms</h2>
       <p>
         These terms are for every member of staff who uses StellaXafe Pharmacy. You agree to them
-        the first time you sign in. If you do not agree, do not use the app, and tell the owner of
+        the first time you sign in. If you do not agree, do not use the app, and tell the admin of
         your pharmacy.
       </p>
       <p>
@@ -37,21 +37,21 @@ export default function TermsText() {
         <li>Use the app only for your work at the pharmacy.</li>
         <li>
           Never copy, photograph or send the pharmacy&apos;s stock, prices or sales outside the app
-          unless the owner allows it.
+          unless the admin allows it.
         </li>
         <li>This duty continues after you leave the pharmacy.</li>
       </ul>
 
       <h2>4. Everything is recorded</h2>
       <p>
-        The app records who added or changed what, and when. The owner may look at this record at
+        The app records who added or changed what, and when. The admin may look at this record at
         any time.
       </p>
 
       <h2>5. Mistakes and problems</h2>
       <p>
-        If you make a mistake, correct it in the app and tell the owner. If you think somebody has
-        seen what they should not, tell the owner the same day.
+        If you make a mistake, correct it in the app and tell the admin. If you think somebody has
+        seen what they should not, tell the admin the same day.
       </p>
 
       <h2>6. When the network is down</h2>
@@ -62,7 +62,7 @@ export default function TermsText() {
 
       <h2>7. Breaking these terms</h2>
       <p>
-        Breaking these terms can lead to your account being switched off by the owner. How your
+        Breaking these terms can lead to your account being switched off by the admin. How your
         information is handled is in the <Link href="/privacy/">Privacy Policy</Link>.
       </p>
     </>

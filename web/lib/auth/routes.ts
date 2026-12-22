@@ -14,9 +14,10 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { AuthStatus } from './session'
 
-// The two pages that are not part of the signed in app.
+// The pages that are not part of the signed in app.
 const SIGN_IN = '/sign-in/'
 const LOCK = '/lock/'
+const SETUP = '/setup/'
 
 // Where a person in this state belongs, when on `thisPage`. Null means
 // "stay here". A signed in, unlocked person may be on any app page; only
@@ -24,7 +25,13 @@ const LOCK = '/lock/'
 export function pathFor(status: AuthStatus, thisPage: string): string | null {
   if (status === 'loading') return null
   if (status === 'locked') return thisPage === LOCK ? null : LOCK
-  if (status === 'ready') return thisPage === SIGN_IN || thisPage === LOCK ? '/' : null
+  if (status === 'ready') {
+    return thisPage === SIGN_IN || thisPage === LOCK || thisPage === SETUP ? '/' : null
+  }
+  // Opening a new place (request 357): a setup code first, signed out, then
+  // the place itself, once the email code says who it is.
+  if (status === 'setting-up') return thisPage === SETUP ? null : SETUP
+  if (status === 'signed-out' && thisPage === SETUP) return null
   // signed-out, needs-pin, confirm-email and not-configured all live on the
   // sign in page.
   return thisPage === SIGN_IN ? null : SIGN_IN

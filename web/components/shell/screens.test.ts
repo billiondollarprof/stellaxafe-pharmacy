@@ -1,9 +1,9 @@
 // Tests for the fetch-ahead list: every screen in web/app is either fetched
 // ahead or named as not fetched ahead with a reason (request 283a).
-import { readdirSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { NOT_FETCHED_AHEAD, SCREENS_TO_FETCH } from './screens'
+import { NOT_FETCHED_AHEAD, SCREENS_TO_FETCH, WITHOUT_SHELL } from './screens'
 
 // Every folder under web/app that holds a page.tsx, as the address it serves.
 function screens(folder: string, address: string): string[] {
@@ -31,5 +31,15 @@ describe('screens fetched ahead', () => {
       (one) => !real.has(one),
     )
     expect(ghosts).toEqual([])
+  })
+})
+
+describe('screens drawn without the menu', () => {
+  it('names exactly the pages that do not use AppShell', () => {
+    const app = join(__dirname, '../../app')
+    const bare = screens(app, '/').filter(
+      (one) => !readFileSync(join(app, one, 'page.tsx'), 'utf8').includes('<AppShell'),
+    )
+    expect([...WITHOUT_SHELL].sort()).toEqual(bare.sort())
   })
 })

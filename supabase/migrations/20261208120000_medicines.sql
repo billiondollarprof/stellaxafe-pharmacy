@@ -15,9 +15,9 @@
 --
 -- Rules:
 --   - Every row belongs to one pharmacy and only its staff see it.
---   - The owner and the pharmacist add lines as standard, edit them and
+--   - The admin and the pharmacist add lines as standard, edit them and
 --     switch them off. Sales and the store keeper add a line as pending:
---     only they and the confirmers see it until the owner or pharmacist
+--     only they and the confirmers see it until the admin or pharmacist
 --     confirms it. Nobody deletes a line.
 --   - The same name and strength is never listed twice in one pharmacy
 --     (any letter case).
@@ -48,7 +48,7 @@ create type public.medicine_unit as enum (
 
 create table public.medicines (
   id            bigint generated always as identity primary key,
-  pharmacy_id   bigint not null references public.pharmacies (id),
+  place_id   bigint not null references public.places (id),
   name          text not null check (length(trim(name)) between 2 and 120),
   strength      text check (strength is null or length(trim(strength)) between 1 and 60),
   unit          public.medicine_unit not null default 'tablet',
@@ -58,7 +58,7 @@ create table public.medicines (
   per_card      integer check (per_card is null or per_card between 1 and 1000),
   per_pack      integer check (per_pack is null or per_pack between 1 and 100000),
   status        text not null default 'pending' check (status in ('standard', 'pending')),
-  -- pharmacy: added by the owner or pharmacist. staff: added by sales or
+  -- pharmacy: added by the admin or pharmacist. staff: added by sales or
   -- the store keeper, pending. starter: from the starter list, not checked yet.
   source        text not null default 'pharmacy' check (source in ('pharmacy', 'staff', 'starter')),
   is_active     boolean not null default true,
@@ -70,8 +70,8 @@ create table public.medicines (
 );
 
 create unique index medicines_one_per_strength
-  on public.medicines (pharmacy_id, lower(trim(name)), lower(trim(coalesce(strength, ''))));
-create index medicines_by_pharmacy on public.medicines (pharmacy_id, lower(name));
+  on public.medicines (place_id, lower(trim(name)), lower(trim(coalesce(strength, ''))));
+create index medicines_by_place on public.medicines (place_id, lower(name));
 
 create trigger medicines_touch before update on public.medicines
   for each row execute function private.touch_updated_at();
@@ -83,12 +83,12 @@ create trigger medicines_activity after insert or update on public.medicines
 
 create table public.medicine_barcodes (
   id           bigint generated always as identity primary key,
-  pharmacy_id  bigint not null references public.pharmacies (id),
+  place_id  bigint not null references public.places (id),
   medicine_id  bigint not null references public.medicines (id),
   code         text not null check (code ~ '^[0-9A-Za-z-]{4,64}$'),
   added_by     uuid references public.staff (id),
   created_at   timestamptz not null default now(),
-  unique (pharmacy_id, code)
+  unique (place_id, code)
 );
 
 create index medicine_barcodes_by_medicine on public.medicine_barcodes (medicine_id);
@@ -124,7 +124,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.has_role(array['owner', 'pharmacist']::public.staff_role[]);
+  select private.has_role(array['admin', 'pharmacist']::public.staff_role[]);
 $$;
 
 revoke execute on function private.can_manage_medicines() from public, anon;
@@ -146,7 +146,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  place      bigint := private.my_pharmacy();
+  place      bigint := private.my_place();
   clean_name text := trim(med_name);
   clean_str  text := nullif(trim(coalesce(med_strength, '')), '');
   found_id   bigint;
@@ -157,13 +157,13 @@ begin
   end if;
   perform pg_advisory_xact_lock(hashtext('medicine:' || place || ':' || lower(clean_name) || ':' || lower(coalesce(clean_str, ''))));
   select id into found_id from public.medicines
-  where pharmacy_id = place
+  where place_id = place
     and lower(trim(name)) = lower(clean_name)
     and lower(trim(coalesce(strength, ''))) = lower(coalesce(clean_str, ''));
   if found_id is not null then
     return found_id;
   end if;
-  insert into public.medicines (pharmacy_id, name, strength, unit, kind, per_card, per_pack, status, source, added_by)
+  insert into public.medicines (place_id, name, strength, unit, kind, per_card, per_pack, status, source, added_by)
   values (
     place, clean_name, clean_str, coalesce(med_unit, 'tablet'), coalesce(med_kind, 'medicine'),
     med_per_card, med_per_pack,
@@ -177,7 +177,7 @@ end;
 $$;
 
 
--- ===== 7. Changing a line (the owner and the pharmacist) =====================
+-- ===== 7. Changing a line (the admin and the pharmacist) =====================
 
 create function private.edit_medicine(
   med_id bigint, med_name text, med_strength text, med_unit public.medicine_unit,
@@ -190,7 +190,7 @@ set search_path = ''
 as $$
 begin
   if not private.can_manage_medicines() then
-    raise exception 'Only the owner or the pharmacist can change the medicine list' using errcode = '42501';
+    raise exception 'Only the admin or the pharmacist can change the medicine list' using errcode = '42501';
   end if;
   update public.medicines
   set name = trim(med_name),
@@ -200,7 +200,7 @@ begin
       per_card = med_per_card,
       per_pack = med_per_pack,
       is_active = med_active
-  where id = med_id and pharmacy_id = private.my_pharmacy();
+  where id = med_id and place_id = private.my_place();
   if not found then
     raise exception 'That medicine is not on your list' using errcode = 'P0002';
   end if;
@@ -218,14 +218,14 @@ set search_path = ''
 as $$
 begin
   if not private.can_manage_medicines() then
-    raise exception 'Only the owner or the pharmacist can confirm' using errcode = '42501';
+    raise exception 'Only the admin or the pharmacist can confirm' using errcode = '42501';
   end if;
   update public.medicines
   set status = 'standard',
       source = case when source = 'starter' then 'pharmacy' else source end,
       confirmed_by = (select auth.uid()),
       confirmed_at = now()
-  where id = med_id and pharmacy_id = private.my_pharmacy() and confirmed_at is null;
+  where id = med_id and place_id = private.my_place() and confirmed_at is null;
 end;
 $$;
 
@@ -241,7 +241,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  place bigint := private.my_pharmacy();
+  place bigint := private.my_place();
   clean text := trim(barcode);
 begin
   if place is null then
@@ -250,16 +250,16 @@ begin
   -- The line must be on this pharmacy's list, and one this person can see.
   if not exists (
     select 1 from public.medicines m
-    where m.id = med_id and m.pharmacy_id = place and m.is_active
+    where m.id = med_id and m.place_id = place and m.is_active
       and (m.status = 'standard' or m.added_by = (select auth.uid()) or private.can_manage_medicines())
   ) then
     raise exception 'That medicine is not on your list' using errcode = 'P0002';
   end if;
   perform pg_advisory_xact_lock(hashtext('barcode:' || place || ':' || clean));
-  if exists (select 1 from public.medicine_barcodes where pharmacy_id = place and code = clean) then
+  if exists (select 1 from public.medicine_barcodes where place_id = place and code = clean) then
     return 'already_known';
   end if;
-  insert into public.medicine_barcodes (pharmacy_id, medicine_id, code, added_by)
+  insert into public.medicine_barcodes (place_id, medicine_id, code, added_by)
   values (place, med_id, clean, (select auth.uid()));
   return 'taught';
 end;
@@ -267,9 +267,9 @@ $$;
 
 
 -- ===== 10. A new pharmacy starts with the starter list ========================
--- Replaces the foundation's start_pharmacy: the same steps, then the copy.
+-- Replaces the foundation's start_place: the same steps, then the copy.
 
-create or replace function private.start_pharmacy(pharmacy_name text, owner_email text, owner_name text)
+create or replace function private.start_place(place_name text, admin_email text, admin_name text)
 returns bigint
 language plpgsql
 security definer
@@ -278,12 +278,12 @@ as $$
 declare
   new_id bigint;
 begin
-  insert into public.pharmacies (name) values (trim(pharmacy_name)) returning id into new_id;
+  insert into public.places (name) values (trim(place_name)) returning id into new_id;
   update public.staff_invites set status = 'replaced'
-  where email = lower(trim(owner_email)) and status = 'waiting';
-  insert into public.staff_invites (pharmacy_id, email, full_name, role)
-  values (new_id, lower(trim(owner_email)), trim(owner_name), 'owner');
-  insert into public.medicines (pharmacy_id, name, strength, unit, kind, status, source)
+  where email = lower(trim(admin_email)) and status = 'waiting';
+  insert into public.staff_invites (place_id, email, full_name, role)
+  values (new_id, lower(trim(admin_email)), trim(admin_name), 'admin');
+  insert into public.medicines (place_id, name, strength, unit, kind, status, source)
   select new_id, s.name, s.strength, s.unit, s.kind, 'standard', 'starter'
   from private.starter_medicines s
   order by s.id;
@@ -310,7 +310,7 @@ grant  execute on function private.teach_barcode(bigint, text) to authenticated;
 
 -- ===== 12. Row level security (RLS) ==========================================
 -- A person sees their own pharmacy's standard lines, their own pending ones,
--- and (the owner and pharmacist) every pending line, to confirm it.
+-- and (the admin and pharmacist) every pending line, to confirm it.
 
 alter table public.medicines enable row level security;
 alter table public.medicine_barcodes enable row level security;
@@ -318,13 +318,13 @@ alter table public.medicine_barcodes enable row level security;
 create policy medicines_read on public.medicines
   for select to authenticated
   using (
-    pharmacy_id = (select private.my_pharmacy())
+    place_id = (select private.my_place())
     and (status = 'standard' or added_by = (select auth.uid()) or (select private.can_manage_medicines()))
   );
 
 create policy medicine_barcodes_read on public.medicine_barcodes
   for select to authenticated
-  using (pharmacy_id = (select private.my_pharmacy()));
+  using (place_id = (select private.my_place()));
 
 
 -- ===== 13. The public doors ===================================================

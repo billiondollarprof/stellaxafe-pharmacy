@@ -78,7 +78,7 @@ function seen(words) {
     for (const [width, height] of SIZES) {
       const context = await browser.newContext({ viewport: { width, height } })
       await signIn(context, {
-        role: screen.role ?? 'owner',
+        role: screen.role ?? 'admin',
         medical: Boolean(screen.medical),
         admin: Boolean(screen.admin),
         ...(screen.roomId ? { roomId: screen.roomId } : {}),

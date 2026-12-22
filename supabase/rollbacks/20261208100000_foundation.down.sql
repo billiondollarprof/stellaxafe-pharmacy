@@ -23,7 +23,7 @@ drop table if exists public.activity_log;
 drop table if exists public.staff_sessions;
 drop table if exists public.staff_invites;
 drop table if exists public.staff;
-drop table if exists public.pharmacies;
+drop table if exists public.places;
 
 drop schema if exists private cascade;
 drop type if exists public.staff_role;

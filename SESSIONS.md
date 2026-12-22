@@ -38,3 +38,14 @@ Medicines screen has two tabs, kept in the address. The unit list gained
 pack, box, roll, pair, set, strip and kit. The list is its own migration
 (20261208130000_starter_list.sql); the medicines migration was changed in
 place, because no database outside this computer and CI has run it yet.
+
+2026-12-22, request 357 step 1. Anthony approved one app with five kinds of
+place. The tables were renamed first (pharmacies to places, pharmacy_id to
+place_id, owner to admin), in place, because no database outside this computer
+and CI has run them. Then the setup codes, the locks and the setup page.
+Faults the tests found in the new work, all fixed: a name clash in the code
+check; the activity log refusing the first line of a new place; the setup page
+reloading 2.5 seconds after it opened and wiping what was typed (AppFreshness
+did not know the page, now a test covers every page); Sell and Stock still on
+a laboratory's Home. A person removed from one place can open another, so
+the StellaXafe person can set up place after place with one email.

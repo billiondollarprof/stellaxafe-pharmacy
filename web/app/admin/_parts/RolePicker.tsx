@@ -1,6 +1,6 @@
 /*
  * app/admin/_parts/RolePicker.tsx: the three roles as buttons to tap, used
- * on the invite form and when the owner changes a person.
+ * on the invite form and when the admin changes a person.
  *
  * Why: pick, never type (CLAUDE.md section 7). Three choices are quick
  * buttons, each saying in plain words what that person can do.

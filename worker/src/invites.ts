@@ -2,15 +2,15 @@
  * worker/src/invites.ts: emails the invitation to a new staff member.
  *
  * Why: copied from the Rhema app (Anthony, 2026-11-07: "when you invite
- * someone, the person needs to receive an invitation email"). The owner
+ * someone, the person needs to receive an invitation email"). The admin
  * saves the invitation in the database (invite_staff); the screen then asks
  * this route to email it.
  *
  * How it works:
- *   1. The owner's own sign in token comes with the request, with the
+ *   1. The admin's own sign in token comes with the request, with the
  *      email that was invited.
  *   2. We ask Supabase, AS THAT OWNER, for the waiting invitation for that
- *      email. Only the owner of the same pharmacy can read it (the
+ *      email. Only the admin of the same pharmacy can read it (the
  *      database's own rule), so anybody else gets no row and no email.
  *   3. The email goes out through Resend from no-reply@stellaxafe.com,
  *      with a link to this site's sign in page, the email already typed in.
@@ -33,7 +33,7 @@ export interface InvitesEnv {
 const FROM = 'StellaXafe Pharmacy <no-reply@stellaxafe.com>'
 
 const ROLE_WORDS: Record<string, string> = {
-  owner: 'Owner',
+  admin: 'Admin',
   pharmacist: 'Pharmacist',
   sales: 'Sales',
   store_keeper: 'Store keeper',
@@ -46,7 +46,7 @@ type Invite = {
   role: string
   expires_at: string
   // The pharmacy that invited them, so the email says who it is from.
-  pharmacy: { name: string } | null
+  place: { name: string } | null
 }
 
 const no = (status: number, error: string) => Response.json({ error }, { status })
@@ -74,7 +74,7 @@ export function escapeHtml(text: string): string {
 export function inviteEmail(invite: Invite, link: string) {
   const name = escapeHtml(invite.full_name)
   const role = escapeHtml(ROLE_WORDS[invite.role] ?? invite.role)
-  const place = invite.pharmacy?.name ?? 'a pharmacy'
+  const place = invite.place?.name ?? 'a pharmacy'
   const subject = `You are invited to ${place} on StellaXafe Pharmacy`
   const text =
     `Hello ${invite.full_name},\n\n` +
@@ -114,9 +114,9 @@ export async function emailInvite(
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return no(400, 'Bad request')
 
-  // Step 2: the waiting invitation, asked as the owner.
+  // Step 2: the waiting invitation, asked as the admin.
   const ask = await post(
-    `${env.SUPABASE_URL}/rest/v1/staff_invites?select=id,email,full_name,role,expires_at,pharmacy:pharmacies(name)` +
+    `${env.SUPABASE_URL}/rest/v1/staff_invites?select=id,email,full_name,role,expires_at,place:places(name)` +
       `&email=eq.${encodeURIComponent(email)}&status=eq.waiting&limit=1`,
     { headers: { apikey: env.SUPABASE_KEY, Authorization: `Bearer ${token}` } },
   )

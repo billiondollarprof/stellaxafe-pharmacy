@@ -12,10 +12,10 @@
 \set ON_ERROR_STOP on
 begin;
 
-insert into public.pharmacies (id, name) overriding system value values (931, 'Test Pharmacy S');
+insert into public.places (id, name) overriding system value values (931, 'Test Pharmacy S');
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000003a2', 'pharmacist-s@test.pharmacy');
-insert into public.staff (id, pharmacy_id, full_name, email, role) values
+insert into public.staff (id, place_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000003a2', 931, 'Pharmacist S', 'pharmacist-s@test.pharmacy', 'pharmacist');
 
 
@@ -36,9 +36,7 @@ end $$;
 
 
 -- ===== 2. A new pharmacy gets every line with its mark ========================
-set local role service_role;
-select private.start_pharmacy('Test Pharmacy T', 'owner-t@test.pharmacy', 'Owner T') as new_place \gset
-reset role;
+select private.new_place('Test Pharmacy T', 'pharmacy') as new_place \gset
 do $$
 declare
   missing integer;
@@ -47,7 +45,7 @@ begin
   from private.starter_medicines s
   where not exists (
     select 1 from public.medicines m
-    where m.pharmacy_id = (select id from public.pharmacies where name = 'Test Pharmacy T')
+    where m.place_id = (select id from public.places where name = 'Test Pharmacy T')
       and m.name = s.name and m.strength is not distinct from s.strength
       and m.unit = s.unit and m.kind = s.kind and m.source = 'starter'
   );

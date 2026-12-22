@@ -50,7 +50,7 @@ export default function PrivacyText() {
       <h2>2. What we keep</h2>
       <ul>
         <li>
-          <b>About staff:</b> name, work email, role (owner, pharmacist, sales or store keeper),
+          <b>About staff:</b> name, work email, role (admin, pharmacist, sales or store keeper),
           when they signed in and out, and a scrambled copy of their PIN that nobody can read back.
         </li>
         <li>
@@ -58,7 +58,7 @@ export default function PrivacyText() {
           The log names the record, never a customer.
         </li>
         <li>
-          <b>About the pharmacy:</b> its name and the contact details the owner types in.
+          <b>About the pharmacy:</b> its name and the contact details the admin types in.
         </li>
         <li>
           <b>About customers:</b> nothing. The app does not ask for or keep a customer&apos;s
@@ -81,7 +81,7 @@ export default function PrivacyText() {
           Only staff the pharmacy has invited can sign in, each with a code sent to their own email
           and their own PIN on the device.
         </li>
-        <li>The owner sees the staff list and the activity log. Other staff see their own work.</li>
+        <li>The admin sees the staff list and the activity log. Other staff see their own work.</li>
         <li>
           This device remembers the work emails that signed in on it, so the next sign in is one
           tap. Signing out removes the person from this device.
@@ -111,7 +111,7 @@ export default function PrivacyText() {
         <li>stop using it for a purpose they object to.</li>
       </ul>
       <p>
-        To ask, speak to the owner of your pharmacy. You can also complain to the Nigeria Data
+        To ask, speak to the admin of your pharmacy. You can also complain to the Nigeria Data
         Protection Commission.
       </p>
 

@@ -41,6 +41,14 @@ import { EXPIRE_AFTER_MS, LOCK_AFTER_MS, isConfigured } from './config'
 import { CHECK_CANCELLED, robotPass } from './robot-check'
 import { wipeDrafts } from '@/lib/drafts/drafts'
 import { isNetworkFailure } from '@/lib/offline/outbox'
+import {
+  mySetup,
+  openPlace,
+  rememberedSetup,
+  rememberSetup,
+  type NewPlace,
+  type OpenSetup,
+} from '@/lib/setup/setup'
 import { rememberEmail } from '@/lib/auth/known-emails'
 import { forgetAll } from '@/lib/cache/memory'
 import { adoptSession, clientFor, dropClient, pendingClient } from './clients'
@@ -57,18 +65,26 @@ import {
 
 // ===== 1. Shapes =====
 export type AuthStatus =
-  'loading' | 'not-configured' | 'signed-out' | 'needs-pin' | 'confirm-email' | 'locked' | 'ready'
+  | 'loading'
+  | 'not-configured'
+  | 'signed-out'
+  | 'setting-up'
+  | 'needs-pin'
+  | 'confirm-email'
+  | 'locked'
+  | 'ready'
 
 export type StaffMember = {
   id: string
   full_name: string
-  // owner, pharmacist, sales or store_keeper.
+  // admin, pharmacist, sales or store_keeper.
   role: string
-  // True for the owner only (the database sets it from the role).
+  // True for the admin only (the database sets it from the role).
   can_admin: boolean
-  pharmacy_id: number
-  // The pharmacy this person works in, e.g. "Test Pharmacy".
-  pharmacy: { name: string } | null
+  place_id: number
+  // The place this person works in, e.g. "Test Pharmacy", and what it is
+  // (pharmacy, laboratory...), which decides the menu (request 357).
+  place: { name: string; kind: string } | null
 }
 
 export type UnlockResult = 'ok' | 'wrong' | 'locked-out'
@@ -82,6 +98,11 @@ type AuthState = {
   client: SupabaseClient | null
   requestCode: (email: string) => Promise<string | null>
   verifyCode: (email: string, code: string) => Promise<string | null>
+  // Opening a new place (request 357): what the setup code allows, then the
+  // place itself. Null when it worked, or the words to show.
+  setup: OpenSetup | null
+  openNewPlace: (place: NewPlace) => Promise<string | null>
+  leaveSetup: () => Promise<void>
   setPin: (pin: string) => Promise<string | null>
   // Reads this person's staff row again (their room, their ticks), for
   // the refresh button and when the app comes back to the front.
@@ -116,7 +137,7 @@ async function loadStaff(
 ): Promise<StaffMember | null | 'offline'> {
   const { data, error } = await client
     .from('staff')
-    .select('id, full_name, role, can_admin, pharmacy_id, pharmacy:pharmacies(name)')
+    .select('id, full_name, role, can_admin, place_id, place:places(name, kind)')
     .eq('id', id)
     .maybeSingle()
   if (error && isNetworkFailure(error)) return 'offline'
@@ -174,6 +195,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // though one exists. Kept outside the screens, so a new screen keeps it.
   const resetAsked = useRef(false)
   const [pinLocked, setPinLocked] = useState(false)
+  // The setup this person has open, and their id (request 357).
+  const [setup, setSetup] = useState<OpenSetup | null>(null)
+  const settingUp = useRef<string | null>(null)
 
   // ----- 3a. Sign one person out of this device only -----
   const signOutHere = useCallback(async (id: string, why: string | null) => {
@@ -264,6 +288,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [signOutHere],
   )
 
+  // ----- 3b2. Opening a new place (request 357) -----
+  // Somebody signed in with an open setup code and no place yet. Remembered
+  // on this device, so a refresh in the middle carries on.
+  const startSetup = useCallback(async (id: string): Promise<boolean> => {
+    const personClient = clientFor(id)
+    const open = await mySetup(personClient)
+    if (!open) return false
+    settingUp.current = id
+    rememberSetup(id)
+    setClient(personClient)
+    setSetup(open)
+    setNotice(null)
+    setStatus('setting-up')
+    return true
+  }, [])
+
   // ----- 3c. A fresh session from a code or a link -----
   const finishSignIn = useCallback(
     async (session: Session): Promise<string | null> => {
@@ -277,8 +317,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return 'No network. Check the connection and try again.'
       }
       if (!member) {
+        if (await startSetup(session.user.id)) return null
         await signOutHere(session.user.id, null)
-        return 'This email is not set up as staff of a pharmacy. Ask the owner of your pharmacy.'
+        return 'This email is not set up as staff. Ask your admin.'
       }
       // This computer remembers the email for next time (Anthony, 2026-11-12).
       rememberEmail(session.user.email ?? '')
@@ -294,7 +335,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await activate(member.id, member, true)
       return null
     },
-    [activate, signOutHere],
+    [activate, signOutHere, startSetup],
   )
 
   // ----- 3d. On opening the app: tidy up, then pick up where we were -----
@@ -322,6 +363,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      // A refresh in the middle of opening a place carries on with it.
+      const half = rememberedSetup()
+      if (half) {
+        const { data } = await clientFor(half).auth.getSession()
+        if (data.session && (await startSetup(half))) return
+        rememberSetup(null)
+        dropClient(half)
+      }
+
       const activeId = getActiveId()
       if (activeId && getAccount(activeId)) await activate(activeId)
       else setStatus('signed-out')
@@ -330,7 +380,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // error), the person reaches the sign in screen and never a screen that
     // stays on the logo for ever. Nothing is wiped here.
     start().catch(() => setStatus((now) => (now === 'loading' ? 'signed-out' : now)))
-  }, [activate, finishSignIn, signOutHere])
+  }, [activate, finishSignIn, signOutHere, startSetup])
 
   // ----- 3e. Lock after 15 minutes without use (LOCK_AFTER_MS) -----
   const lastTouch = useRef(0)
@@ -454,6 +504,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [finishSignIn],
   )
 
+  const openNewPlace = useCallback(
+    async (place: NewPlace) => {
+      const id = settingUp.current
+      if (!client || !id) return 'Please sign in again.'
+      const problem = await openPlace(client, place)
+      if (problem) return problem
+      const { data } = await client.auth.getSession()
+      // The place is open. From here it is an ordinary first sign in: the
+      // staff row, then the PIN.
+      rememberSetup(null)
+      settingUp.current = null
+      setSetup(null)
+      if (!data.session) {
+        await signOutHere(id, 'Your place is open. Sign in to carry on.')
+        return null
+      }
+      return finishSignIn(data.session)
+    },
+    [client, finishSignIn, signOutHere],
+  )
+
+  const leaveSetup = useCallback(async () => {
+    const id = settingUp.current
+    rememberSetup(null)
+    settingUp.current = null
+    setSetup(null)
+    if (id) await signOutHere(id, null)
+  }, [signOutHere])
+
   const setPin = useCallback(
     async (pin: string) => {
       if (!client) return 'Please sign in again.'
@@ -555,6 +634,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         client,
         requestCode,
         verifyCode,
+        setup,
+        openNewPlace,
+        leaveSetup,
         setPin,
         refreshStaff,
         unlock,
