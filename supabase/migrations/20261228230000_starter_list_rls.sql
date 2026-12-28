@@ -1,0 +1,13 @@
+-- =============================================================================
+-- 20261228230000_starter_list_rls.sql
+--
+-- What: switches RLS on for private.starter_medicines, the ready made list of
+-- medicine names that every new pharmacy copies.
+--
+-- Why: our rule is RLS on every table, and this one was missed. The check of
+-- the testing database found it (2026-12-28). It holds medicine names only.
+--
+-- Never: add a policy here. Nobody reads this table directly; only the
+-- function that opens a new place does.
+-- =============================================================================
+alter table private.starter_medicines enable row level security;
