@@ -5,6 +5,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "stellaxafe-pharmacy",
+  // StellaXafe's own account, never the hospital's. A number, not a key.
+  "account_id": "d8688670ba637c4471329d6694fae2ab",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {

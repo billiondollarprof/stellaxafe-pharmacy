@@ -6,16 +6,16 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 ## Waiting on Anthony
 
 1. **Setting up online** (started 2026-12-28). Both Supabase projects exist
-   (Ireland, their IDs are in `ops/sites.json`). Waiting for three GitHub secrets,
-   by name: `SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN` and
-   `CLOUDFLARE_ACCOUNT_ID`. The two database passwords stay with him.
+   (Ireland, their IDs are in `ops/sites.json`). `SUPABASE_ACCESS_TOKEN` is in
+   GitHub. The SQL went onto amaraMED Testing on 2026-12-28; live is empty.
+   Waiting for one GitHub secret, `CLOUDFLARE_API_TOKEN` (StellaXafe's own
+   account). Then the sign in emails and settings on testing.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
    changed for a narrow one when the platform is finished.
    It expires about 2027-01-27: if a job fails on Supabase access after that,
    this is why. Tell him, and give him the steps for a limited key.
    He approved both SQL files (dropping `start_place` included), and GitHub
    making `app_server_secret` in the vault of both databases.
-   Neither job has run for real yet.
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 3. **The repository is public** (seen 2026-12-28; it was private before).
@@ -86,7 +86,7 @@ clear), request 305. Then step 3, stock batches.
 
 ## Not done yet in this repo
 
-- The deploy and database jobs are written but have never run for real.
+- The deploy job and the live database job have never run for real.
 - `ops/supabase_check.py` still checks the Rhema projects. It needs amaraMED's
   before it joins the database jobs.
 - The email sender for stellaxafe.com in Resend is not confirmed.

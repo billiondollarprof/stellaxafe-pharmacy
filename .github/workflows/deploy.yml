@@ -3,7 +3,8 @@
 # testing branch -> the Worker "stellaxafe-pharmacy-testing" (nobody outside sees it)
 # main branch    -> the Worker "stellaxafe-pharmacy" (the live amaraMED)
 #
-# It needs two GitHub secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# It needs the GitHub secret CLOUDFLARE_API_TOKEN. The account's number is in
+# wrangler.jsonc: it is an address, not a key.
 # It also reads each site's database address and public key from Supabase
 # with SUPABASE_ACCESS_TOKEN (read only on API keys).
 # Until they are added, this workflow says so and stops, without failing.
@@ -30,7 +31,6 @@ jobs:
     timeout-minutes: 30
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WORKER_NAME: ${{ github.ref_name == 'main' && 'stellaxafe-pharmacy' || 'stellaxafe-pharmacy-testing' }}
       # The testing site talks to the testing database, the live site to
       # the live one. Never the other way round.
@@ -44,7 +44,7 @@ jobs:
           ref=$(jq -r --arg site "$SITE" '.[$site].supabase' ops/sites.json)
           echo "SUPABASE_REF=$ref" >> "$GITHUB_ENV"
           echo "ADDRESS=$(jq -r --arg site "$SITE" '.[$site].address' ops/sites.json)" >> "$GITHUB_ENV"
-          if [ -z "$ref" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ -z "$ref" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::notice::The $SITE site is not set up yet, so nothing was deployed."
             echo "ready=no" >> "$GITHUB_OUTPUT"
           else

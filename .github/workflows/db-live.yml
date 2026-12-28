@@ -105,3 +105,7 @@ jobs:
       - name: Make the secret Cloudflare and Supabase share, once
         if: steps.gate.outputs.ready == 'yes'
         run: scripts/supabase-sql.sh "$LIVE_REF" make-app-secret
+
+      - name: Check the database after the change
+        if: steps.gate.outputs.ready == 'yes'
+        run: scripts/check-database.sh "$LIVE_REF"
