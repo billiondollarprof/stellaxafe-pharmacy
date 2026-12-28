@@ -1,0 +1,169 @@
+# deploy.yml: puts the app live on Cloudflare, then checks it really works.
+#
+# testing branch -> the Worker "stellaxafe-pharmacy-testing" (nobody outside sees it)
+# main branch    -> the Worker "stellaxafe-pharmacy" (the live amaraMED)
+#
+# It needs two GitHub secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# It also reads each site's database address and public key from Supabase
+# with SUPABASE_ACCESS_TOKEN (read only on API keys).
+# Until they are added, this workflow says so and stops, without failing.
+name: Deploy
+
+on:
+  push:
+    branches: [testing, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # To see whether this commit's database change is done (scripts/wait-database.sh).
+  actions: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    # A stuck step fails after this many minutes, instead of 6 hours.
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: ${{ github.ref_name == 'main' && 'stellaxafe-pharmacy' || 'stellaxafe-pharmacy-testing' }}
+      # The testing site talks to the testing database, the live site to
+      # the live one. Never the other way round.
+      SITE: ${{ github.ref_name == 'main' && 'live' || 'testing' }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Stop if this site is not set up yet
+        id: gate
+        run: |
+          ref=$(jq -r --arg site "$SITE" '.[$site].supabase' ops/sites.json)
+          echo "SUPABASE_REF=$ref" >> "$GITHUB_ENV"
+          echo "ADDRESS=$(jq -r --arg site "$SITE" '.[$site].address' ops/sites.json)" >> "$GITHUB_ENV"
+          if [ -z "$ref" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::The $SITE site is not set up yet, so nothing was deployed."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.ready == 'yes'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.gate.outputs.ready == 'yes'
+        run: npm ci
+
+      # The screens are plain files, so the database address and its public
+      # (publishable) key are baked in at build time. The key is meant to be
+      # public; the secret key is never fetched here.
+      - name: Find this site's database address and public key
+        if: steps.gate.outputs.ready == 'yes'
+        run: |
+          keys=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_REF/api-keys?reveal=false")
+          key=$(echo "$keys" | jq -r '[.[] | select(.type == "publishable")][0].api_key // empty')
+          if [ -z "$key" ]; then
+            key=$(echo "$keys" | jq -r '[.[] | select(.name == "anon")][0].api_key // empty')
+          fi
+          test -n "$key" || { echo "No publishable key found for $SUPABASE_REF"; exit 1; }
+          echo "NEXT_PUBLIC_SUPABASE_URL=https://$SUPABASE_REF.supabase.co" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+
+      - if: steps.gate.outputs.ready == 'yes'
+        # The robot check stays off until its site key is a GitHub variable.
+        env:
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: npm run build
+
+      # Request 284: the security policy allows only the scripts this build
+      # wrote (by fingerprint) and only this site's own database. Runs last,
+      # after anything that changes the build, and stops the deploy if the
+      # policy is not in the shape it expects.
+      - name: Tighten the security policy for this build
+        if: steps.gate.outputs.ready == 'yes'
+        run: node scripts/headers-finish.mjs
+
+      # New screens can need new columns. So the database goes first, and if it
+      # refused the change, the screens do not go out either (2026-12-23).
+      - name: Wait for this commit's database change
+        if: steps.gate.outputs.ready == 'yes' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/wait-database.sh "${{ github.ref_name }}" "${{ github.sha }}"
+
+      - name: Deploy to Cloudflare
+        if: steps.gate.outputs.ready == 'yes'
+        id: deploy
+        # pipefail: without it, "| tee" hides a failed deploy behind tee's
+        # own success, and the step goes green when nothing was deployed.
+        # Found 2026-10-28, when a bad account ID still showed success.
+        run: |
+          set -o pipefail
+          # Testing deploys its own copy (--env testing: its own bucket);
+          # live deploys the main one. The site's Supabase address and public
+          # key go in as plain settings, for the lab file checks.
+          if [ "$WORKER_NAME" = "stellaxafe-pharmacy" ]; then target=""; else target="--env testing"; fi
+          npx wrangler deploy $target \
+            --var "SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL" \
+            --var "SUPABASE_KEY:$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" | tee deploy.log
+          url=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # Invitation emails (2026-11-07): the Worker needs a Resend key that
+      # may only send. Testing and live each have their own key, like the
+      # Supabase email keys, so one can be cancelled without touching the
+      # other: GitHub secrets RESEND_KEY_TESTING and RESEND_KEY_LIVE. Until
+      # Anthony adds them, this says so and the invite screen offers Copy link.
+      - name: Give the Worker its email key
+        if: steps.gate.outputs.ready == 'yes'
+        env:
+          RESEND_API_KEY: ${{ github.ref_name == 'main' && secrets.RESEND_KEY_LIVE || secrets.RESEND_KEY_TESTING }}
+        run: |
+          if [ -z "$RESEND_API_KEY" ]; then
+            echo "::notice::This site's Resend key is not set yet, so invitations are not emailed."
+            exit 0
+          fi
+          if [ "$WORKER_NAME" = "stellaxafe-pharmacy" ]; then target=""; else target="--env testing"; fi
+          printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY $target > /dev/null
+          echo "The Worker has its email key."
+
+      # The smoke test: the deploy reporting success is not proof the site
+      # works, so ask the address that was just deployed for the screen and
+      # for the health check.
+      - name: Smoke test the address that was just deployed
+        if: steps.gate.outputs.ready == 'yes'
+        run: |
+          url="${{ steps.deploy.outputs.url }}"
+          test -n "$url" || { echo "No workers.dev address found in the deploy output"; exit 1; }
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$url/api/health" | grep -q '"ok":true' && curl -fsS -o /dev/null "$url/" && curl -fsS -o /dev/null "$url/sign-in/"; then
+              echo "Smoke test passed: $url"
+              # Request 136: a private tool, never indexed. Proved on every deploy.
+              curl -fsS "$url/robots.txt" | grep -q "^Disallow: /$" \
+                || { echo "robots.txt does not keep crawlers out"; exit 1; }
+              curl -fsS -D - -o /dev/null "$url/sign-in/" | grep -qi "^x-robots-tag: noindex" \
+                || { echo "The no-index header is missing"; exit 1; }
+              echo "Crawlers are kept out: robots.txt and the no-index header are in place."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Smoke test FAILED: $url"; exit 1
+
+      # The site also answers on its own address. Prove that one works too.
+      - name: Smoke test the real address
+        if: steps.gate.outputs.ready == 'yes'
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS "$ADDRESS/api/health" | grep -q '"ok":true' && curl -fsS -o /dev/null "$ADDRESS/sign-in/"; then
+              echo "Smoke test passed: $ADDRESS"; exit 0
+            fi
+            sleep 15
+          done
+          echo "Smoke test FAILED: $ADDRESS"; exit 1

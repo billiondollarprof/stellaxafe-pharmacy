@@ -5,18 +5,19 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-0. **Request 357: his yes on step 1's database change**
-   (`20261208100000_foundation.sql` and `20261222120000_place_setup.sql`, both
-   changed on 2026-12-28). They have run on throwaway databases only.
-1. Later: the new Supabase account with a live and a testing project, and a
-   Cloudflare key for the StellaXafe account (plan part 8).
+1. **Setting up online** (started 2026-12-28, he is making the Supabase
+   account). A new Supabase account with a testing and a live project, and
+   StellaXafe's own Cloudflare. GitHub secrets, by name: `SUPABASE_ACCESS_TOKEN`,
+   `SUPABASE_PASSWORD_TESTING`, `SUPABASE_PASSWORD_LIVE`, `CLOUDFLARE_API_TOKEN`,
+   `CLOUDFLARE_ACCOUNT_ID`. The two project IDs go in `ops/sites.json`; until
+   then the deploy and database jobs say "not set up yet" and stop.
+   He approved both SQL files on 2026-12-28, dropping `start_place` included.
+   Still to ask: writing `app_server_secret` into Supabase's vault.
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
-3. **GitHub will not run this repo's checks** (2026-12-22): "recent account
-   payments have failed or your spending limit needs to be increased". The
-   repo is private, so its minutes are paid ones. Until then run CI's three
-   jobs by hand: `npm run verify`, `scripts/db-test.sh ... --tests-only` and
-   `scripts/e2e-signin.sh` (start `dockerd`, install `supabase@2.122.0`).
+3. **The repository is public** (seen 2026-12-28; it was private before).
+   GitHub's checks run again since then. No key, token or real setup code is in
+   its history (searched the same day). He has been told.
 
 ## Decided
 
@@ -82,6 +83,7 @@ clear), request 305. Then step 3, stock batches.
 
 ## Not done yet in this repo
 
-- Deploy workflows (testing and live) and the database workflows: they need
-  the Supabase projects and the Cloudflare key.
+- The deploy and database jobs are written but have never run for real.
+- `ops/supabase_check.py` still checks the Rhema projects. It needs amaraMED's
+  before it joins the database jobs.
 - The email sender for stellaxafe.com in Resend is not confirmed.
