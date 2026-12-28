@@ -10,8 +10,17 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    GitHub. The SQL went onto amaraMED Testing on 2026-12-28; live is empty.
    The RLS fix for the starter medicine list went on the same day, with his yes:
    5 migrations, RLS on all 11 tables, no security warning.
-   Waiting for one GitHub secret, `CLOUDFLARE_API_TOKEN` (StellaXafe's own
-   account). Then the sign in emails and settings on testing.
+   amaraMED Testing went online on 2026-12-29 (00:05 WAT) at
+   pharmacy-testing.stellaxafe.com. Checked in a browser: sign in and setup
+   open at phone and desktop widths, and a wrong setup code is refused with 2
+   tries left, so the Worker and the database trust each other.
+   Known red: the deploy's last step, "Smoke test the real address". Cloudflare
+   answers GitHub's computers with 403, as on the demos. The step before it
+   passes on the same Worker's workers.dev address. Do not soften or remove the
+   step without his word. To settle with him before live.
+   Next: the sign in emails (a Resend key, then the Supabase sign in settings),
+   then one setup code, made without printing it in the public log.
+   The Cloudflare key, like the Supabase one, expires on 27 January 2027.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
    changed for a narrow one when the platform is finished.
    It expires about 2027-01-27: if a job fails on Supabase access after that,
@@ -88,7 +97,8 @@ clear), request 305. Then step 3, stock batches.
 
 ## Not done yet in this repo
 
-- The deploy job and the live database job have never run for real.
+- The live database job has never run for real.
 - `ops/supabase_check.py` still checks the Rhema projects. It needs amaraMED's
   before it joins the database jobs.
-- The email sender for stellaxafe.com in Resend is not confirmed.
+- stellaxafe.com and mail.stellaxafe.com are both verified in Resend (checked
+  2026-12-29). amaraMED has no Resend key of its own yet.
