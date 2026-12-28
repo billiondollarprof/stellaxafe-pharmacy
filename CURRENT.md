@@ -11,6 +11,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    `CLOUDFLARE_ACCOUNT_ID`. The two database passwords stay with him.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
    changed for a narrow one when the platform is finished.
+   It expires about 2027-01-27: if a job fails on Supabase access after that,
+   this is why. Tell him, and give him the steps for a limited key.
    He approved both SQL files (dropping `start_place` included), and GitHub
    making `app_server_secret` in the vault of both databases.
    Neither job has run for real yet.
