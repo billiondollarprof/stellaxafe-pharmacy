@@ -8,10 +8,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 1. **Setting up online** (started 2026-12-28). Both Supabase projects exist
    (Ireland, their IDs are in `ops/sites.json`). `SUPABASE_ACCESS_TOKEN` is in
    GitHub. The SQL went onto amaraMED Testing on 2026-12-28; live is empty.
-   `scripts/check-database.sh` found `private.starter_medicines` without RLS
-   (nobody can read it, but it breaks our rule). The fix is
-   `20261228230000_starter_list_rls.sql`, on the feature branch only: it waits
-   for his yes, and the testing database job stays red until then.
+   The RLS fix for the starter medicine list went on the same day, with his yes:
+   5 migrations, RLS on all 11 tables, no security warning.
    Waiting for one GitHub secret, `CLOUDFLARE_API_TOKEN` (StellaXafe's own
    account). Then the sign in emails and settings on testing.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
