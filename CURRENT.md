@@ -12,7 +12,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    `CLOUDFLARE_ACCOUNT_ID`. The two project IDs go in `ops/sites.json`; until
    then the deploy and database jobs say "not set up yet" and stop.
    He approved both SQL files on 2026-12-28, dropping `start_place` included.
-   Still to ask: writing `app_server_secret` into Supabase's vault.
+   He also said yes to GitHub making `app_server_secret` and saving it in the
+   vault of both databases. That step is not written yet.
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 3. **The repository is public** (seen 2026-12-28; it was private before).
