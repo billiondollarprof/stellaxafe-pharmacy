@@ -115,6 +115,17 @@ jobs:
           url=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+      # Without this secret no setup code works. It is hidden from the log before
+      # anything else happens to it.
+      - name: Give the Worker the secret it shares with Supabase
+        if: steps.gate.outputs.ready == 'yes'
+        run: |
+          secret=$(scripts/supabase-sql.sh "$SUPABASE_REF" read-app-secret)
+          echo "::add-mask::$secret"
+          if [ "$SITE" = "live" ]; then target=""; else target="--env testing"; fi
+          printf '%s' "$secret" | npx wrangler secret put APP_SERVER_SECRET $target > /dev/null
+          echo "The Worker has the shared secret."
+
       # Invitation emails (2026-11-07): the Worker needs a Resend key that
       # may only send. Testing and live each have their own key, like the
       # Supabase email keys, so one can be cancelled without touching the

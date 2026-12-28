@@ -5,15 +5,15 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
-1. **Setting up online** (started 2026-12-28, he is making the Supabase
-   account). A new Supabase account with a testing and a live project, and
-   StellaXafe's own Cloudflare. GitHub secrets, by name: `SUPABASE_ACCESS_TOKEN`,
-   `SUPABASE_PASSWORD_TESTING`, `SUPABASE_PASSWORD_LIVE`, `CLOUDFLARE_API_TOKEN`,
-   `CLOUDFLARE_ACCOUNT_ID`. The two project IDs go in `ops/sites.json`; until
-   then the deploy and database jobs say "not set up yet" and stop.
-   He approved both SQL files on 2026-12-28, dropping `start_place` included.
-   He also said yes to GitHub making `app_server_secret` and saving it in the
-   vault of both databases. That step is not written yet.
+1. **Setting up online** (started 2026-12-28). Both Supabase projects exist
+   (Ireland, their IDs are in `ops/sites.json`). Waiting for three GitHub secrets,
+   by name: `SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID`. The two database passwords stay with him.
+   His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
+   changed for a narrow one when the platform is finished.
+   He approved both SQL files (dropping `start_place` included), and GitHub
+   making `app_server_secret` in the vault of both databases.
+   Neither job has run for real yet.
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
 
 3. **The repository is public** (seen 2026-12-28; it was private before).
