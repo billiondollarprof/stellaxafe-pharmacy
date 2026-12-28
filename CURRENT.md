@@ -27,6 +27,13 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    site's address, and one setup code was made for him (given in the chat,
    never written here). The By hand job (`.github/workflows/by-hand.yml`) does
    both. Next: he opens his place with it.
+   His first try failed (2026-12-29): each emailed link was opened twice, and
+   a link works once. Copying it, or Safari loading it early, used it up, and
+   the page did not say so. Now it says so, and carries on if the first
+   opening worked. `scripts/sign-in-trouble.sh` (By hand job) reads the log.
+   A typed code by Resend would end this; he chose the link for now.
+   Then: moving pictures behind the sign in page, as in Rhema but different
+   ones (his request, 2026-12-29).
    The Cloudflare key, like the Supabase one, expires on 27 January 2027.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
    changed for a narrow one when the platform is finished.

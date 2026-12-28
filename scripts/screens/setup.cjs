@@ -153,6 +153,24 @@ async function theLink(browser) {
   await page.reload()
   await page.getByText('You and your place').waitFor()
   check(true, 'and a refresh keeps it')
+
+  // The same link opened again: it is used up, but this device already has the
+  // setup, so it carries on.
+  const used =
+    '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'
+  await page.goto('about:blank')
+  await page.goto(`${APP}/sign-in/${used}`)
+  await page.getByText('You and your place').waitFor()
+  check(true, 'a link opened twice still carries on where the first one worked')
+
+  // On a device where it never worked, the page says why.
+  const other = await (await newPhone(browser)).newPage()
+  await mockSupabase(other)
+  await other.goto(`${APP}/sign-in/${used}`)
+  await other.getByText('That link was already used or is too old.').waitFor()
+  check(true, 'a used link says so on the sign in page')
+  problems.push(...(await layout(other, '/sign-in/ used link')))
+  await shot(other, '11-used-link')
 }
 
 // ===== 2. What the place is =====

@@ -52,6 +52,7 @@ import {
 import { rememberEmail } from '@/lib/auth/known-emails'
 import { forgetAll } from '@/lib/cache/memory'
 import { adoptSession, clientFor, dropClient, pendingClient } from './clients'
+import { LINK_FAILED, usedLinkWords } from './links'
 import {
   type DeviceAccount,
   getAccount,
@@ -359,14 +360,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Arriving from the sign in link in an email.
-      if (window.location.hash.includes('access_token')) {
-        const { data } = await pendingClient().auth.getSession()
-        window.history.replaceState(null, '', window.location.pathname)
-        if (data.session) {
-          await finishSignIn(data.session)
-          return
+      // Arriving from the sign in link in an email. A link that did not work
+      // says why, never an empty sign in page (Anthony, 2026-12-29: "it keeps
+      // asking me to enter my email").
+      // Opened twice, the first time may have worked on this device: then carry
+      // on below as after any refresh, and say it only if nobody is signed in.
+      let linkProblem: string | null = null
+      const arrived = window.location.hash
+      if (arrived.includes('error=') || arrived.includes('access_token')) {
+        let problem: string | null = usedLinkWords(arrived)
+        if (!problem) {
+          const { data } = await pendingClient().auth.getSession()
+          problem = data.session ? await finishSignIn(data.session) : LINK_FAILED
         }
+        window.history.replaceState(null, '', window.location.pathname)
+        if (!problem) return
+        linkProblem = problem
       }
 
       // A refresh in the middle of opening a place carries on with it.
@@ -380,7 +389,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const activeId = getActiveId()
       if (activeId && getAccount(activeId)) await activate(activeId)
-      else setStatus('signed-out')
+      else {
+        if (linkProblem) setNotice(linkProblem)
+        setStatus('signed-out')
+      }
     }
     // Whatever goes wrong while starting (a slow or blocked network, an
     // error), the person reaches the sign in screen and never a screen that
