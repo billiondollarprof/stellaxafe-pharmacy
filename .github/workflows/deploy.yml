@@ -168,13 +168,8 @@ jobs:
           echo "Smoke test FAILED: $url"; exit 1
 
       # The site also answers on its own address. Prove that one works too.
+      # The script lets this one computer past Cloudflare's robot protection
+      # while it checks, then closes the door again.
       - name: Smoke test the real address
         if: steps.gate.outputs.ready == 'yes'
-        run: |
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            if curl -fsS "$ADDRESS/api/health" | grep -q '"ok":true' && curl -fsS -o /dev/null "$ADDRESS/sign-in/"; then
-              echo "Smoke test passed: $ADDRESS"; exit 0
-            fi
-            sleep 15
-          done
-          echo "Smoke test FAILED: $ADDRESS"; exit 1
+        run: scripts/check-real-address.sh "$ADDRESS" "$SITE"

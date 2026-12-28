@@ -8,6 +8,8 @@
  *   1. The setup code, alone.
  *   2. The email.
  *   3. The 6 digit code sent to that email. Now the setup code is redeemed.
+ *      Until amaraMED has its own email sender, Supabase's email carries a link
+ *      instead. It opens the sign in page, and the setup carries on there.
  *   4. The person's name, what the place is, its name, state and phone.
  * Then the ordinary first PIN, on the sign in page, and Home.
  *
@@ -123,6 +125,9 @@ function TheCode() {
         >
           {busy ? 'Checking…' : 'Carry on'}
         </button>
+        <p className={styles.note}>
+          If the email has a sign in link instead, open it on this device to carry on.
+        </p>
         <button className={`${styles.button} ${styles.quiet}`} onClick={() => goTo('email')}>
           Back
         </button>

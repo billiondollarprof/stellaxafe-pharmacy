@@ -131,6 +131,30 @@ async function theCode(browser) {
   check(true, 'Go to sign in goes to sign in')
 }
 
+// ===== 1b. A sign in link in the email, instead of a code =====
+// Until amaraMED has its own email sender, the email carries a link. It opens
+// the sign in page with the session after the #, and the setup must carry on.
+async function theLink(browser) {
+  const page = await (await newPhone(browser)).newPage()
+  await mockSupabase(page, {
+    'rpc/my_setup': () => ({ only_kind: null, open_kinds: ['pharmacy'] }),
+    'rpc/accept_my_invite': () => null,
+    'staff?': () => null,
+  })
+  const b64 = (words) => Buffer.from(JSON.stringify(words)).toString('base64url')
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: ID, exp, role: 'authenticated' })}.c2ln`
+  await page.goto(
+    `${APP}/sign-in/#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=r&token_type=bearer&type=magiclink`,
+  )
+  await page.getByText('You and your place').waitFor()
+  check(true, 'a tapped sign in link carries on with the setup')
+  check(!page.url().includes('access_token'), 'the link leaves nothing in the address')
+  await page.reload()
+  await page.getByText('You and your place').waitFor()
+  check(true, 'and a refresh keeps it')
+}
+
 // ===== 2. What the place is =====
 async function halfWay(browser, setup) {
   const context = await newPhone(browser)
@@ -311,7 +335,13 @@ async function theAdmin(browser) {
 
 ;(async () => {
   const browser = await chromium.launch()
-  await Promise.all([theCode(browser), thePlace(browser), theMenu(browser), theAdmin(browser)])
+  await Promise.all([
+    theCode(browser),
+    theLink(browser),
+    thePlace(browser),
+    theMenu(browser),
+    theAdmin(browser),
+  ])
   await browser.close()
   for (const problem of problems) console.log('PROBLEM ' + problem)
   console.log(problems.length ? 'SETUP CHECK FAILED' : 'SETUP CHECK PASSED')
