@@ -1,0 +1,47 @@
+# by-hand.yml: two small jobs somebody starts by hand, on the site this branch
+# belongs to (testing, or main for live).
+#
+#   sign-in-address  sets the site's own address in Supabase's sign in settings,
+#                    so the link in a sign in email opens amaraMED.
+#   setup-code       makes one setup code for a new place.
+#
+# Why here: the Supabase key lives only in GitHub (2026-12-28).
+#
+# Never: print a setup code. The repository is public, and so are its logs.
+# The code comes out scrambled, and only whoever started the job, with the
+# other half of the key they gave, can read it.
+name: By hand
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to do
+        type: choice
+        options: [sign-in-address, setup-code]
+        required: true
+      label:
+        description: Who the setup code is for (never a person's name)
+        required: false
+      public_key:
+        description: RSA public key (PEM, base64) that scrambles the setup code
+        required: false
+permissions:
+  contents: read
+jobs:
+  run:
+    if: github.ref_name == 'testing' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: ${{ github.ref_name == 'main' && 'live' || 'testing' }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      LABEL: ${{ inputs.label }}
+      PUBLIC_KEY: ${{ inputs.public_key }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set the address sign in links open
+        if: inputs.job == 'sign-in-address'
+        run: scripts/sign-in-address.sh "$SITE"
+      - name: Make one setup code
+        if: inputs.job == 'setup-code'
+        run: scripts/setup-code.sh "$SITE" "$LABEL" "$PUBLIC_KEY"
