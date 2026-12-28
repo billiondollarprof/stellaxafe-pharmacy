@@ -14,17 +14,19 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    pharmacy-testing.stellaxafe.com. Checked in a browser: sign in and setup
    open at phone and desktop widths, and a wrong setup code is refused with 2
    tries left, so the Worker and the database trust each other.
-   The deploy's last step was red: Cloudflare turns GitHub's computers away
-   (403). He asked for a fix (2026-12-29): `scripts/check-real-address.sh` lets
-   in the one computer running the check, checks, then closes the door. It
-   needs one more tick on the Cloudflare key, **Firewall Services Edit** for
-   stellaxafe.com. Red until then, and not proved on Cloudflare yet.
+   The deploy's last step was red: Cloudflare turned GitHub's computers away
+   (403). Fixed 2026-12-29 and green on the real site:
+   `scripts/check-real-address.sh` lets in the one computer running the check,
+   checks, then closes the door. The Cloudflare key has Firewall Services Edit
+   for it. The demos still have the old red.
    Sign in uses Supabase's own email with a link for now, as in Amara Guest
    (his decision, 2026-12-29): no Resend key yet. It writes only to members of
    the Supabase team, and only a few an hour, so it is for him, not clients.
    amaraMED gets its own domain and sender by the first client.
-   Next, waiting for his yes: the site's address in Supabase's sign in
-   settings on testing, and one setup code for him. He does the setup himself.
+   With his yes, 2026-12-29: Supabase's sign in settings on testing now hold the
+   site's address, and one setup code was made for him (given in the chat,
+   never written here). The By hand job (`.github/workflows/by-hand.yml`) does
+   both. Next: he opens his place with it.
    The Cloudflare key, like the Supabase one, expires on 27 January 2027.
    His decision, 2026-12-28: the Supabase key is a wide one while we build, and is
    changed for a narrow one when the platform is finished.
