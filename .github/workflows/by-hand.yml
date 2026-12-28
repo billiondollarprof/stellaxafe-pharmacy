@@ -1,9 +1,11 @@
-# by-hand.yml: two small jobs somebody starts by hand, on the site this branch
+# by-hand.yml: small jobs somebody starts by hand, on the site this branch
 # belongs to (testing, or main for live).
 #
 #   sign-in-address  sets the site's own address in Supabase's sign in settings,
 #                    so the link in a sign in email opens amaraMED.
 #   setup-code       makes one setup code for a new place.
+#   sign-in-trouble  reads what happened to the last sign in emails. Changes
+#                    nothing, and shows no email or address.
 #
 # Why here: the Supabase key lives only in GitHub (2026-12-28).
 #
@@ -17,7 +19,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [sign-in-address, setup-code]
+        options: [sign-in-address, setup-code, sign-in-trouble]
         required: true
       label:
         description: Who the setup code is for (never a person's name)
@@ -45,3 +47,6 @@ jobs:
       - name: Make one setup code
         if: inputs.job == 'setup-code'
         run: scripts/setup-code.sh "$SITE" "$LABEL" "$PUBLIC_KEY"
+      - name: What happened to the last sign ins
+        if: inputs.job == 'sign-in-trouble'
+        run: scripts/sign-in-trouble.sh "$SITE"
