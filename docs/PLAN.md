@@ -1,4 +1,4 @@
-# The plan for StellaXafe Pharmacy
+# The plan for amaraMED
 
 Written 2026-12-08 from Anthony's requests 287, 295 and 297 (their full
 words are in the Rhema repository, `docs/REQUESTS.md`). Anthony's yes is

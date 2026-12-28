@@ -83,6 +83,18 @@ async function fit(page, label, vw, vh) {
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Suspend a person', vw, vh))) bad++
     await ctx.close()
+    // 3. Remove myself (request 357)
+    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
+    await signIn(ctx, { role: 'admin' })
+    page = await ctx.newPage()
+    await mockSupabase(page)
+    await page.goto('http://127.0.0.1:3100/admin/')
+    await page.locator('button[aria-current]').first().click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Change role or access' }).click()
+    await page.getByRole('button', { name: 'Remove myself' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Remove myself', vw, vh))) bad++
+    await ctx.close()
   }
   await b.close()
   console.log(bad === 0 ? 'ALL WINDOWS FIT' : `${bad} WINDOW(S) DO NOT FIT`)

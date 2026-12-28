@@ -289,6 +289,6 @@ export async function teachBarcode(
 }
 
 // The admin and the pharmacist manage the list (the database checks again).
-export function canManage(role: string | undefined): boolean {
-  return role === 'admin' || role === 'pharmacist'
+export function canManage(role: string | undefined, canAdmin = false): boolean {
+  return canAdmin || role === 'admin' || role === 'pharmacist'
 }

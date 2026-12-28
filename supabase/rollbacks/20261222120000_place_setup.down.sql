@@ -31,12 +31,14 @@ $$;
 revoke execute on function private.start_place(text, text, text) from public, anon, authenticated;
 grant  execute on function private.start_place(text, text, text) to service_role;
 
-drop function public.finish_setup(text, public.place_kind, text, text);
+drop function public.finish_setup(text, text, public.place_kind, text, text);
 drop function public.my_setup();
-drop function public.open_setup_code(text, text, text, text, text);
-drop function setup_door.open_code(text, text, text, text, text);
+drop function public.open_setup_code(text, text, text, text);
+drop function public.check_setup_code(text, text, text);
+drop function setup_door.open_code(text, text, text, text);
+drop function setup_door.check_code(text, text, text);
 drop schema setup_door;
-drop function private.finish_setup(text, public.place_kind, text, text);
+drop function private.finish_setup(text, text, public.place_kind, text, text);
 drop function private.my_setup();
 drop function private.new_place(text, public.place_kind);
 
@@ -54,12 +56,14 @@ end;
 $$;
 
 drop function private.has_open_setup(text);
-drop function private.open_setup_code(text, text, text, text, text);
+drop function private.open_setup_code(text, text, text, text);
+drop function private.check_setup_code(text, text, text);
+drop function private.try_setup_code(text, text);
 drop function private.is_app_server(text);
 drop function private.cancel_setup_code(text);
 drop function private.make_setup_code(text, public.place_kind);
 drop function private.scramble(text);
-drop table private.setup_wrong_tries;
+drop table private.setup_visitors;
 drop table private.setup_codes;
 drop table public.past_staff;
 

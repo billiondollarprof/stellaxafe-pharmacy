@@ -7,8 +7,11 @@
  * invitation"). Revoke ends it; the person can be invited again and starts
  * fresh. All three ask for the admin's PIN.
  *
- * Never: offer suspend, revoke or a new role on the admin's own row (the
- * database refuses it too, so a pharmacy always keeps its admin). Never
+ * Any admin may remove anybody, and may remove themselves, each with their own
+ * PIN (request 357, 2026-12-22). The database keeps the last admin in.
+ *
+ * Never: offer suspend on the admin's own row, or let them untick their own
+ * admin access there (the database refuses both too). Never
  * change a person without the Save button or the PIN box.
  */
 'use client'
@@ -16,6 +19,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import RolePicker from './RolePicker'
+import AdminAccess from './AdminAccess'
 import PersonHistory, { seenWords } from './PersonHistory'
 import SeenTag from './SeenTag'
 import PinCheck from './PinCheck'
@@ -30,6 +34,7 @@ import {
   type StaffRow,
 } from '@/lib/admin/admin'
 import { roleLabel } from '@/lib/auth/roles'
+import { useAuth } from '@/lib/auth/session'
 
 type Change = 'suspend' | 'unsuspend' | 'revoke'
 
@@ -128,7 +133,7 @@ export default function StaffTab({
                 <PersonBadge name={person.full_name} />
                 <span className={styles.rowText}>
                   <b>{person.full_name}</b>
-                  <small>{roleLabel(person.role)}</small>
+                  <small>{roleLabel(person.role, person.can_admin)}</small>
                   <small>
                     {online
                       ? 'Signed in now'
@@ -210,7 +215,9 @@ function PersonEditor({
   isMe: boolean
   reload: () => Promise<void>
 }) {
+  const auth = useAuth()
   const [role, setRole] = useState(person.role)
+  const [admin, setAdmin] = useState(person.can_admin)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ good: boolean; text: string } | null>(null)
   const [asking, setAsking] = useState<Change | null>(null)
@@ -223,11 +230,20 @@ function PersonEditor({
       card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
+  const changed = role !== person.role || (role === 'admin' || admin) !== person.can_admin
+
   async function save() {
     setBusy(true)
     setMessage(null)
-    const problem = await saveStaff(client, person.id, { role })
-    if (!problem) await reload()
+    const problem = await saveStaff(client, person.id, {
+      role,
+      can_admin: role === 'admin' || admin,
+    })
+    if (!problem) {
+      await reload()
+      // Their own role is on this screen's top bar as well.
+      if (isMe) await auth.refreshStaff()
+    }
     setBusy(false)
     setMessage(problem ? { good: false, text: problem } : { good: true, text: 'Saved.' })
   }
@@ -246,9 +262,10 @@ function PersonEditor({
         <p className={styles.muted}>
           Revoked. To bring them back, invite them again from the Invite tab.
         </p>
-      ) : isMe ? null : (
+      ) : (
         <>
           <RolePicker value={role} onChange={setRole} />
+          <AdminAccess role={role} on={admin} onChange={setAdmin} fixed={isMe} />
           {message ? (
             <p className={message.good ? styles.good : styles.error}>{message.text}</p>
           ) : null}
@@ -256,7 +273,7 @@ function PersonEditor({
             <button
               className={`${styles.button} ${styles.primary}`}
               onClick={save}
-              disabled={busy || role === person.role}
+              disabled={busy || !changed}
             >
               {busy ? 'Saving…' : 'Save changes'}
             </button>
@@ -264,11 +281,16 @@ function PersonEditor({
         </>
       )}
 
-      {/* ----- Suspend, unsuspend, revoke: never on your own account ----- */}
+      {/* ----- Suspend, unsuspend, revoke; on your own row, only leaving ----- */}
       {isMe ? (
-        <p className={styles.muted}>
-          This is you. You stay the admin, so your role and access do not change here.
-        </p>
+        <div className={styles.buttons}>
+          <button
+            className={`${styles.button} ${styles.danger}`}
+            onClick={() => setAsking('revoke')}
+          >
+            Remove myself
+          </button>
+        </div>
       ) : (
         <div className={styles.buttons}>
           {state === 'active' ? (
@@ -297,13 +319,21 @@ function PersonEditor({
 
       {asking ? (
         <PinCheck
-          title={`${CHANGE_WORDS[asking].action} ${person.full_name}?`}
-          explain={CHANGE_WORDS[asking].explain}
-          action={CHANGE_WORDS[asking].action}
+          title={isMe ? 'Remove yourself?' : `${CHANGE_WORDS[asking].action} ${person.full_name}?`}
+          explain={
+            isMe
+              ? 'You are signed out and lose your access. Only another admin can invite you back.'
+              : CHANGE_WORDS[asking].explain
+          }
+          action={isMe ? 'Remove myself' : CHANGE_WORDS[asking].action}
           serious={CHANGE_WORDS[asking].serious}
           run={(pin) => changeAccess(client, person.id, asking, pin)}
           onDone={async () => {
             setAsking(null)
+            if (isMe) {
+              await auth.signOut()
+              return
+            }
             await reload()
           }}
           onCancel={() => setAsking(null)}

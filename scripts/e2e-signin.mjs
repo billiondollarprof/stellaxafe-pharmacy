@@ -5,15 +5,17 @@
  * codes, for pharmacies A and B, from scripts/e2e-signin.sh) and the built app:
  *   1. A stranger is refused a code.
  *   2. Admin A opens the pharmacy with a setup code and a real email code
- *      (a wrong code opens nothing, a refresh in the middle carries on), is
+ *      (a wrong code opens nothing, a refresh in the middle carries on, and so
+ *      does another phone, where the used setup code no longer works), is
  *      stopped until the agreement is ticked, chooses a PIN, and reaches Home
  *      with the pharmacy's name. A refresh keeps it.
  *   3. Admin A invites a pharmacist. The invitation is saved, and is still
  *      there after a refresh.
  *   4. The pharmacist signs in from the link and reaches Home as a
  *      Pharmacist of pharmacy A. Admin A now sees them on Staff.
- *   5. Admin B opens pharmacy B on another device (A's code is refused) and sees only pharmacy B: not
- *      pharmacy A's pharmacist, and not pharmacy A's invitations.
+ *   5. Admin B opens pharmacy B on another device and sees only pharmacy B: not
+ *      pharmacy A's pharmacist, and not pharmacy A's invitations. Admin B then
+ *      becomes a pharmacist with admin access, and cannot leave as the last admin.
  *   6. Lock screen: a wrong PIN, then the right one; a refresh while locked
  *      stays locked; two people on one device switch by tapping a name; sign
  *      out; five wrong PINs go to Confirm it is you, and a new PIN works.
@@ -164,7 +166,7 @@ async function openLockCard(page) {
 }
 
 async function answerSetupRoute(tab) {
-  await tab.route('**/api/setup/open', async (route) => {
+  await tab.route('**/api/setup/*', async (route) => {
     const asked = new Request(route.request().url(), {
       method: 'POST',
       headers: { 'CF-Connecting-IP': '192.0.2.1' },
@@ -179,17 +181,24 @@ async function answerSetupRoute(tab) {
   })
 }
 
-// Part 1 of the setup screen: the setup code, the name and the email.
-async function typeSetupCode(tab, code, name, email) {
+// Part 1 of the setup screen: the setup code, alone.
+async function typeSetupCode(tab, code) {
   await tab.getByLabel('Setup code').fill(code)
-  await tab.getByLabel('Your full name').fill(name)
-  await tab.getByLabel('Your email').fill(email)
-  await clearMailbox()
   await tab.getByRole('button', { name: 'Carry on' }).click()
 }
 
-// Part 3: what the place is.
-async function fillPlace(tab, name) {
+// Parts 2 and 3: the email, then the code sent to it.
+async function useEmail(tab, email) {
+  await tab.getByLabel('Email').fill(email)
+  await clearMailbox()
+  await tab.getByRole('button', { name: 'Send me a code' }).click()
+  await tab.getByText('Enter your code').waitFor()
+  await typeDigits(tab, 'Email code', await latestCode(email))
+}
+
+// Part 4: the person, and what the place is.
+async function fillPlace(tab, person, name) {
+  await tab.getByLabel('Your full name').fill(person)
   await tab.getByRole('radio', { name: /^Pharmacy shop/ }).click()
   await tab.getByLabel('Name of the place').fill(name)
   await tab.getByLabel('State').click()
@@ -241,26 +250,47 @@ try {
   await answerSetupRoute(page)
   await page.getByRole('link', { name: 'I have a setup code' }).click()
   await page.getByText('Type the setup code StellaXafe gave you.').waitFor()
-  await typeSetupCode(page, 'SX-WRNG-WRNG', 'Test Admin A', 'admin.a@test.pharmacy')
-  await page.getByText('That setup code does not work.').waitFor()
+  if (await page.getByLabel('Email').count()) throw new Error('The first screen asks for an email')
+  await typeSetupCode(page, 'SX-WRNG-WRNG')
+  await page.getByText('This setup code does not work. You have 2 more tries.').waitFor()
   await shot(page, 'setup-wrong-code')
 
   step('Admin A uses the setup code and a real email code')
-  await typeSetupCode(page, CODES.a.toLowerCase(), 'Test Admin A', 'admin.a@test.pharmacy')
-  await page.getByText('Enter your code').waitFor()
-  await typeDigits(page, 'Email code', await latestCode('admin.a@test.pharmacy'))
-  await page.getByText('Welcome, Test Admin A').waitFor()
+  await typeSetupCode(page, CODES.a.toLowerCase())
+  await page.getByRole('heading', { name: 'Your email' }).waitFor()
+  await shot(page, 'setup-email')
+  await useEmail(page, 'admin.a@test.pharmacy')
+  await page.getByText('You and your place').waitFor()
 
   step('A refresh in the middle carries on')
   await page.reload()
-  await page.getByText('Welcome, Test Admin A').waitFor()
+  await page.getByText('You and your place').waitFor()
+
+  step('Another phone carries on by signing in with the email; the code is dead')
+  const phone = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage()
+  await answerSetupRoute(phone)
+  await phone.goto(`${APP}/setup/`)
+  await typeSetupCode(phone, CODES.a)
+  await phone.getByText('This setup code does not work. You have 1 more try.').waitFor()
+  await phone.getByRole('link', { name: 'Go to sign in' }).click()
+  await phone.getByLabel('Work email').fill('admin.a@test.pharmacy')
+  // Supabase sends one code a minute to the same email at most.
+  await phone.waitForTimeout(Number(process.env.EMAIL_GAP_MS ?? 1500))
+  await clearMailbox()
+  await phone.getByRole('button', { name: 'Send me a code' }).click()
+  await phone.getByText('Enter your code').waitFor()
+  await typeDigits(phone, 'Email code', await latestCode('admin.a@test.pharmacy'))
+  await phone.getByText('You and your place').waitFor()
+  await phone.context().close()
   await shot(page, 'setup-place')
 
   step('What is not built yet cannot be chosen; the pharmacy opens')
   if (await page.getByRole('radio', { name: /^Hospital or clinic/ }).isEnabled()) {
     throw new Error('A hospital can be chosen before it is built')
   }
-  await fillPlace(page, 'Made Up Pharmacy A')
+  await fillPlace(page, 'Test Admin A', 'Made Up Pharmacy A')
 
   step('The PIN does not go on until the agreement is ticked')
   await page.getByText('Choose your PIN').waitFor()
@@ -322,14 +352,9 @@ try {
   other.on('pageerror', (error) => problems.push(`B: ${error.message}`))
   await answerSetupRoute(other)
   await other.goto(`${APP}/setup/`)
-  // Pharmacy A's code is finished: nobody opens a second place with it.
-  await typeSetupCode(other, CODES.a, 'Test Admin B', 'admin.b@test.pharmacy')
-  await other.getByText('That setup code does not work.').waitFor()
-  await typeSetupCode(other, CODES.b, 'Test Admin B', 'admin.b@test.pharmacy')
-  await other.getByText('Enter your code').waitFor()
-  await typeDigits(other, 'Email code', await latestCode('admin.b@test.pharmacy'))
-  await other.getByText('Welcome, Test Admin B').waitFor()
-  await fillPlace(other, 'Made Up Pharmacy B')
+  await typeSetupCode(other, CODES.b)
+  await useEmail(other, 'admin.b@test.pharmacy')
+  await fillPlace(other, 'Test Admin B', 'Made Up Pharmacy B')
   await choosePin(other, '1357')
   await expectHome(other, 'Test Admin B')
   await other.getByText('Admin · Made Up Pharmacy B').waitFor()
@@ -344,6 +369,23 @@ try {
     throw new Error("Pharmacy B can see pharmacy A's people")
   }
   await shot(other, 'pharmacy-b-staff')
+
+  step('Admin B becomes a pharmacist with admin access; the last admin cannot leave')
+  await other.getByRole('tab', { name: 'Staff' }).click()
+  await other.locator('main button', { hasText: 'Test Admin B' }).first().click()
+  await other.getByRole('button', { name: 'Change role or access' }).click()
+  await other.getByRole('radio', { name: /^Pharmacist/ }).click()
+  await other.getByRole('button', { name: 'Save changes' }).click()
+  await other.getByText('Saved.').waitFor()
+  await other.reload()
+  await other.getByText('Pharmacist, with admin access').first().waitFor()
+  await other.locator('main button', { hasText: 'Test Admin B' }).first().click()
+  await other.getByRole('button', { name: 'Change role or access' }).click()
+  await other.getByRole('button', { name: 'Remove myself' }).click()
+  await typeDigits(other, 'Your PIN', '1357')
+  await other.getByText('A place needs at least one admin.').waitFor()
+  await shot(other, 'last-admin')
+  await other.getByRole('button', { name: 'Cancel', exact: true }).click()
 
   step('Lock screen, a wrong PIN, then the right PIN')
   await openMenuItem(page, 'Lock screen')

@@ -1,4 +1,4 @@
-# StellaXafe Pharmacy
+# amaraMED
 
 Stock, orders and sales for pharmacies. Private. Built by StellaXafe
 Technologies Limited. Rules: `CLAUDE.md`. Plan: `docs/PLAN.md`.

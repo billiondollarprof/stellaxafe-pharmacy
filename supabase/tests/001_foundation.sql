@@ -37,12 +37,12 @@ select public.set_my_pin('2222');
 reset role;
 
 
--- ===== 1. can_admin follows the role =========================================
+-- ===== 1. An admin has admin access, sales does not =========================================
 do $$
 begin
   if (select can_admin from public.staff where id = '00000000-0000-0000-0000-0000000001a1') is not true
      or (select can_admin from public.staff where id = '00000000-0000-0000-0000-0000000001a2') is not false then
-    raise exception 'FAIL 1: can_admin does not follow the role';
+    raise exception 'FAIL 1: the wrong person has admin access';
   end if;
 end $$;
 \echo 'PASS 1: only the admin counts as admin'
@@ -178,10 +178,11 @@ reset role;
 \echo 'PASS 5: the first sign in joins the right pharmacy with the right role'
 
 
--- ===== 6. Roles: sales cannot change staff; the admin keeps their role =======
+-- ===== 6. Roles: sales cannot change staff; admin access is a tick of its own =
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000001a2"}', true);
 set local role authenticated;
 update public.staff set role = 'admin' where id = '00000000-0000-0000-0000-0000000001a2';
+update public.staff set can_admin = true where id = '00000000-0000-0000-0000-0000000001a2';
 reset role;
 -- A second admin for this part only, so it is the security rule that refuses
 -- below, and not the lock that keeps one admin (004_place_setup.sql).
@@ -193,22 +194,69 @@ set local role authenticated;
 do $$
 begin
   begin
-    update public.staff set role = 'sales' where id = '00000000-0000-0000-0000-0000000001a1';
-    raise exception 'FAIL 6: the admin took away their own admin role';
+    update public.staff set role = 'sales', can_admin = false where id = '00000000-0000-0000-0000-0000000001a1';
+    raise exception 'FAIL 6: the admin took away their own admin access';
   exception when insufficient_privilege then
     null;
   end;
+  -- A pharmacist who also has admin access: a pharmacist first, and every
+  -- admin right still theirs.
+  update public.staff set role = 'pharmacist', can_admin = true where id = '00000000-0000-0000-0000-0000000001a1';
+  if not private.is_admin() or not private.can_manage_medicines()
+     or (select role::text from public.staff where id = '00000000-0000-0000-0000-0000000001a1') <> 'pharmacist' then
+    raise exception 'FAIL 6: a pharmacist with admin access lost it';
+  end if;
+  update public.staff set role = 'sales', can_admin = true where id = '00000000-0000-0000-0000-0000000001a1';
+  if not private.can_manage_medicines() then
+    raise exception 'FAIL 6: sales with admin access cannot do what an admin does';
+  end if;
+  if public.invite_staff('both@test.pharmacy', 'Both Person', 'sales', true) <> 'invited' then
+    raise exception 'FAIL 6: sales with admin access could not invite';
+  end if;
+  -- Admin alone always has the access, whatever was sent.
+  update public.staff set role = 'admin', can_admin = false where id = '00000000-0000-0000-0000-0000000001a1';
+  if not private.is_admin() then raise exception 'FAIL 6: an admin has no admin access'; end if;
+end $$;
+reset role;
+-- The invitation's admin access arrives with the person.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000001a8', 'both@test.pharmacy');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000001a8"}', true);
+set local role authenticated;
+do $$ begin
+  perform public.accept_my_invite();
+  if not private.is_admin()
+     or (select role::text from public.staff where id = (select auth.uid())) <> 'sales' then
+    raise exception 'FAIL 6: the invitation''s admin access did not arrive';
+  end if;
+end $$;
+reset role;
+-- Removed, then invited back with no admin access: the old access is gone.
+update public.staff set is_active = false, revoked_at = now() where id = '00000000-0000-0000-0000-0000000001a8';
+insert into public.staff_invites (place_id, email, full_name, role) values (901, 'both@test.pharmacy', 'Both Person', 'sales');
+set local role authenticated;
+do $$ begin
+  perform public.accept_my_invite();
+  if (select can_admin from public.staff where id = (select auth.uid())) is not false then
+    raise exception 'FAIL 6: somebody invited back kept their old admin access';
+  end if;
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000001a3"}', true);
+set local role authenticated;
+do $$ begin
+  if private.is_admin() then raise exception 'FAIL 6: a plain invitation gave admin access'; end if;
 end $$;
 reset role;
 update public.staff set is_active = false, revoked_at = now()
-where id = '00000000-0000-0000-0000-0000000001a9';
+where id in ('00000000-0000-0000-0000-0000000001a9', '00000000-0000-0000-0000-0000000001a8');
 do $$
 begin
-  if (select role from public.staff where id = '00000000-0000-0000-0000-0000000001a2') <> 'sales' then
+  if (select role from public.staff where id = '00000000-0000-0000-0000-0000000001a2') <> 'sales'
+     or (select can_admin from public.staff where id = '00000000-0000-0000-0000-0000000001a2') then
     raise exception 'FAIL 6: a sales person made themselves admin';
   end if;
 end $$;
-\echo 'PASS 6: sales cannot raise themselves; the admin cannot drop their own role'
+\echo 'PASS 6: sales cannot raise themselves; a pharmacist can have admin access and stays a pharmacist'
 
 
 -- ===== 7. Suspending needs the admin's PIN ===================================
@@ -291,13 +339,13 @@ begin
   end;
 end $$;
 reset role;
--- And no public function can be run by anon, except the one the Worker calls
+-- And no public function can be run by anon, except the two the Worker calls
 -- with its own secret (tested in 004_place_setup.sql).
 do $$
 begin
   if exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname <> 'open_setup_code'
+    where n.nspname = 'public' and p.proname not in ('open_setup_code', 'check_setup_code')
       and has_function_privilege('anon', p.oid, 'execute')
   ) then
     raise exception 'FAIL 9: anon can run a public function';

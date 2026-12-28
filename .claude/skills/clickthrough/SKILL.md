@@ -48,3 +48,4 @@ nothing never reports an error, so it looks exactly like one that works.
 Each time this skill is improved, add one dated line: what went wrong, and what changed.
 
 - 2026-12-21: log started. Earlier changes are in the git history of this folder.
+- 2026-12-28: the full run took over 25 minutes in one browser. It now takes `PART=1/4` to `PART=4/4`, run side by side; together they press every screen once.

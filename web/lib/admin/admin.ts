@@ -31,6 +31,7 @@ export type InviteRow = {
   email: string
   full_name: string
   role: string
+  can_admin: boolean
   created_at: string
   expires_at: string
   status: 'waiting' | 'accepted' | 'cancelled' | 'replaced'
@@ -62,7 +63,7 @@ export const ROLES: [string, string, string][] = [
   ['pharmacist', 'Pharmacist', 'Stock, orders, sales and the medicine list'],
   ['sales', 'Sales', 'Sells, and sees what is in stock and its price'],
   ['store_keeper', 'Store keeper', 'Receives deliveries, stock in, counts the shelves'],
-  ['admin', 'Admin', 'Everything, including staff, prices and reports'],
+  ['admin', 'Admin', 'Only admin, no other role: staff, prices and reports'],
 ]
 
 // ===== 3. Reading =====
@@ -76,7 +77,7 @@ export async function listStaff(client: SupabaseClient): Promise<StaffRow[]> {
 export async function listInvites(client: SupabaseClient): Promise<InviteRow[]> {
   const { data } = await client
     .from('staff_invites')
-    .select('id, email, full_name, role, created_at, expires_at, status')
+    .select('id, email, full_name, role, can_admin, created_at, expires_at, status')
     .in('status', ['waiting', 'cancelled'])
     .order('created_at', { ascending: false })
     .limit(100)
@@ -214,6 +215,7 @@ export type InviteForm = {
   email: string
   full_name: string
   role: string
+  can_admin: boolean
 }
 
 // What the database answered, in words for the admin.
@@ -234,6 +236,7 @@ export async function inviteStaff(client: SupabaseClient, form: InviteForm) {
     person_email: form.email,
     person_name: form.full_name,
     person_role: form.role,
+    gives_admin: form.can_admin,
   })
   if (error) return 'The invitation could not be saved. Check the internet and try again.'
   return INVITE_WORDS[data as string] || null
@@ -295,7 +298,10 @@ function pinWords(answer: string): PinResult {
   if (answer === 'done' || answer === 'cancelled' || answer === 'already') return null
   if (answer === 'locked') return 'locked'
   if (answer === 'wrong_pin') return 'That PIN is not right. Try again.'
-  if (answer === 'not_yourself') return 'You cannot change your own account here.'
+  if (answer === 'not_yourself') return 'You cannot suspend your own account.'
+  if (answer === 'last_admin') {
+    return 'A place needs at least one admin. Give somebody else admin access first.'
+  }
   return 'That did not work. Try again.'
 }
 
@@ -326,10 +332,11 @@ export async function cancelInvite(
 export async function saveStaff(
   client: SupabaseClient,
   id: string,
-  change: { full_name?: string; role: string },
+  change: { full_name?: string; role: string; can_admin: boolean },
 ): Promise<string | null> {
   const { error } = await client.from('staff').update(change).eq('id', id)
   if (!error) return null
+  if (error.message === 'A place needs at least one admin') return pinWords('last_admin')
   return 'The change could not be saved. Check the internet and try again.'
 }
 

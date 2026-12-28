@@ -129,7 +129,7 @@ export default function PersonHistory({
         <PersonBadge name={person.full_name} />
         <div>
           <b>{person.full_name}</b>
-          <small>{roleLabel(person.role)}</small>
+          <small>{roleLabel(person.role, person.can_admin)}</small>
         </div>
         <span style={{ marginLeft: 'auto' }}>
           <SeenTag

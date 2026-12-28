@@ -2,8 +2,8 @@
  * lib/setup/setup.ts: what the setup screen asks for and sends.
  *
  * Why: opening a new place starts with a setup code from StellaXafe
- * (request 357). The code goes to our Worker (/api/setup/open), which hands
- * it to the database. After the email code, the place itself is opened by
+ * (request 357). First the code alone, then the email with it. Both go to our
+ * Worker (/api/setup/code and /api/setup/open), which hands them to the database. After the email code, the place itself is opened by
  * the database function finish_setup.
  *
  * Never: keep the setup code on the device, or decide here if it is good.
@@ -14,7 +14,6 @@ import type { Kind } from './kinds'
 
 // ===== 1. The person's open setup, as the database tells it =====
 export type OpenSetup = {
-  name: string
   // The kind that was paid for, or null when they may choose.
   only_kind: Kind | null
   open_kinds: Kind[]
@@ -22,7 +21,7 @@ export type OpenSetup = {
 
 export async function mySetup(client: SupabaseClient): Promise<OpenSetup | null> {
   const { data } = await client.rpc('my_setup')
-  return data && typeof data === 'object' && 'name' in data ? (data as OpenSetup) : null
+  return data && typeof data === 'object' && 'open_kinds' in data ? (data as OpenSetup) : null
 }
 
 // ===== 2. The code, typed with or without its lines =====
@@ -43,36 +42,54 @@ export function codeLooksWhole(code: string): boolean {
 }
 
 // ===== 3. Handing in the code. Null when it worked, or the words to show =====
-export async function handInCode(
-  code: string,
-  name: string,
-  email: string,
-): Promise<string | null> {
-  let answer = 'failed'
-  try {
-    const response = await fetch('/api/setup/open', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, name, email }),
-    })
-    answer = ((await response.json()) as { answer?: string }).answer ?? 'failed'
-  } catch {
-    // No network, or no Worker: the words below.
-  }
+type Answer = { answer?: string; tries_left?: number; minutes?: number }
+
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+export function answerWords({ answer, tries_left, minutes }: Answer): string | null {
   if (answer === 'ok') return null
   if (answer === 'no_code') {
-    return 'That setup code does not work. Check it, or ask StellaXafe for a new one.'
+    const left = tries_left
+      ? ` You have ${tries_left} more ${tries_left === 1 ? 'try' : 'tries'}.`
+      : ''
+    return `This setup code does not work.${left}`
   }
-  if (answer === 'wait') return 'Too many wrong codes. Wait an hour, then try again.'
+  if (answer === 'wait') {
+    return `Too many wrong codes. Wait ${count(minutes || 30, 'minute')}, then try again.`
+  }
   if (answer === 'has_place') return 'This email already belongs to a place. Use a different email.'
+  if (answer === 'has_setup') {
+    return 'This email has a setup to finish first. Go to sign in and use this email.'
+  }
   return 'That did not work. Check the internet and try again.'
 }
 
+async function ask(route: 'code' | 'open', body: Record<string, string>): Promise<string | null> {
+  try {
+    const response = await fetch(`/api/setup/${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return answerWords((await response.json()) as Answer)
+  } catch {
+    // No network, or no Worker.
+    return answerWords({})
+  }
+}
+
+// The first screen: is this code good?
+export const checkCode = (code: string) => ask('code', { code })
+
+// The second screen: the same code with the person's email.
+export const handInCode = (code: string, email: string) => ask('open', { code, email })
+
 // ===== 4. Opening the place. Null when it worked, or the words to show =====
-export type NewPlace = { kind: Kind; name: string; state: string; phone: string }
+export type NewPlace = { person: string; kind: Kind; name: string; state: string; phone: string }
 
 export async function openPlace(client: SupabaseClient, place: NewPlace): Promise<string | null> {
   const { data, error } = await client.rpc('finish_setup', {
+    person_name: place.person.trim(),
     place_name: place.name.trim(),
     place: place.kind,
     place_state: place.state || null,
@@ -80,7 +97,7 @@ export async function openPlace(client: SupabaseClient, place: NewPlace): Promis
   })
   if (error && isNetworkFailure(error)) return 'No network. Check the connection and try again.'
   if (data === 'done') return null
-  if (data === 'not_open') return 'The setup code has run out. Ask StellaXafe for a new one.'
+  if (data === 'not_open') return 'This setup is closed. Ask StellaXafe for a new code.'
   return 'That did not work. Try again, or ask StellaXafe.'
 }
 
@@ -93,7 +110,7 @@ export function rememberSetup(id: string | null) {
     if (id) localStorage.setItem(HALF_KEY, id)
     else localStorage.removeItem(HALF_KEY)
   } catch {
-    // Storage blocked: a refresh starts from the code again, nothing is lost.
+    // Storage blocked: after a refresh they sign in again, nothing is lost.
   }
 }
 

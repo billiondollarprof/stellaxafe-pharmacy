@@ -79,7 +79,8 @@ export type StaffMember = {
   full_name: string
   // admin, pharmacist, sales or store_keeper.
   role: string
-  // True for the admin only (the database sets it from the role).
+  // Admin access: the admin, or somebody whose own role comes first and who
+  // has admin access too (request 357).
   can_admin: boolean
   place_id: number
   // The place this person works in, e.g. "Test Pharmacy", and what it is
@@ -293,8 +294,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   // ----- 3b2. Opening a new place (request 357) -----
-  // Somebody signed in with an open setup code and no place yet. Remembered
-  // on this device, so a refresh in the middle carries on.
+  // Somebody signed in whose setup code opened no place yet. Asking for it the
+  // first time redeems the code. Remembered on this device, so a refresh
+  // carries on; on another phone they sign in with the same email.
   const startSetup = useCallback(async (id: string): Promise<boolean> => {
     const personClient = clientFor(id)
     const open = await mySetup(personClient)

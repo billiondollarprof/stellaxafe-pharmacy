@@ -1,7 +1,7 @@
 {
-  "name": "StellaXafe Pharmacy",
-  "short_name": "Pharmacy",
-  "description": "StellaXafe Pharmacy: stock, orders and sales",
+  "name": "amaraMED",
+  "short_name": "amaraMED",
+  "description": "amaraMED: stock, orders and sales",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-The rules for StellaXafe Pharmacy (pharmacy.stellaxafe.com), built by
+The rules for amaraMED (pharmacy.stellaxafe.com), built by
 StellaXafe Technologies Limited for Anthony.
 
 **The rules of the Rhema app apply here too, word for word:**
@@ -36,12 +36,18 @@ particular to the pharmacy. `AGENTS.md`, `GEMINI.md` and
   table and function asks `private.place_has('<part>')`.** A kind can be
   opened only once it is in `private.kind_is_open`: add it when it is built.
 - **Roles:** admin, pharmacist, sales, store keeper. Whoever sets a place up
-  is its admin, there can be several, and one always stays. A role is
-  allowed only where its part exists (`private.role_fits_place`).
+  is its admin, there can be several, and one always stays. **Admin access is
+  separate from the role** (`staff.can_admin`): a person is their role first
+  ("Pharmacist, with admin access"), and "Admin" only when they have no other
+  role. Any admin can remove anybody, or themselves, with their own PIN. Ask
+  `private.is_admin()`, never `role = 'admin'`. A role is allowed only where
+  its part exists (`private.role_fits_place`).
 - **A place is opened with a setup code** that StellaXafe makes
   (`private.make_setup_code`, service role). Nobody registers on their own.
-  The code belongs to the first email that uses it, for 24 hours, and dies
-  when the place opens. It is shown once: only a scrambled copy is kept.
+  The first screen asks for the code alone. It is used once: it dies the
+  moment the person signs in with their email code, and the unfinished setup
+  then belongs to that email, on any phone, with no time limit. 3 wrong codes:
+  wait 30 minutes. It is shown once: only a scrambled copy is kept.
   Give a code to Anthony in the chat only, never in a file.
 - **The Worker's secret** `APP_SERVER_SECRET` must be the same in Cloudflare
   and in Supabase's vault (`app_server_secret`). Without it no code works.

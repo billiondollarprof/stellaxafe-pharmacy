@@ -192,7 +192,7 @@ function PersonDay({
         <PersonBadge name={person.full_name} />
         <span className={styles.rowText}>
           <b>{person.full_name}</b>
-          <small>{roleLabel(person.role)}</small>
+          <small>{roleLabel(person.role, person.can_admin)}</small>
         </span>
         <SeenTag online={day.online} seen={last ? (last.ended_at ?? last.last_seen_at) : null} />
       </div>

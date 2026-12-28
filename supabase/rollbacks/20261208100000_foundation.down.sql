@@ -11,7 +11,7 @@ drop function if exists public.set_my_pin(text);
 drop function if exists public.check_my_pin(text);
 drop function if exists public.my_pin_state();
 drop function if exists public.agree_to_terms(text);
-drop function if exists public.invite_staff(text, text, public.staff_role);
+drop function if exists public.invite_staff(text, text, public.staff_role, boolean);
 drop function if exists public.send_invite_again(bigint);
 drop function if exists public.cancel_invite(bigint, text);
 drop function if exists public.accept_my_invite();

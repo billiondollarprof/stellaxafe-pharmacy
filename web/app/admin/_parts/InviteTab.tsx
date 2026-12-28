@@ -7,7 +7,7 @@
  * but "if they do not click the link, they can still type in the email".
  * It lasts 72 hours; the admin sees when an invitation has expired and can
  * send it again. Cancelling asks for the admin's PIN. The role is picked
- * from three buttons that say what each person can do.
+ * from buttons that say what each person can do.
  *
  * Saving the invitation also emails it (2026-11-07, through the Worker and
  * Resend). Each invitation keeps a "Copy link" button too, for when the
@@ -20,6 +20,7 @@
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import RolePicker from './RolePicker'
+import AdminAccess from './AdminAccess'
 import PinCheck from './PinCheck'
 import styles from './admin.module.css'
 import Icon from '@/components/shell/Icon'
@@ -59,6 +60,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
   const [email, setEmail] = useState('')
   // Sales is the most common new person in a pharmacy, so it opens there.
   const [role, setRole] = useState('sales')
+  const [admin, setAdmin] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
@@ -73,6 +75,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
       email: cleanEmail,
       full_name: name.trim(),
       role,
+      can_admin: admin,
     })
     if (problem) {
       setBusy(false)
@@ -86,6 +89,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
     else setSent(cleanEmail)
     setName('')
     setEmail('')
+    setAdmin(false)
     await reload()
   }
 
@@ -127,6 +131,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
       </div>
 
       <RolePicker value={role} onChange={setRole} />
+      <AdminAccess role={role} on={admin} onChange={setAdmin} />
 
       {error ? <p className={styles.error}>{error}</p> : null}
       {sent ? (
@@ -203,7 +208,7 @@ function Invitations({
               <span className={styles.rowText}>
                 <b>{invite.full_name}</b>
                 <small>
-                  {invite.email} · {roleLabel(invite.role)}
+                  {invite.email} · {roleLabel(invite.role, invite.can_admin)}
                 </small>
                 <small>
                   {state === 'waiting'

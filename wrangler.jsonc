@@ -1,4 +1,4 @@
-// wrangler.jsonc: how Cloudflare runs StellaXafe Pharmacy.
+// wrangler.jsonc: how Cloudflare runs amaraMED.
 // One Worker serves the built screens (web/out) and answers /api/ itself.
 // It runs on the StellaXafe Cloudflare account (request 295). Nothing here
 // is deployed until Anthony gives the Cloudflare key (docs/PLAN.md, part 8).

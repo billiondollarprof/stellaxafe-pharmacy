@@ -73,8 +73,9 @@ create table public.staff (
   full_name            text not null check (length(trim(full_name)) between 2 and 120),
   email                text not null unique check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   role                 public.staff_role not null,
-  -- The admin of the pharmacy. Kept as its own column so the screens copied
-  -- from Rhema (which ask can_admin) work unchanged. Set from the role.
+  -- Admin access. A person is their role first (Anthony, 2026-12-22): a
+  -- pharmacist can have admin access too, and is still a pharmacist. The
+  -- role 'admin' is for somebody with no other role.
   can_admin            boolean not null default false,
   is_active            boolean not null default true,
   revoked_at           timestamptz,
@@ -89,14 +90,15 @@ create table public.staff (
 
 create index staff_place_idx on public.staff (place_id);
 
--- can_admin always follows the role, so the two can never disagree.
+-- Somebody whose role is admin always has admin access. For every other role
+-- it is a tick of its own.
 create function private.admin_follows_role()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.can_admin := new.role = 'admin';
+  new.can_admin := new.role = 'admin' or coalesce(new.can_admin, false);
   return new;
 end;
 $$;
@@ -104,7 +106,7 @@ $$;
 revoke execute on function private.admin_follows_role() from public, anon, authenticated;
 
 create trigger staff_admin_follows_role
-  before insert or update of role on public.staff
+  before insert or update of role, can_admin on public.staff
   for each row execute function private.admin_follows_role();
 
 
@@ -151,11 +153,12 @@ as $$
   select exists (
     select 1 from public.staff s
     join public.places p on p.id = s.place_id
-    where s.id = (select auth.uid()) and s.is_active and p.is_active and s.role = 'admin'
+    where s.id = (select auth.uid()) and s.is_active and p.is_active and s.can_admin
   );
 $$;
 
--- Does the signed in person have one of these roles?
+-- Does the signed in person have one of these roles? Asking for 'admin' also
+-- lets in anybody with admin access, whatever their role.
 create function private.has_role(roles public.staff_role[])
 returns boolean
 language sql
@@ -166,7 +169,8 @@ as $$
   select exists (
     select 1 from public.staff s
     join public.places p on p.id = s.place_id
-    where s.id = (select auth.uid()) and s.is_active and p.is_active and s.role = any (roles)
+    where s.id = (select auth.uid()) and s.is_active and p.is_active
+      and (s.role = any (roles) or (s.can_admin and 'admin' = any (roles)))
   );
 $$;
 
@@ -317,6 +321,7 @@ create table public.staff_invites (
                 check (email = lower(trim(email)) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   full_name     text not null check (length(trim(full_name)) between 2 and 120),
   role          public.staff_role not null,
+  can_admin     boolean not null default false,
   invited_by    uuid references public.staff (id),
   created_at    timestamptz not null default now(),
   expires_at    timestamptz not null default now() + interval '72 hours',
@@ -517,7 +522,9 @@ $$;
 -- Answers: invited, already_sent (a double tap), already_staff, suspended,
 -- already_invited, not_available (the email is staff of another pharmacy;
 -- which one is never said).
-create function private.invite_staff(person_email text, person_name text, person_role public.staff_role)
+create function private.invite_staff(
+  person_email text, person_name text, person_role public.staff_role, gives_admin boolean default false
+)
 returns text
 language plpgsql
 security definer
@@ -575,8 +582,9 @@ begin
   update public.staff_invites set status = 'replaced'
   where email = clean_email and status = 'waiting';
 
-  insert into public.staff_invites (place_id, email, full_name, role, invited_by)
-  values (mine, clean_email, trim(person_name), person_role, (select auth.uid()));
+  insert into public.staff_invites (place_id, email, full_name, role, can_admin, invited_by)
+  values (mine, clean_email, trim(person_name), person_role,
+          person_role = 'admin' or coalesce(gives_admin, false), (select auth.uid()));
   return 'invited';
 end;
 $$;
@@ -675,15 +683,15 @@ begin
   if exists (select 1 from public.staff where id = me_id) then
     -- A person removed from one pharmacy can only come back to the same one.
     update public.staff
-    set full_name = invite.full_name, role = invite.role, is_active = true,
+    set full_name = invite.full_name, role = invite.role, can_admin = invite.can_admin, is_active = true,
         revoked_at = null, pin_hash = null, pin_failed_attempts = 0
     where id = me_id and place_id = invite.place_id;
     if not found then
       return false;
     end if;
   else
-    insert into public.staff (id, place_id, full_name, email, role)
-    values (me_id, invite.place_id, invite.full_name, invite.email, invite.role);
+    insert into public.staff (id, place_id, full_name, email, role, can_admin)
+    values (me_id, invite.place_id, invite.full_name, invite.email, invite.role, invite.can_admin);
   end if;
 
   update public.staff_invites set status = 'accepted', accepted_at = now()
@@ -692,7 +700,10 @@ begin
 end;
 $$;
 
--- suspend, unsuspend or revoke a colleague. Needs the admin's own PIN.
+-- suspend, unsuspend or revoke somebody. Any admin may do it to anybody, and
+-- may revoke themselves (Anthony, 2026-12-22), always with their own PIN. The
+-- last admin cannot go: the answer is last_admin. Two admins removing each
+-- other at the same moment wait for one another here.
 create function private.change_staff_access(person uuid, change text, pin text)
 returns text
 language plpgsql
@@ -703,13 +714,14 @@ declare
   pin_answer text;
   target     public.staff;
 begin
+  perform pg_advisory_xact_lock(hashtext('place-admins:' || coalesce(private.my_place(), 0)));
   if not private.is_admin() then
     raise exception 'Only the admin can change staff access' using errcode = '42501';
   end if;
   if change not in ('suspend', 'unsuspend', 'revoke') then
     raise exception 'Unknown change' using errcode = '22023';
   end if;
-  if person = (select auth.uid()) then
+  if person = (select auth.uid()) and change <> 'revoke' then
     return 'not_yourself';
   end if;
 
@@ -723,6 +735,13 @@ begin
   where id = person and place_id = private.my_place();
   if not found then
     raise exception 'No such staff member' using errcode = '22023';
+  end if;
+
+  if change <> 'unsuspend' and target.can_admin and target.is_active and not exists (
+    select 1 from public.staff
+    where place_id = target.place_id and can_admin and is_active and id <> person
+  ) then
+    return 'last_admin';
   end if;
 
   if change = 'suspend' then
@@ -886,7 +905,7 @@ grant update (name, address, area, state, phone, whatsapp) on public.places to a
 grant select (id, place_id, full_name, email, role, can_admin, is_active, revoked_at,
               terms_agreed_at, terms_version, created_at, updated_at)
   on public.staff to authenticated;
-grant update (full_name, role) on public.staff to authenticated;
+grant update (full_name, role, can_admin) on public.staff to authenticated;
 
 grant select on public.staff_invites to authenticated;
 grant select on public.staff_sessions to authenticated;
@@ -897,7 +916,7 @@ revoke execute on function private.set_my_pin(text)                        from 
 revoke execute on function private.check_my_pin(text)                      from public, anon;
 revoke execute on function private.my_pin_state()                          from public, anon;
 revoke execute on function private.agree_to_terms(text)                    from public, anon;
-revoke execute on function private.invite_staff(text, text, public.staff_role) from public, anon;
+revoke execute on function private.invite_staff(text, text, public.staff_role, boolean) from public, anon;
 revoke execute on function private.send_invite_again(bigint)               from public, anon;
 revoke execute on function private.cancel_invite(bigint, text)             from public, anon;
 revoke execute on function private.accept_my_invite()                      from public, anon;
@@ -909,7 +928,7 @@ grant  execute on function private.set_my_pin(text)                        to au
 grant  execute on function private.check_my_pin(text)                      to authenticated;
 grant  execute on function private.my_pin_state()                          to authenticated;
 grant  execute on function private.agree_to_terms(text)                    to authenticated;
-grant  execute on function private.invite_staff(text, text, public.staff_role) to authenticated;
+grant  execute on function private.invite_staff(text, text, public.staff_role, boolean) to authenticated;
 grant  execute on function private.send_invite_again(bigint)               to authenticated;
 grant  execute on function private.cancel_invite(bigint, text)             to authenticated;
 grant  execute on function private.accept_my_invite()                      to authenticated;
@@ -935,8 +954,9 @@ create policy places_admin_update on public.places
   using (id = (select private.my_place()) and (select private.is_admin()))
   with check (id = (select private.my_place()) and (select private.is_admin()));
 
--- Staff see colleagues in their own pharmacy. The admin changes a name or a
--- role, never their own role (so a pharmacy always keeps an admin).
+-- Staff see colleagues in their own pharmacy. The admin changes a name, a
+-- role or admin access. On their own row the admin access stays, so nobody
+-- loses it by a slip of the finger.
 create policy staff_read on public.staff
   for select to authenticated
   using (place_id = (select private.my_place()));
@@ -945,7 +965,7 @@ create policy staff_admin_update on public.staff
   using (place_id = (select private.my_place()) and (select private.is_admin()))
   with check (
     place_id = (select private.my_place()) and (select private.is_admin())
-    and (id <> (select auth.uid()) or role = 'admin')
+    and (id <> (select auth.uid()) or can_admin)
   );
 
 create policy staff_invites_read on public.staff_invites
@@ -986,9 +1006,11 @@ create function public.agree_to_terms(terms text)
 returns boolean language sql security invoker set search_path = ''
 as $$ select private.agree_to_terms(terms); $$;
 
-create function public.invite_staff(person_email text, person_name text, person_role public.staff_role)
+create function public.invite_staff(
+  person_email text, person_name text, person_role public.staff_role, gives_admin boolean default false
+)
 returns text language sql security invoker set search_path = ''
-as $$ select private.invite_staff(person_email, person_name, person_role); $$;
+as $$ select private.invite_staff(person_email, person_name, person_role, gives_admin); $$;
 
 create function public.send_invite_again(invite_id bigint)
 returns text language sql security invoker set search_path = ''
@@ -1018,7 +1040,7 @@ revoke execute on function public.set_my_pin(text)                        from p
 revoke execute on function public.check_my_pin(text)                      from public, anon;
 revoke execute on function public.my_pin_state()                          from public, anon;
 revoke execute on function public.agree_to_terms(text)                    from public, anon;
-revoke execute on function public.invite_staff(text, text, public.staff_role) from public, anon;
+revoke execute on function public.invite_staff(text, text, public.staff_role, boolean) from public, anon;
 revoke execute on function public.send_invite_again(bigint)               from public, anon;
 revoke execute on function public.cancel_invite(bigint, text)             from public, anon;
 revoke execute on function public.accept_my_invite()                      from public, anon;
@@ -1029,7 +1051,7 @@ grant  execute on function public.set_my_pin(text)                        to aut
 grant  execute on function public.check_my_pin(text)                      to authenticated;
 grant  execute on function public.my_pin_state()                          to authenticated;
 grant  execute on function public.agree_to_terms(text)                    to authenticated;
-grant  execute on function public.invite_staff(text, text, public.staff_role) to authenticated;
+grant  execute on function public.invite_staff(text, text, public.staff_role, boolean) to authenticated;
 grant  execute on function public.send_invite_again(bigint)               to authenticated;
 grant  execute on function public.cancel_invite(bigint, text)             to authenticated;
 grant  execute on function public.accept_my_invite()                      to authenticated;

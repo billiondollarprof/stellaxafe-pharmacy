@@ -54,3 +54,15 @@ places a second time, so Supabase refused "place:places(...)" and nobody could
 have signed in. The link is now named. GitHub refused to start the checks
 (payment), so all three CI jobs were run on this computer. vite was updated
 for a critical warning published that day.
+
+2026-12-28, request 357 step 1, his changes. The setup page now asks for the
+code alone, then the email, the email code, and the name with the place. The
+Worker has two routes (`/api/setup/code` looks, `/api/setup/open` ties the code
+to the email); the code is redeemed when that person signs in. Admin access
+became a tick of its own, on the invite form and on Staff, and "Remove myself"
+is a window with the PIN. The name is amaraMED on every screen and email. The
+two migrations were changed in place again, for the same reason as before.
+Found on the way: `mock.cjs` had answered the signed in person's row wrongly
+since the link to places was named on 22 December, so every signed in screen
+check fell back to sign in; fixed. The click check can now run in 4 shares
+side by side (`PART=1/4`).

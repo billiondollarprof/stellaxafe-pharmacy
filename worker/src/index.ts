@@ -1,5 +1,5 @@
 /*
- * worker/src/index.ts: the one Cloudflare Worker behind StellaXafe Pharmacy.
+ * worker/src/index.ts: the one Cloudflare Worker behind amaraMED.
  *
  * Why: the screens are plain files, so anything that needs a server runs
  * here. Cloudflare sends every /api/ address to this code first; every
@@ -47,7 +47,8 @@ export async function handleApi(request: Request, env: Partial<Env> = {}): Promi
   }
 
   // Setup codes, before sign in: see setup.ts.
-  if (url.pathname === '/api/setup/open' && request.method === 'POST') {
+  const setup = url.pathname === '/api/setup/code' || url.pathname === '/api/setup/open'
+  if (setup && request.method === 'POST') {
     return openSetup(request, env)
   }
 

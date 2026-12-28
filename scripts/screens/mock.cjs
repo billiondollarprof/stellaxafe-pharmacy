@@ -91,7 +91,9 @@ async function mockSupabase(page, extra = {}) {
       return json([], 201)
     }
     // One person (the signed in one), or the staff list on the Admin page.
-    if (url.includes('/rest/v1/staff') && !url.includes('staff_')) {
+    // Only the table called staff (2026-12-28: the name of its link to places,
+    // staff_place_id_fkey, is in the address too, and once made this miss).
+    if (new URL(url).pathname.endsWith('/rest/v1/staff')) {
       // The signed in person's own row is asked for by id; the Admin list is not.
       const own = url.includes('id=eq.')
       if (single || own)

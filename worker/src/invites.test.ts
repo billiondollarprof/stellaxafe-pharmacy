@@ -11,6 +11,7 @@ const INVITE = {
   email: 'chioma@example.com',
   full_name: 'Chioma Eze',
   role: 'pharmacist',
+  can_admin: false,
   expires_at: LATER,
   place: { name: 'Test Pharmacy' },
 }
@@ -63,7 +64,7 @@ describe('emailInvite', () => {
     expect(sent.html).toContain('Pharmacist')
     // The email says which pharmacy invited them.
     expect(sent.html).toContain('Test Pharmacy has invited you')
-    expect(sent.subject).toBe('You are invited to Test Pharmacy on StellaXafe Pharmacy')
+    expect(sent.subject).toBe('You are invited to Test Pharmacy on amaraMED')
   })
 
   it('sends nothing when the database shows no invitation (not the admin, or none waiting)', async () => {
@@ -127,5 +128,13 @@ describe('the email', () => {
     )
     const { html } = inviteEmail({ ...INVITE, full_name: '<script>x</script>' }, 'https://a/')
     expect(html).not.toContain('<script>')
+  })
+
+  it('says the role first, then admin access, and Admin alone when it is only that', () => {
+    const words = (role: string, can_admin: boolean) =>
+      inviteEmail({ ...INVITE, role, can_admin }, 'https://a/').text
+    expect(words('pharmacist', true)).toContain('as Pharmacist, with admin access.')
+    expect(words('pharmacist', false)).toContain('as Pharmacist.')
+    expect(words('admin', true)).toContain('as Admin.')
   })
 })

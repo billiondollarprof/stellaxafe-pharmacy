@@ -160,7 +160,7 @@ module.exports.SCREENS = [
     extra: { 'rest/v1/medicines': MEDICINES },
     mustSee: ['Add a supply', 'Choose the size', 'How many in a pack'],
   },
-  { path: '/install/', waitFor: 'Get Pharmacy on every device', mustSee: ['Back to the app'] },
+  { path: '/install/', waitFor: 'Get amaraMED on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.
   { path: '/privacy/', waitFor: 'Your rights' },
   { path: '/terms/', waitFor: 'Your account is yours alone' },

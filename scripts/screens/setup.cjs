@@ -43,14 +43,15 @@ async function newPhone(browser) {
   return context
 }
 
-// ===== 1. The setup code, name and email =====
+// ===== 1. The setup code alone, then the email =====
 async function theCode(browser) {
   const page = await (await newPhone(browser)).newPage()
   await mockSupabase(page)
-  let answer = { status: 404, body: { answer: 'no_code' } }
+  let answer = { status: 404, body: { answer: 'no_code', tries_left: 2 } }
   const asked = []
-  await page.route('**/api/setup/open', (route) => {
-    asked.push(JSON.parse(route.request().postData()))
+  await page.route('**/api/setup/*', (route) => {
+    const to = new URL(route.request().url()).pathname
+    asked.push({ to, ...JSON.parse(route.request().postData()) })
     return route.fulfill({
       status: answer.status,
       contentType: 'application/json',
@@ -61,7 +62,8 @@ async function theCode(browser) {
   await page.getByRole('link', { name: 'I have a setup code' }).click()
   const button = page.getByRole('button', { name: 'Carry on' })
   await button.waitFor()
-  check(await button.isDisabled(), 'Carry on waits for the code, name and email')
+  check((await page.locator('input').count()) === 1, 'the first screen asks for the code alone')
+  check(await button.isDisabled(), 'Carry on waits for the whole code')
   problems.push(...(await layout(page, '/setup/ code')))
   await shot(page, '1-code')
 
@@ -70,38 +72,63 @@ async function theCode(browser) {
     (await page.getByLabel('Setup code').inputValue()) === 'SX-AB23-CD45',
     'the code tidies itself',
   )
-  await page.getByLabel('Your full name').fill('Chioma Eze')
-  await page.getByLabel('Your email').fill('chioma@example.com')
-  for (const [status, word, says] of [
-    [404, 'no_code', 'That setup code does not work.'],
-    [429, 'wait', 'Too many wrong codes.'],
-    [409, 'has_place', 'This email already belongs to a place.'],
-    [502, 'failed', 'That did not work.'],
+  for (const [status, body, says] of [
+    [404, { answer: 'no_code', tries_left: 2 }, 'You have 2 more tries.'],
+    [404, { answer: 'no_code', tries_left: 1 }, 'You have 1 more try.'],
+    [502, { answer: 'failed' }, 'That did not work.'],
+    [429, { answer: 'wait', minutes: 30 }, 'Wait 30 minutes, then try again.'],
   ]) {
-    answer = { status, body: { answer: word } }
+    answer = { status, body }
     await button.click()
     await page.getByText(says).waitFor()
     check(true, `says "${says}"`)
   }
-  await shot(page, '2-refused')
-  problems.push(...(await layout(page, '/setup/ refused')))
+  await shot(page, '2-wait')
+  problems.push(...(await layout(page, '/setup/ wait')))
 
   answer = { status: 200, body: { answer: 'ok' } }
   await button.click()
+  await page.getByRole('heading', { name: 'Your email' }).waitFor()
+  const last = asked.at(-1)
+  check(
+    last.to === '/api/setup/code' && last.code === 'SX-AB23-CD45' && !('email' in last),
+    'only the code is sent from the first screen',
+  )
+  const send = page.getByRole('button', { name: 'Send me a code' })
+  check(await send.isDisabled(), 'Send waits for an email')
+  await page.getByLabel('Email').fill('chioma@example.com')
+  for (const [word, says] of [
+    ['has_place', 'This email already belongs to a place.'],
+    ['has_setup', 'This email has a setup to finish first.'],
+  ]) {
+    answer = { status: 409, body: { answer: word } }
+    await send.click()
+    await page.getByText(says).waitFor()
+    check(true, `says "${says}"`)
+  }
+  await shot(page, '3-email')
+  problems.push(...(await layout(page, '/setup/ email')))
+
+  answer = { status: 200, body: { answer: 'ok' } }
+  await send.click()
   await page.getByText('Enter your code').waitFor()
   check(
-    asked.at(-1).code === 'SX-AB23-CD45' && asked.at(-1).email === 'chioma@example.com',
-    'the code, name and email are sent',
+    asked.at(-1).to === '/api/setup/open' &&
+      asked.at(-1).code === 'SX-AB23-CD45' &&
+      asked.at(-1).email === 'chioma@example.com',
+    'the code goes again with the email',
   )
+  await shot(page, '4-email-code')
   problems.push(...(await layout(page, '/setup/ email code')))
   await page.getByRole('button', { name: 'Back' }).click()
   check(
-    (await page.getByLabel('Your full name').inputValue()) === 'Chioma Eze',
-    'Back keeps what was typed',
+    (await page.getByLabel('Email').inputValue()) === 'chioma@example.com',
+    'Back keeps the email that was typed',
   )
-  await page.getByRole('link', { name: 'Back to sign in' }).click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('link', { name: 'Go to sign in' }).click()
   await page.getByRole('button', { name: 'Send me a code' }).waitFor()
-  check(true, 'Back to sign in goes to sign in')
+  check(true, 'Go to sign in goes to sign in')
 }
 
 // ===== 2. What the place is =====
@@ -129,12 +156,12 @@ async function halfWay(browser, setup) {
     'rpc/my_pin_state': () => 'none',
   })
   await page.goto(`${APP}/setup/`)
-  await page.getByText(/^Welcome, /).waitFor()
+  await page.getByText('You and your place').waitFor()
   return { page, sent, writes, open: (word) => (opened = word) }
 }
 
 async function thePlace(browser) {
-  const setup = { name: 'Chioma Eze', only_kind: null, open_kinds: ['pharmacy'] }
+  const setup = { only_kind: null, open_kinds: ['pharmacy'] }
   const { page, sent, open } = await halfWay(browser, setup)
   const button = page.getByRole('button', { name: 'Open my place' })
   check((await page.getByRole('radio').count()) === 5, 'five kinds of place show')
@@ -142,18 +169,20 @@ async function thePlace(browser) {
     (await page.getByRole('radio', { disabled: true }).count()) === 4,
     'the four not built yet cannot be chosen',
   )
-  check(await button.isDisabled(), 'Open waits for the kind, name and state')
+  check(await button.isDisabled(), 'Open waits for the person, kind, name and state')
   problems.push(...(await layout(page, '/setup/ place')))
   await page.getByRole('radio', { name: /^Pharmacy shop/ }).click()
   await page.getByLabel('Name of the place').fill('Made Up Pharmacy')
   await page.getByLabel('State').click()
   await page.getByLabel('Type to find').fill('De')
   await page.getByRole('option', { name: 'Delta' }).click()
+  check(await button.isDisabled(), 'Open still waits for the person')
+  await page.getByLabel('Your full name').fill('Chioma Eze')
   await page.getByLabel('Phone number of the place').fill('0800')
   await button.click()
   await page.getByText('A phone number has 11 digits').waitFor()
   check(sent.length === 0, 'a short phone number is stopped, nothing sent')
-  await shot(page, '3-place')
+  await shot(page, '5-place')
   await page.getByLabel('Phone number of the place').fill('+234 800 000 0000')
   await button.click()
   await page.getByText('That did not work. Try again').waitFor()
@@ -162,7 +191,8 @@ async function thePlace(browser) {
   await page.getByText('Choose your PIN').waitFor()
   const last = sent.at(-1)
   check(
-    last.place === 'pharmacy' &&
+    last.person_name === 'Chioma Eze' &&
+      last.place === 'pharmacy' &&
       last.place_name === 'Made Up Pharmacy' &&
       last.place_state === 'Delta' &&
       last.place_phone === '08000000000',
@@ -172,7 +202,7 @@ async function thePlace(browser) {
   // Paid for one kind: only that one, already chosen.
   const one = await halfWay(browser, { ...setup, only_kind: 'pharmacy' })
   check((await one.page.getByRole('radio').count()) === 1, 'paid for one kind: only that one shows')
-  await shot(one.page, '4-one-kind')
+  await shot(one.page, '6-one-kind')
   await one.page.getByRole('button', { name: 'Leave, and finish later' }).click()
   await one.page.getByRole('button', { name: 'Send me a code' }).waitFor()
   await one.page.reload()
@@ -202,13 +232,86 @@ async function theMenu(browser) {
       (await page.getByRole('button', { name: /Sell|Stock|Reports/ }).count()) > 0 === wanted,
       `a ${kind}: Sell and Stock ${wanted ? 'are' : 'are not'} on Home`,
     )
-    if (!wanted) await shot(page, '5-laboratory-home')
+    if (!wanted) await shot(page, '7-laboratory-home')
   }
+}
+
+// ===== 4. Admin access on Staff, and removing yourself =====
+async function theAdmin(browser) {
+  const context = await newPhone(browser)
+  await signIn(context, { role: 'admin' })
+  const page = await context.newPage()
+  let removed = 'last_admin'
+  const saved = []
+  await mockSupabase(page, {
+    'rpc/invite_staff': (req) => {
+      saved.push(JSON.parse(req.postData()))
+      return 'invited'
+    },
+    'rpc/change_staff_access': (req) => {
+      saved.push(JSON.parse(req.postData()))
+      return removed
+    },
+  })
+  await page.goto(`${APP}/admin/`)
+  await page.getByRole('tab', { name: 'Invite' }).click()
+  await page.getByLabel('Full name').fill('Bisi Ade')
+  await page.getByLabel('Email').fill('bisi@example.com')
+  await page.getByRole('radio', { name: /^Admin/ }).click()
+  check(
+    (await page.getByLabel(/^Admin access too/).count()) === 0,
+    'the role Admin needs no admin access tick',
+  )
+  await page.getByRole('radio', { name: /^Pharmacist/ }).click()
+  await page.getByLabel(/^Admin access too/).check()
+  await shot(page, '8-invite')
+  problems.push(...(await layout(page, '/admin/ invite')))
+  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await page.waitForFunction(() => document.querySelector('#invite-name')?.value === '')
+  check(
+    saved[0]?.person_role === 'pharmacist' && saved[0]?.gives_admin === true,
+    'a pharmacist is invited with admin access',
+  )
+
+  await page.getByRole('tab', { name: 'Staff' }).click()
+  await page.locator('button[aria-current]').first().click()
+  await page.getByRole('button', { name: 'Change role or access' }).click()
+  await page.getByRole('radio', { name: /^Pharmacist/ }).click()
+  check(
+    await page.getByLabel(/^Admin access too/).isDisabled(),
+    'your own admin access cannot be unticked',
+  )
+  check(
+    (await page.getByRole('button', { name: 'Suspend' }).count()) === 0,
+    'you cannot suspend yourself',
+  )
+  await shot(page, '9-myself')
+  problems.push(...(await layout(page, '/admin/ myself')))
+  const before = saved.length
+  await page.getByRole('button', { name: 'Remove myself' }).click()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  check(saved.length === before, 'Cancel removes nobody')
+  await page.getByRole('button', { name: 'Remove myself' }).click()
+  await page.getByRole('dialog').waitFor()
+  await shot(page, '10-remove-myself')
+  await page
+    .getByLabel(/Your PIN/)
+    .first()
+    .pressSequentially('1234')
+  await page.getByText('A place needs at least one admin.').waitFor()
+  check(true, 'the last admin is told why they cannot go')
+  removed = 'done'
+  await page
+    .getByLabel(/Your PIN/)
+    .first()
+    .pressSequentially('1234')
+  await page.getByRole('button', { name: 'Send me a code' }).waitFor()
+  check(true, 'after removing yourself you are signed out')
 }
 
 ;(async () => {
   const browser = await chromium.launch()
-  await Promise.all([theCode(browser), thePlace(browser), theMenu(browser)])
+  await Promise.all([theCode(browser), thePlace(browser), theMenu(browser), theAdmin(browser)])
   await browser.close()
   for (const problem of problems) console.log('PROBLEM ' + problem)
   console.log(problems.length ? 'SETUP CHECK FAILED' : 'SETUP CHECK PASSED')

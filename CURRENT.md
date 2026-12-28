@@ -1,12 +1,13 @@
 # CURRENT.md
 
-Where StellaXafe Pharmacy is now. Anthony's requests are recorded in the Rhema
+Where amaraMED is now. Anthony's requests are recorded in the Rhema
 repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Waiting on Anthony
 
 0. **Request 357: his yes on step 1's database change**
-   (`20261222120000_place_setup.sql`). It has run on throwaway databases only.
+   (`20261208100000_foundation.sql` and `20261222120000_place_setup.sql`, both
+   changed on 2026-12-28). They have run on throwaway databases only.
 1. Later: the new Supabase account with a live and a testing project, and a
    Cloudflare key for the StellaXafe account (plan part 8).
 2. Photos for the sign in screen, if wanted. Until then it is plain blue.
@@ -22,9 +23,14 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 - 2026-12-22 (request 357, AmaraMed): one app; what a place is, chosen at setup,
   decides what it can ever use. Order: 1 setup, 2 pharmacy shop, 3 pharmacy
   in a clinic, 4 laboratory, 5 full hospital. Nobody registers on their own:
-  a setup code from StellaXafe, dead 24 hours after it is first used. Whoever
+  a setup code from StellaXafe, used once (no 24 hours, 2026-12-22 later). Whoever
   sets up is the admin and can remove the StellaXafe person. "Owner" is now
   called "admin" everywhere.
+- 2026-12-22, later (request 357): the setup code alone first, then the email,
+  its code, then the name and the place. 3 wrong codes wait 30 minutes. An
+  unfinished setup carries on from any phone. Any admin removes anybody or
+  themselves, with a PIN. A person is their role first, with admin access
+  beside it. The name is written amaraMED.
 - 2026-12-08: prescriptions from doctors come after walk in sales (plan
   part 4b). Search, scan and voice find a medicine everywhere (plan part 4).
 - 2026-12-08: customer details are kept by default (they come with a
@@ -35,6 +41,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Done (on the repo, not deployed)
 
+- **Request 357 step 1, his changes** (2026-12-28): everything in the "later"
+  decision above is built. 17 of 17 deliberate breaks caught. Walked for real
+  by `scripts/e2e-signin.sh` (all 26 steps), with made up answers by
+  `scripts/screens/setup.cjs`. The logo is still the "Rx" mark.
 - **Request 357 step 1, setting up a place** (2026-12-22): the setup page
   (`/setup/`, from "I have a setup code" under sign in), the codes, the five
   kinds and their locks in the database. 11 new database tests, 15 of 15

@@ -25,7 +25,12 @@ const ALL = require('./screens-list.cjs').SCREENS
 // ONLY=/admin/ presses only the screens whose address starts with that, for
 // a quick run after changing one area (2026-12-08: the full run takes over
 // 25 minutes). The full run is still what counts before going live.
-const SCREENS = process.env.ONLY ? ALL.filter((one) => one.path.startsWith(process.env.ONLY)) : ALL
+// PART=2/4 presses the second of 4 shares, so 4 can run side by side and
+// still press every screen once between them (2026-12-28).
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
+const SCREENS = ALL.filter((one) => one.path.startsWith(process.env.ONLY || '/')).filter(
+  (_, place) => place % parts === part - 1,
+)
 
 const APP = process.env.APP_URL || 'http://127.0.0.1:3100'
 // Buttons that leave the app or end the session: pressed by the sign in

@@ -32,8 +32,8 @@ export default function PrivacyText() {
     <>
       <h2>1. Who we are</h2>
       <p>
-        Each pharmacy that uses StellaXafe Pharmacy runs its own account, for its own stock, orders
-        and sales. Under the Nigeria Data Protection Act 2023 (the Act), each pharmacy is the{' '}
+        Each pharmacy that uses amaraMED runs its own account, for its own stock, orders and sales.
+        Under the Nigeria Data Protection Act 2023 (the Act), each pharmacy is the{' '}
         <b>data controller</b> for its account: it decides what is kept and why, and it answers for
         it.
       </p>

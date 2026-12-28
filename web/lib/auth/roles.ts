@@ -15,8 +15,12 @@ const ROLE_LABELS: Record<string, string> = {
   store_keeper: 'Store keeper',
 }
 
-export function roleLabel(role: string): string {
-  return ROLE_LABELS[role] ?? role
+// A person is their role first; admin access comes after it ("Pharmacist, with
+// admin access"). Somebody with no other role is just "Admin" (Anthony,
+// 2026-12-22, request 357).
+export function roleLabel(role: string, canAdmin = false): string {
+  const words = ROLE_LABELS[role] ?? role
+  return canAdmin && role !== 'admin' ? `${words}, with admin access` : words
 }
 
 // The roles the admin can give, in the order they show on the invite form.

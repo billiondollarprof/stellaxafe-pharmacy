@@ -2,8 +2,8 @@
 -- 004_place_setup.sql: tests for opening a place with a setup code.
 --
 -- What this proves: only StellaXafe makes a code; the door refuses without
--- the Worker's secret; a code belongs to the first email that uses it, for 24
--- hours, once; wrong tries are stopped; a stranger still cannot make an
+-- the Worker's secret; a code is redeemed once, by the person who signs in,
+-- with no time limit; 3 wrong codes wait 30 minutes; a stranger still cannot make an
 -- account; the person who sets up is the admin; what the place is cannot be
 -- changed; a laboratory cannot touch medicines or hold a pharmacist; a place
 -- keeps one admin; a removed person can open another place and the old one
@@ -21,13 +21,30 @@ select vault.create_secret('made-up-app-server-secret-0123456789', 'app_server_s
 -- A helper: hand in a code the way the Worker does, as anon.
 create function pg_temp.hand_in(code text, email text, visitor text default 'v1')
 returns text language plpgsql as $$
-declare answer text;
+declare answer jsonb;
 begin
   set local role anon;
-  answer := public.open_setup_code('made-up-app-server-secret-0123456789', code, email, 'Made Up Person', visitor);
+  answer := public.open_setup_code('made-up-app-server-secret-0123456789', code, email, visitor);
+  reset role;
+  if answer ? 'id' then raise exception 'FAIL: the door gave away the id of a code'; end if;
+  return answer ->> 'answer';
+end $$;
+
+-- The first screen: the code alone.
+create function pg_temp.look(code text, visitor text default 'v1')
+returns jsonb language plpgsql as $$
+declare answer jsonb;
+begin
+  set local role anon;
+  answer := public.check_setup_code('made-up-app-server-secret-0123456789', code, visitor);
   reset role;
   return answer;
 end $$;
+
+-- Signs in as one made up person.
+create function pg_temp.be(who text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', who)::text, true);
+$$;
 
 
 -- ===== 1. Only StellaXafe makes and cancels codes ============================
@@ -97,13 +114,23 @@ set local role anon;
 do $$
 begin
   begin
-    perform public.open_setup_code('not-the-secret-not-the-secret-not-it', current_setting('test.code1'), 'a@test.pharmacy', 'Made Up', 'v');
+    perform public.open_setup_code('not-the-secret-not-the-secret-not-it', current_setting('test.code1'), 'a@test.pharmacy', 'v');
     raise exception 'FAIL 2: the door opened with a wrong secret';
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.open_setup_code(null, current_setting('test.code1'), 'a@test.pharmacy', 'Made Up', 'v');
+    perform public.open_setup_code(null, current_setting('test.code1'), 'a@test.pharmacy', 'v');
     raise exception 'FAIL 2: the door opened with no secret';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.check_setup_code('not-the-secret-not-the-secret-not-it', current_setting('test.code1'), 'v');
+    raise exception 'FAIL 2: the first door opened with a wrong secret';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform private.try_setup_code(current_setting('test.code1'), 'v');
+    raise exception 'FAIL 2: a stranger looked a code up with no secret at all';
   exception when insufficient_privilege then null;
   end;
 end $$;
@@ -111,52 +138,79 @@ reset role;
 \echo 'PASS 2: the door refuses without the Worker''s secret'
 
 
--- ===== 3. A code belongs to its first email, and wrong tries are stopped =====
+-- ===== 3. The code alone, then the email; 3 wrong codes wait 30 minutes ======
 do $$
-declare first_end timestamptz;
+declare answer jsonb;
 begin
-  if pg_temp.hand_in('SX-WRNG-CDDD', 'new@test.pharmacy') <> 'not_right' then
-    raise exception 'FAIL 3: a wrong code was not refused';
-  end if;
-  if pg_temp.hand_in(' ' || lower(current_setting('test.code1')) || ' ', 'New@Test.Pharmacy') <> 'ok' then
+  -- Looking at a code uses nothing up.
+  if pg_temp.look(' ' || lower(current_setting('test.code1')) || ' ') <> '{"answer":"ok"}'
+     or pg_temp.look(current_setting('test.code1')) <> '{"answer":"ok"}' then
     raise exception 'FAIL 3: a right code was refused (small letters and spaces are fine)';
   end if;
-  select expires_at into first_end from private.setup_codes where used_email = 'new@test.pharmacy';
-  if first_end is distinct from now() + interval '24 hours' then
-    raise exception 'FAIL 3: the code does not last 24 hours';
+  if exists (select 1 from private.setup_codes where given_email is not null) then
+    raise exception 'FAIL 3: looking at a code used it';
   end if;
-  if pg_temp.hand_in(current_setting('test.code1'), 'other@test.pharmacy') <> 'used' then
-    raise exception 'FAIL 3: a second person used the same code';
+  -- A misspelt email, then the right one: the code still works.
+  if pg_temp.hand_in(current_setting('test.code1'), 'nwe@test.pharmacy') <> 'ok'
+     or pg_temp.hand_in(current_setting('test.code1'), 'New@Test.Pharmacy') <> 'ok' then
+    raise exception 'FAIL 3: a misspelt email wasted the code';
+  end if;
+  if private.has_open_setup('nwe@test.pharmacy') or not private.has_open_setup('new@test.pharmacy') then
+    raise exception 'FAIL 3: the misspelt email can still make an account';
   end if;
   if pg_temp.hand_in(current_setting('test.code2'), 'admin-e@test.pharmacy') <> 'has_place' then
     raise exception 'FAIL 3: somebody who works in a place opened a code';
   end if;
-  -- The same person again: fine, and the 24 hours do not start again.
-  update private.setup_codes set used_at = used_at - interval '5 hours', expires_at = expires_at - interval '5 hours'
-  where used_email = 'new@test.pharmacy';
-  if pg_temp.hand_in(current_setting('test.code1'), 'new@test.pharmacy') <> 'ok' then
-    raise exception 'FAIL 3: the same person could not carry on';
+  -- One email, two codes, neither redeemed: the later one, and the first is free.
+  if pg_temp.hand_in(current_setting('test.code2'), 'new@test.pharmacy') <> 'ok' then
+    raise exception 'FAIL 3: the second code was refused';
   end if;
-  if (select expires_at from private.setup_codes where used_email = 'new@test.pharmacy') <> first_end - interval '5 hours' then
-    raise exception 'FAIL 3: using the code again made it last longer';
+  if (select count(*) from private.setup_codes where given_email = 'new@test.pharmacy') <> 1
+     or pg_temp.hand_in(current_setting('test.code1'), 'new@test.pharmacy') <> 'ok' then
+    raise exception 'FAIL 3: one email held two codes';
   end if;
-  -- 10 wrong tries from one visitor, then even a right code waits.
-  for i in 1..10 loop
-    perform pg_temp.hand_in('SX-WRNG-CDDD', 'x@test.pharmacy', 'guesser');
-  end loop;
-  if pg_temp.hand_in(current_setting('test.code2'), 'x@test.pharmacy', 'guesser') <> 'wait' then
-    raise exception 'FAIL 3: a guesser was not stopped after 10 tries';
+
+  -- Two wrong, then the third waits 30 minutes, on both screens.
+  answer := pg_temp.look('SX-WRNG-CDDD', 'guesser');
+  if answer <> '{"answer":"not_right","tries_left":2}' then raise exception 'FAIL 3: first wrong code: %', answer; end if;
+  if pg_temp.hand_in('SX-WRNG-CDDD', 'x@test.pharmacy', 'guesser') <> 'not_right' then
+    raise exception 'FAIL 3: a wrong code was taken with an email';
   end if;
-  if pg_temp.hand_in('SX-WRNG-CDDD', 'x@test.pharmacy', 'somebody else') <> 'not_right' then
+  answer := pg_temp.look('SX-WRNG-CDDD', 'guesser');
+  if answer <> '{"answer":"wait","minutes":30}' then raise exception 'FAIL 3: third wrong code: %', answer; end if;
+  if pg_temp.look(current_setting('test.code2'), 'guesser') ->> 'answer' <> 'wait'
+     or pg_temp.hand_in(current_setting('test.code2'), 'x@test.pharmacy', 'guesser') <> 'wait' then
+    raise exception 'FAIL 3: a guesser was not stopped after 3 wrong codes';
+  end if;
+  if pg_temp.look('SX-WRNG-CDDD', 'somebody else') ->> 'answer' <> 'not_right' then
     raise exception 'FAIL 3: one guesser stopped everybody';
   end if;
-  insert into private.setup_wrong_tries (visitor) select 'many-' || i from generate_series(1, 200) i;
-  if pg_temp.hand_in(current_setting('test.code2'), 'x@test.pharmacy', 'fresh visitor') <> 'wait' then
-    raise exception 'FAIL 3: 200 wrong tries from many visitors were not stopped';
+  -- 29 minutes on, still waiting. Then the wait is over and the count starts again.
+  update private.setup_visitors set wait_until = now() + interval '1 minute', last_wrong_at = now() - interval '29 minutes'
+  where wait_until is not null;
+  if pg_temp.look(current_setting('test.code2'), 'guesser') <> '{"answer":"wait","minutes":1}' then
+    raise exception 'FAIL 3: the wait ended early';
   end if;
-  delete from private.setup_wrong_tries;
+  update private.setup_visitors set wait_until = now() where wait_until is not null;
+  if pg_temp.look(current_setting('test.code2'), 'guesser') ->> 'answer' <> 'ok'
+     or pg_temp.look('SX-WRNG-CDDD', 'guesser') <> '{"answer":"not_right","tries_left":2}' then
+    raise exception 'FAIL 3: the count did not start again after the wait';
+  end if;
+  -- Two wrong codes long apart do not add up.
+  update private.setup_visitors set last_wrong_at = now() - interval '31 minutes', wrong = 2, wait_until = null;
+  if pg_temp.look('SX-WRNG-CDDD', 'guesser') <> '{"answer":"not_right","tries_left":2}' then
+    raise exception 'FAIL 3: old wrong codes still count';
+  end if;
+  if exists (select 1 from private.setup_visitors where visitor in ('guesser', 'somebody else')) then
+    raise exception 'FAIL 3: a visitor''s address is kept as it is';
+  end if;
+  insert into private.setup_visitors select 'many-' || i, 2, now(), null from generate_series(1, 100) i;
+  if pg_temp.look(current_setting('test.code2'), 'fresh visitor') ->> 'answer' <> 'wait' then
+    raise exception 'FAIL 3: 200 wrong codes from many visitors were not stopped';
+  end if;
+  delete from private.setup_visitors;
 end $$;
-\echo 'PASS 3: a code belongs to its first email for 24 hours, and guessing is stopped'
+\echo 'PASS 3: the code alone comes first, and 3 wrong codes wait 30 minutes'
 
 
 -- ===== 4. Who may make a sign in account =====================================
@@ -189,17 +243,29 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 do $$
 begin
+  if public.finish_setup('Made Up Person', 'Too Early', 'pharmacy') <> 'not_open' then
+    raise exception 'FAIL 5: a place was opened before the code was redeemed';
+  end if;
   if public.my_setup() ->> 'only_kind' is distinct from 'pharmacy'
      or public.my_setup() -> 'open_kinds' <> '["pharmacy"]'::jsonb then
     raise exception 'FAIL 5: my_setup says the wrong thing';
   end if;
-  if public.finish_setup('Wrong Kind', 'hospital') <> 'kind_not_paid' then
+  -- Signed in: the code is redeemed. Asked again (another phone): the same.
+  if public.my_setup() ->> 'only_kind' is distinct from 'pharmacy' then
+    raise exception 'FAIL 5: the setup cannot be carried on';
+  end if;
+  begin
+    perform public.finish_setup(' ', 'No Name', 'pharmacy');
+    raise exception 'FAIL 5: a place was opened by nobody';
+  exception when invalid_parameter_value then null;
+  end;
+  if public.finish_setup('Made Up Person', 'Wrong Kind', 'hospital') <> 'kind_not_paid' then
     raise exception 'FAIL 5: a kind that was not paid for was opened';
   end if;
-  if public.finish_setup('Made Up Pharmacy', 'pharmacy', 'Delta', '08000000000') <> 'done' then
+  if public.finish_setup('Made Up Person', 'Made Up Pharmacy', 'pharmacy', 'Delta', '08000000000') <> 'done' then
     raise exception 'FAIL 5: the place was not opened';
   end if;
-  if public.finish_setup('Made Up Pharmacy', 'pharmacy') <> 'done' then
+  if public.finish_setup('Made Up Person', 'Made Up Pharmacy', 'pharmacy') <> 'done' then
     raise exception 'FAIL 5: a second tap was not answered done';
   end if;
   if (select count(*) from public.places) <> 1
@@ -224,8 +290,7 @@ begin
      <> (select count(*) from private.starter_medicines) then
     raise exception 'FAIL 5: the starter list is missing';
   end if;
-  if pg_temp.hand_in(current_setting('test.code1'), 'other@test.pharmacy') <> 'used'
-     or pg_temp.hand_in(current_setting('test.code1'), 'new@test.pharmacy') <> 'used' then
+  if pg_temp.hand_in(current_setting('test.code1'), 'other@test.pharmacy', 'v5') <> 'not_right' then
     raise exception 'FAIL 5: a finished code was used again';
   end if;
   if private.cancel_setup_code(current_setting('test.code1')) <> 'already_open' then
@@ -235,43 +300,65 @@ end $$;
 \echo 'PASS 5: setting up makes one place, with its admin and its starter list'
 
 
--- ===== 6. No code, a late code or a cancelled code opens nothing =============
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f2', 'late@test.pharmacy');
-do $$
-begin
+-- ===== 6. A code is redeemed once, has no time limit, and can be cancelled ===
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000004f2', 'late@test.pharmacy'),
+  ('00000000-0000-0000-0000-0000000004f3', 'nobody@test.pharmacy');
+do $$ begin
   if pg_temp.hand_in(current_setting('test.code2'), 'late@test.pharmacy') <> 'ok' then
     raise exception 'FAIL 6: the code was refused';
   end if;
-  update private.setup_codes set used_at = now() - interval '25 hours', expires_at = now() - interval '1 hour'
-  where used_email = 'late@test.pharmacy';
-  if pg_temp.hand_in(current_setting('test.code2'), 'late@test.pharmacy') <> 'used' then
-    raise exception 'FAIL 6: a code worked after 24 hours';
-  end if;
-  if private.has_open_setup('late@test.pharmacy') then
-    raise exception 'FAIL 6: a late code still lets an account be made';
-  end if;
 end $$;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000004f2"}', true);
+select pg_temp.be('00000000-0000-0000-0000-0000000004f3');
 set local role authenticated;
-do $$
-begin
-  if public.my_setup() is not null or public.finish_setup('Late Place', 'pharmacy') <> 'not_open' then
-    raise exception 'FAIL 6: a place was opened after 24 hours';
+do $$ begin
+  if public.my_setup() is not null or public.finish_setup('Made Up Person', 'No Code', 'pharmacy') <> 'not_open' then
+    raise exception 'FAIL 6: a person with no code opened a place';
   end if;
 end $$;
 reset role;
-do $$
-begin
-  if pg_temp.hand_in(current_setting('test.code3'), 'late@test.pharmacy') <> 'ok'
+select pg_temp.be('00000000-0000-0000-0000-0000000004f2');
+set local role authenticated;
+do $$ begin
+  if public.my_setup() is null then raise exception 'FAIL 6: the code was not redeemed'; end if;
+end $$;
+reset role;
+do $$ begin
+  -- Redeemed: dead for everybody, its owner too, who carries on by signing in.
+  if pg_temp.look(current_setting('test.code2'), 'v6') ->> 'answer' <> 'not_right'
+     or pg_temp.hand_in(current_setting('test.code2'), 'other@test.pharmacy', 'v7') <> 'not_right' then
+    raise exception 'FAIL 6: a redeemed code worked again';
+  end if;
+  if pg_temp.hand_in(current_setting('test.code3'), 'late@test.pharmacy') <> 'has_setup' then
+    raise exception 'FAIL 6: a second code was taken with a setup still open';
+  end if;
+  -- 60 days later the setup is still theirs.
+  update private.setup_codes set given_at = given_at - interval '60 days', redeemed_at = redeemed_at - interval '60 days'
+  where given_email = 'late@test.pharmacy';
+  if not private.has_open_setup('late@test.pharmacy') then
+    raise exception 'FAIL 6: the setup ran out';
+  end if;
+end $$;
+set local role authenticated;
+do $$ begin
+  if public.my_setup() is null then raise exception 'FAIL 6: the setup could not be carried on 60 days later'; end if;
+end $$;
+reset role;
+-- StellaXafe can still cancel it, before and after it is redeemed.
+do $$ begin
+  if private.cancel_setup_code(current_setting('test.code2')) <> 'cancelled' then
+    raise exception 'FAIL 6: a setup under way could not be cancelled';
+  end if;
+  if private.has_open_setup('late@test.pharmacy')
      or private.cancel_setup_code(current_setting('test.code3')) <> 'cancelled'
-     or pg_temp.hand_in(current_setting('test.code3'), 'late@test.pharmacy') <> 'not_right' then
+     or pg_temp.look(current_setting('test.code3'), 'v8') ->> 'answer' <> 'not_right' then
     raise exception 'FAIL 6: cancelling a code did not work';
   end if;
 end $$;
 set local role authenticated;
 do $$
 begin
-  if public.finish_setup('Cancelled Place', 'pharmacy') <> 'not_open' then
+  if public.my_setup() is not null or public.finish_setup('Made Up Person', 'Cancelled Place', 'pharmacy') <> 'not_open' then
     raise exception 'FAIL 6: a cancelled code opened a place';
   end if;
 end $$;
@@ -289,12 +376,13 @@ end $$;
 set local role authenticated;
 do $$
 begin
-  if public.finish_setup('Early Hospital', 'hospital') <> 'kind_not_open' then
+  if public.my_setup() is null then raise exception 'FAIL 6: the code was not redeemed'; end if;
+  if public.finish_setup('Made Up Person', 'Early Hospital', 'hospital') <> 'kind_not_open' then
     raise exception 'FAIL 6: a hospital was opened before it is built';
   end if;
 end $$;
 reset role;
-\echo 'PASS 6: a late, cancelled or missing code opens nothing'
+\echo 'PASS 6: a code is redeemed once, never runs out, and can be cancelled'
 
 
 -- ===== 7. What the place is cannot be changed from the app ===================
@@ -387,8 +475,17 @@ set local role authenticated;
 select public.set_my_pin('1111');
 do $$
 begin
+  if public.change_staff_access('00000000-0000-0000-0000-0000000004e1', 'suspend', '1111') <> 'not_yourself' then
+    raise exception 'FAIL 9: an admin suspended themselves';
+  end if;
   if public.change_staff_access('00000000-0000-0000-0000-0000000004e2', 'revoke', '1111') <> 'done' then
     raise exception 'FAIL 9: the admin could not remove the StellaXafe person';
+  end if;
+  if public.change_staff_access('00000000-0000-0000-0000-0000000004e1', 'revoke', '9999') <> 'wrong_pin' then
+    raise exception 'FAIL 9: an admin left with a wrong PIN';
+  end if;
+  if public.change_staff_access('00000000-0000-0000-0000-0000000004e1', 'revoke', '1111') <> 'last_admin' then
+    raise exception 'FAIL 9: the last admin removed themselves';
   end if;
 end $$;
 reset role;
@@ -400,12 +497,29 @@ begin
   exception when invalid_parameter_value then null;
   end;
   begin
-    update public.staff set role = 'sales' where id = '00000000-0000-0000-0000-0000000004e1';
+    update public.staff set role = 'sales', can_admin = false where id = '00000000-0000-0000-0000-0000000004e1';
     raise exception 'FAIL 9: the last admin became sales';
   exception when invalid_parameter_value then null;
   end;
 end $$;
-\echo 'PASS 9: an admin can remove another, and one always stays'
+-- A pharmacist with admin access joins, so the first admin may leave.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004e5', 'pharm-e@test.pharmacy');
+insert into public.staff (id, place_id, full_name, email, role, can_admin) values
+  ('00000000-0000-0000-0000-0000000004e5', 941, 'Pharm E', 'pharm-e@test.pharmacy', 'pharmacist', true);
+savepoint before_leaving;
+set local role authenticated;
+do $$
+begin
+  if public.change_staff_access('00000000-0000-0000-0000-0000000004e1', 'revoke', '1111') <> 'done' then
+    raise exception 'FAIL 9: an admin could not remove themselves';
+  end if;
+  if (select count(*) from public.staff) <> 0 then
+    raise exception 'FAIL 9: somebody who left still sees the staff';
+  end if;
+end $$;
+reset role;
+rollback to savepoint before_leaving;
+\echo 'PASS 9: an admin removes anybody or themselves with the PIN, and one always stays'
 
 
 -- ===== 10. The removed person opens the next place ===========================
@@ -422,7 +536,8 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 do $$
 begin
-  if public.finish_setup('Next Pharmacy', 'pharmacy') <> 'done' then
+  if public.my_setup() is null then raise exception 'FAIL 10: the code was not redeemed'; end if;
+  if public.finish_setup('Made Up Person', 'Next Pharmacy', 'pharmacy') <> 'done' then
     raise exception 'FAIL 10: a removed person could not open the next place';
   end if;
   if (select string_agg(name, ',') from public.places) <> 'Next Pharmacy' then
@@ -452,13 +567,13 @@ reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004e3', 'suspended@test.pharmacy');
 insert into public.staff (id, place_id, full_name, email, role, is_active) values
   ('00000000-0000-0000-0000-0000000004e3', 941, 'Suspended E', 'suspended@test.pharmacy', 'sales', false);
-insert into private.setup_codes (code_hash, label, used_email, used_name, used_at, expires_at)
-values ('made-up', 'Forced', 'suspended@test.pharmacy', 'Suspended E', now(), now() + interval '1 hour');
+insert into private.setup_codes (code_hash, label, given_email, given_at, redeemed_at)
+values ('made-up', 'Forced', 'suspended@test.pharmacy', now(), now());
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000004e3"}', true);
 set local role authenticated;
 do $$
 begin
-  if public.my_setup() is not null or public.finish_setup('Escape', 'pharmacy') <> 'has_place' then
+  if public.my_setup() is not null or public.finish_setup('Made Up Person', 'Escape', 'pharmacy') <> 'has_place' then
     raise exception 'FAIL 11: a suspended person opened a place';
   end if;
 end $$;

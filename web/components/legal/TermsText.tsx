@@ -16,9 +16,9 @@ export default function TermsText() {
     <>
       <h2>1. Agreeing to these terms</h2>
       <p>
-        These terms are for every member of staff who uses StellaXafe Pharmacy. You agree to them
-        the first time you sign in. If you do not agree, do not use the app, and tell the admin of
-        your pharmacy.
+        These terms are for every member of staff who uses amaraMED. You agree to them the first
+        time you sign in. If you do not agree, do not use the app, and tell the admin of your
+        pharmacy.
       </p>
       <p>
         The account belongs to your pharmacy. StellaXafe Technologies Limited built the app and

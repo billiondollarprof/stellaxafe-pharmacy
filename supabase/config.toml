@@ -254,13 +254,13 @@ otp_expiry = 600
 # once the hospital's own email sender (Resend) is connected, because
 # Supabase only lets you edit templates after that.
 [auth.email.template.magic_link]
-subject = "Your StellaXafe Pharmacy sign in code"
+subject = "Your amaraMED sign in code"
 content_path = "./supabase/templates/magic_link.html"
 
 # An invited person's very first code comes in the "confirm sign up" email
 # (Admin, 2026-10-30), so it carries the same code and the same words.
 [auth.email.template.confirmation]
-subject = "Your StellaXafe Pharmacy sign in code"
+subject = "Your amaraMED sign in code"
 content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize email template

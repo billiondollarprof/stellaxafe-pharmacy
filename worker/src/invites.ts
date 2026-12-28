@@ -30,7 +30,7 @@ export interface InvitesEnv {
   RESEND_API_KEY?: string
 }
 
-const FROM = 'StellaXafe Pharmacy <no-reply@stellaxafe.com>'
+const FROM = 'amaraMED <no-reply@stellaxafe.com>'
 
 const ROLE_WORDS: Record<string, string> = {
   admin: 'Admin',
@@ -44,6 +44,7 @@ type Invite = {
   email: string
   full_name: string
   role: string
+  can_admin: boolean
   expires_at: string
   // The pharmacy that invited them, so the email says who it is from.
   place: { name: string } | null
@@ -73,20 +74,24 @@ export function escapeHtml(text: string): string {
 // button. No picture, because many email apps hide pictures.
 export function inviteEmail(invite: Invite, link: string) {
   const name = escapeHtml(invite.full_name)
-  const role = escapeHtml(ROLE_WORDS[invite.role] ?? invite.role)
+  // Somebody's own role first, then the admin access (request 357).
+  const roleWords =
+    (ROLE_WORDS[invite.role] ?? invite.role) +
+    (invite.can_admin && invite.role !== 'admin' ? ', with admin access' : '')
+  const role = escapeHtml(roleWords)
   const place = invite.place?.name ?? 'a pharmacy'
-  const subject = `You are invited to ${place} on StellaXafe Pharmacy`
+  const subject = `You are invited to ${place} on amaraMED`
   const text =
     `Hello ${invite.full_name},\n\n` +
-    `${place} has invited you to StellaXafe Pharmacy as ${ROLE_WORDS[invite.role] ?? invite.role}.\n\n` +
+    `${place} has invited you to amaraMED as ${roleWords}.\n\n` +
     `Open this link to sign in: ${link}\n\n` +
     'You will get a 6 digit code by email. Type it in, then set your own PIN.\n' +
     'The invitation works for 72 hours. If you did not expect it, you can ignore this email.'
   const html = `<div style="background:#f2f5fa;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px">
-<tr><td style="background:#0a2a5e;padding:20px 24px;color:#ffffff;font-size:18px;font-weight:bold;border-radius:12px 12px 0 0">StellaXafe Pharmacy</td></tr>
+<tr><td style="background:#0a2a5e;padding:20px 24px;color:#ffffff;font-size:18px;font-weight:bold;border-radius:12px 12px 0 0">amaraMED</td></tr>
 <tr><td style="height:3px;background:#d9232d;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td style="padding:28px 24px 8px;color:#0f2238;font-size:16px;line-height:24px">Hello ${name},<br><br>${escapeHtml(place)} has invited you to StellaXafe Pharmacy as <b>${role}</b>.</td></tr>
+<tr><td style="padding:28px 24px 8px;color:#0f2238;font-size:16px;line-height:24px">Hello ${name},<br><br>${escapeHtml(place)} has invited you to amaraMED as <b>${role}</b>.</td></tr>
 <tr><td style="padding:16px 24px" align="center"><a href="${escapeHtml(link)}" style="display:inline-block;background:#1f5fd0;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:10px">Sign in</a></td></tr>
 <tr><td style="padding:0 24px 28px;color:#5b6b80;font-size:14px;line-height:22px">You will get a 6 digit code by email. Type it in, then set your own PIN. The invitation works for 72 hours. If you did not expect it, you can ignore this email.</td></tr>
 </table></div>`
@@ -116,7 +121,7 @@ export async function emailInvite(
 
   // Step 2: the waiting invitation, asked as the admin.
   const ask = await post(
-    `${env.SUPABASE_URL}/rest/v1/staff_invites?select=id,email,full_name,role,expires_at,place:places(name)` +
+    `${env.SUPABASE_URL}/rest/v1/staff_invites?select=id,email,full_name,role,can_admin,expires_at,place:places(name)` +
       `&email=eq.${encodeURIComponent(email)}&status=eq.waiting&limit=1`,
     { headers: { apikey: env.SUPABASE_KEY, Authorization: `Bearer ${token}` } },
   )

@@ -1,17 +1,19 @@
 /*
  * app/setup/page.tsx: opening a new place on the app.
  *
- * Why: Anthony, 2026-12-22 (request 357): "every venue will now have a code
- * that we are going to impute, a valid code. We generate it and then we
- * impute it." Whoever sets the place up "is an admin automatically". Three
- * parts, in order:
- *   1. The setup code, the person's name and their email.
- *   2. The 6 digit code sent to that email.
- *   3. What the place is, its name, its state and its phone number.
+ * Why: Anthony, 2026-12-22 (request 357): "you don't ask the code together
+ * with the name and email, just only the code... after the code is
+ * verified... the next place is now your email". Whoever sets the place up
+ * "is an admin automatically". Four parts, in order:
+ *   1. The setup code, alone.
+ *   2. The email.
+ *   3. The 6 digit code sent to that email. Now the setup code is redeemed.
+ *   4. The person's name, what the place is, its name, state and phone.
  * Then the ordinary first PIN, on the sign in page, and Home.
  *
- * A refresh in part 3 carries on. A refresh before that starts again with
- * the same setup code, which works for the same email for 24 hours.
+ * Leaving in part 4 loses nothing: the person signs in with the same email,
+ * on this phone or another, and carries on. There is no time limit. Leaving
+ * before part 4 starts again with the same setup code.
  *
  * Never: say why a code was refused (wrong, used or cancelled look the
  * same). Never offer a kind of place that was not paid for.
@@ -31,7 +33,7 @@ import { CHECK_CANCELLED } from '@/lib/auth/robot-check'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { KINDS, type Kind } from '@/lib/setup/kinds'
-import { codeLooksWhole, handInCode, STATES, tidyCode } from '@/lib/setup/setup'
+import { checkCode, codeLooksWhole, handInCode, STATES, tidyCode } from '@/lib/setup/setup'
 
 export default function SetupPage() {
   const auth = useAuth()
@@ -42,36 +44,48 @@ export default function SetupPage() {
   return auth.status === 'loading' ? <div className={styles.page} /> : <AppLoading />
 }
 
-// ===== 1 and 2. The setup code, then the code sent to the email =====
+// ===== 1, 2 and 3. The setup code, the email, the code sent to it =====
+type Step = 'code' | 'email' | 'email-code'
+
 function TheCode() {
   const auth = useAuth()
+  const [step, setStep] = useState<Step>('code')
   const [code, setCode] = useState('')
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
   const [emailCode, setEmailCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const clean = email.trim().toLowerCase()
-  const ready =
-    codeLooksWhole(code) && name.trim().length >= 2 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)
+  const emailReady = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)
 
-  async function carryOn() {
-    if (!ready || busy) return
+  function goTo(next: Step) {
+    setError(null)
+    setEmailCode('')
+    setStep(next)
+  }
+
+  async function sendCode() {
+    if (!codeLooksWhole(code) || busy) return
     setBusy(true)
     setError(null)
-    // The setup code first: without it, no email code is ever sent.
-    let problem = await handInCode(code, name.trim(), clean)
+    const problem = await checkCode(code)
+    setBusy(false)
+    if (problem) setError(problem)
+    else goTo('email')
+  }
+
+  async function sendEmail() {
+    if (!emailReady || busy) return
+    setBusy(true)
+    setError(null)
+    // The setup code with the email first: without it, no email code is sent.
+    let problem = await handInCode(code, clean)
     if (!problem) problem = await auth.requestCode(clean)
     setBusy(false)
     if (problem === CHECK_CANCELLED) return
-    if (problem) {
-      setError(problem)
-      return
-    }
-    setEmailCode('')
-    setSent(true)
+    if (problem) setError(problem)
+    else goTo('email-code')
   }
 
   async function check(typed: string) {
@@ -85,7 +99,7 @@ function TheCode() {
     }
   }
 
-  if (sent) {
+  if (step === 'email-code') {
     return (
       <AuthCard title="Enter your code" lead="">
         <p className={styles.lead}>
@@ -109,15 +123,59 @@ function TheCode() {
         >
           {busy ? 'Checking…' : 'Carry on'}
         </button>
-        <button
-          className={`${styles.button} ${styles.quiet}`}
-          onClick={() => {
-            setError(null)
-            setSent(false)
-          }}
-        >
+        <button className={`${styles.button} ${styles.quiet}`} onClick={() => goTo('email')}>
           Back
         </button>
+      </AuthCard>
+    )
+  }
+
+  if (step === 'email') {
+    return (
+      <AuthCard
+        title="Your email"
+        lead="You will sign in with this email. We will send it a code now."
+      >
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault()
+            void sendEmail()
+          }}
+        >
+          <label className={styles.label} htmlFor="setup-email">
+            Email
+          </label>
+          <input
+            id="setup-email"
+            className={styles.input}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            className={`${styles.button} ${styles.primary}`}
+            disabled={!emailReady || busy}
+          >
+            {busy ? 'Sending…' : 'Send me a code'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.quiet}`}
+            onClick={() => goTo('code')}
+          >
+            Back
+          </button>
+        </form>
       </AuthCard>
     )
   }
@@ -128,7 +186,7 @@ function TheCode() {
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault()
-          void carryOn()
+          void sendCode()
         }}
       >
         <label className={styles.label} htmlFor="setup-code">
@@ -144,30 +202,6 @@ function TheCode() {
           value={code}
           onChange={(event) => setCode(tidyCode(event.target.value))}
         />
-        <label className={styles.label} htmlFor="setup-name">
-          Your full name
-        </label>
-        <input
-          id="setup-name"
-          className={styles.input}
-          autoComplete="name"
-          maxLength={120}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <label className={styles.label} htmlFor="setup-email">
-          Your email
-        </label>
-        <input
-          id="setup-email"
-          className={styles.input}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <p className={styles.note}>You will be the admin, and you can invite the others.</p>
         {error ? (
           <p className={styles.error} role="alert">
             {error}
@@ -176,19 +210,20 @@ function TheCode() {
         <button
           type="submit"
           className={`${styles.button} ${styles.primary}`}
-          disabled={!ready || busy}
+          disabled={!codeLooksWhole(code) || busy}
         >
           {busy ? 'Checking…' : 'Carry on'}
         </button>
       </form>
+      <p className={styles.note}>Started already? Sign in with your email to finish.</p>
       <Link href="/sign-in/" className={styles.smallLink}>
-        Back to sign in
+        Go to sign in
       </Link>
     </AuthCard>
   )
 }
 
-// ===== 3. What the place is =====
+// ===== 4. The person, and what the place is =====
 function ThePlace() {
   const auth = useAuth()
   const router = useRouter()
@@ -196,6 +231,7 @@ function ThePlace() {
   const open = setup?.open_kinds ?? []
   // Paid for one kind: only that one shows, already chosen.
   const offered = setup?.only_kind ? KINDS.filter((one) => one.key === setup.only_kind) : KINDS
+  const [person, setPerson] = useState('')
   const [kind, setKind] = useState<Kind | null>(setup?.only_kind ?? null)
   const [name, setName] = useState('')
   const [state, setState] = useState('')
@@ -214,7 +250,7 @@ function ThePlace() {
     }
     setBusy(true)
     setError(null)
-    const problem = await auth.openNewPlace({ kind, name, state, phone: digits })
+    const problem = await auth.openNewPlace({ person, kind, name, state, phone: digits })
     setBusy(false)
     if (problem) setError(problem)
   }
@@ -226,9 +262,21 @@ function ThePlace() {
 
   return (
     <AuthCard
-      title={`Welcome, ${setup?.name ?? ''}`}
-      lead="Tell us about your place. What it is cannot be changed later."
+      title="You and your place"
+      lead="You will be the admin, and you can invite the others."
     >
+      <label className={styles.label} htmlFor="setup-name">
+        Your full name
+      </label>
+      <input
+        id="setup-name"
+        className={styles.input}
+        autoComplete="name"
+        maxLength={120}
+        value={person}
+        onChange={(event) => setPerson(event.target.value)}
+      />
+      <span className={styles.label}>What is your place? It cannot be changed later.</span>
       <div className={styles.kinds} role="radiogroup" aria-label="What is your place?">
         {offered.map((one) => {
           const built = open.includes(one.key)
@@ -291,7 +339,7 @@ function ThePlace() {
       ) : null}
       <button
         className={`${styles.button} ${styles.primary}`}
-        disabled={!kind || name.trim().length < 2 || !state || busy}
+        disabled={person.trim().length < 2 || !kind || name.trim().length < 2 || !state || busy}
         onClick={openIt}
       >
         {busy ? 'Opening…' : 'Open my place'}

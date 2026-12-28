@@ -1,7 +1,7 @@
 {
   "name": "stellaxafe-pharmacy",
   "private": true,
-  "description": "StellaXafe Pharmacy",
+  "description": "amaraMED",
   "workspaces": [
     "web",
     "worker"

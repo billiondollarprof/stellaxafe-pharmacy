@@ -10,15 +10,23 @@
 -- registration, depending on what you choose, that's what you get to see...
 -- if you choose pharmacy, there's no way you will ever be able to see the
 -- entire hospital." And: "We'll have to be the one to open it. That's why we
--- call it a setup... that code expires within the first 24 hours after using
--- it... and it cannot be used again... Anybody setting up the account is an
--- admin automatically."
+-- call it a setup... Anybody setting up the account is an admin
+-- automatically." Later the same day: "you don't ask the code together with
+-- the name and email, just only the code... The code can only be used once.
+-- It's more like redeeming the code. There's no need for 24 hours... If you
+-- come back and we access it through another phone, you can come back and
+-- click login, put in your email and get the code again... If the code is
+-- wrong 3 times, then delay by 30 minutes."
 --
 -- Rules:
 --   - Only StellaXafe (the service key) makes or cancels a code. The code is
 --     shown once, when it is made; only a scrambled copy is kept.
---   - A code works for the first email that uses it, for 24 hours, and dies
---     the moment the place is open. No code, no place.
+--   - A code is redeemed once: when the person signs in with the code sent to
+--     their email. From then on the setup is theirs, on any phone, with no
+--     time limit, and the setup code is dead. No code, no place.
+--   - Until then the same code may be typed again with another email, so a
+--     misspelt email never wastes a code.
+--   - 3 wrong codes, then that visitor waits 30 minutes.
 --   - What the place is never changes from inside the app.
 --   - A place has only its own parts. A laboratory cannot read or write a
 --     medicine, whatever the screen shows, and cannot hold a pharmacist.
@@ -172,9 +180,9 @@ create trigger staff_invites_role_fits before insert or update of role, place_id
 
 
 -- ===== 4. A place always keeps an admin ======================================
--- Nobody can remove themselves already. This also stops two admins removing
--- each other at the same moment: the second waits for the first, then is
--- refused.
+-- However it is tried (removed, suspended, admin access taken away), and also
+-- when two people try it at the same moment: the second waits for the first,
+-- then is refused.
 
 create function private.keep_one_admin()
 returns trigger
@@ -183,12 +191,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  if old.role = 'admin' and old.is_active
-     and (new.role <> 'admin' or not new.is_active or new.place_id <> old.place_id) then
+  if old.can_admin and old.is_active
+     and (not new.can_admin or not new.is_active or new.place_id <> old.place_id) then
     perform pg_advisory_xact_lock(hashtext('place-admins:' || old.place_id));
     if not exists (
       select 1 from public.staff
-      where place_id = old.place_id and role = 'admin' and is_active and id <> old.id
+      where place_id = old.place_id and can_admin and is_active and id <> old.id
     ) then
       raise exception 'A place needs at least one admin' using errcode = '22023';
     end if;
@@ -199,6 +207,8 @@ $$;
 
 revoke execute on function private.keep_one_admin() from public, anon, authenticated;
 
+-- Triggers run in the order of their names, so this one runs after
+-- staff_admin_follows_role and sees the final can_admin.
 create trigger staff_keep_one_admin before update on public.staff
   for each row execute function private.keep_one_admin();
 
@@ -240,33 +250,37 @@ create table private.setup_codes (
   only_kind     public.place_kind,
   created_at    timestamptz not null default now(),
   cancelled_at  timestamptz,
-  -- The first person to use it, and when. It is theirs alone from then on.
-  used_email    text,
-  used_name     text,
-  used_at       timestamptz,
-  expires_at    timestamptz,
+  -- The email it was typed with. It can still change until it is redeemed.
+  given_email   text,
+  given_at      timestamptz,
+  -- When the owner of that email signed in. Theirs alone from then on.
+  redeemed_at   timestamptz,
   -- The place it opened.
   place_id      bigint references public.places (id),
   finished_at   timestamptz,
-  check ((used_at is null) = (used_email is null) and (used_at is null) = (expires_at is null)),
-  check ((finished_at is null) = (place_id is null))
+  check ((given_at is null) = (given_email is null)),
+  check (redeemed_at is null or given_at is not null),
+  check ((finished_at is null) = (place_id is null)),
+  check (finished_at is null or redeemed_at is not null)
 );
 
-create index setup_codes_email_idx on private.setup_codes (used_email) where finished_at is null;
+create index setup_codes_email_idx on private.setup_codes (given_email) where finished_at is null;
 create index setup_codes_place_idx on private.setup_codes (place_id);
 
--- Every wrong code, by visitor (scrambled address), so guessing is stopped.
-create table private.setup_wrong_tries (
-  id        bigint generated always as identity primary key,
-  visitor   text not null,
-  tried_at  timestamptz not null default now()
+-- One line for each visitor (scrambled address) who typed a wrong code.
+create table private.setup_visitors (
+  visitor        text primary key,
+  wrong          integer not null,
+  last_wrong_at  timestamptz not null,
+  -- Set at the 3rd wrong code: nothing is looked at before this time.
+  wait_until     timestamptz
 );
 
-create index setup_wrong_tries_time_idx on private.setup_wrong_tries (tried_at, visitor);
+create index setup_visitors_time_idx on private.setup_visitors (last_wrong_at);
 
 alter table private.setup_codes       enable row level security;
-alter table private.setup_wrong_tries enable row level security;
-revoke all on private.setup_codes, private.setup_wrong_tries from public, anon, authenticated, service_role;
+alter table private.setup_visitors    enable row level security;
+revoke all on private.setup_codes, private.setup_visitors from public, anon, authenticated, service_role;
 
 
 -- ===== 7. StellaXafe makes and cancels a code ================================
@@ -337,13 +351,17 @@ grant  execute on function private.cancel_setup_code(text)                      
 
 -- ===== 8. The Worker hands in a code =========================================
 -- Before sign in, so the caller is nobody yet. The Worker proves itself with
--- the secret kept in Supabase's vault under 'app_server_secret'.
--- Answers:
---   ok            the email may now ask for a sign in code
---   not_right     no such code (or cancelled)
---   used          somebody else used it, it ran out, or its place is open
+-- the secret kept in Supabase's vault under 'app_server_secret'. Two steps:
+--   check_setup_code   is this code good? Nothing is used up.
+--   open_setup_code    the same code with the person's email, which may then
+--                      ask for a sign in code.
+-- The answers, as {"answer": ...}:
+--   ok            carry on
+--   not_right     no such code, cancelled or already redeemed (all look the
+--                 same), with tries_left
+--   wait          3 wrong codes, with the minutes left
 --   has_place     this email already works in a place
---   wait          too many wrong tries
+--   has_setup     this email has another setup to finish first
 
 create function private.is_app_server(given text)
 returns boolean
@@ -358,100 +376,157 @@ as $$
   );
 $$;
 
-create function private.open_setup_code(
-  secret text, code text, person_email text, person_name text, visitor text
-)
-returns text
+-- Looks a code up for one visitor and counts the wrong ones. When it is good
+-- the answer carries its id, and the code stays locked until the end, so two
+-- people typing it at the same moment take turns.
+create function private.try_setup_code(code text, visitor text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  who     text := private.scramble(coalesce(try_setup_code.visitor, 'unknown'));
+  seen    private.setup_visitors;
+  found_id bigint;
+  tries   integer;
+begin
+  -- One at a time for each visitor, so many tries at once are still counted.
+  perform pg_advisory_xact_lock(hashtext('setup-visitor:' || who));
+  delete from private.setup_visitors v where v.last_wrong_at < now() - interval '1 day';
+
+  select * into seen from private.setup_visitors v where v.visitor = who;
+  if seen.wait_until > now() then
+    return jsonb_build_object('answer', 'wait',
+      'minutes', ceil(extract(epoch from seen.wait_until - now()) / 60));
+  end if;
+  -- 200 wrong codes in an hour from everybody together is an attack.
+  if (select coalesce(sum(v.wrong), 0) from private.setup_visitors v
+      where v.last_wrong_at > now() - interval '1 hour') >= 200 then
+    return jsonb_build_object('answer', 'wait', 'minutes', 60);
+  end if;
+
+  select c.id into found_id from private.setup_codes c
+  where c.code_hash = private.scramble(upper(trim(try_setup_code.code)))
+    and c.cancelled_at is null and c.redeemed_at is null
+  for update;
+  if found then
+    return jsonb_build_object('answer', 'ok', 'id', found_id);
+  end if;
+
+  -- Wrong. A wait that is over, or 30 quiet minutes, starts the count again.
+  tries := case
+    when seen.wait_until is null and seen.last_wrong_at > now() - interval '30 minutes' then seen.wrong + 1
+    else 1
+  end;
+  insert into private.setup_visitors as v (visitor, wrong, last_wrong_at, wait_until)
+  values (who, tries, now(), case when tries >= 3 then now() + interval '30 minutes' end)
+  on conflict on constraint setup_visitors_pkey do update
+    set wrong = excluded.wrong, last_wrong_at = excluded.last_wrong_at, wait_until = excluded.wait_until;
+  if tries >= 3 then
+    return jsonb_build_object('answer', 'wait', 'minutes', 30);
+  end if;
+  return jsonb_build_object('answer', 'not_right', 'tries_left', 3 - tries);
+end;
+$$;
+
+create function private.check_setup_code(secret text, code text, visitor text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_app_server(secret) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  return private.try_setup_code(code, visitor) - 'id';
+end;
+$$;
+
+create function private.open_setup_code(secret text, code text, person_email text, visitor text)
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   clean_email text := lower(trim(person_email));
-  clean_code  text := upper(trim(code));
-  who         text := private.scramble(coalesce(visitor, 'unknown'));
-  row_now     private.setup_codes;
+  tried       jsonb;
 begin
   if not private.is_app_server(secret) then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
-  if clean_email is null or clean_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(clean_email) > 254
-     or person_name is null or length(trim(person_name)) not between 2 and 120 then
-    raise exception 'A name and an email are needed' using errcode = '22023';
+  if clean_email is null or clean_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(clean_email) > 254 then
+    raise exception 'An email is needed' using errcode = '22023';
   end if;
 
-  -- 10 wrong tries an hour from one visitor, 200 from everybody together.
-  delete from private.setup_wrong_tries where tried_at < now() - interval '1 day';
-  if (select count(*) from private.setup_wrong_tries t
-      where t.visitor = who and t.tried_at > now() - interval '1 hour') >= 10
-     or (select count(*) from private.setup_wrong_tries
-         where tried_at > now() - interval '1 hour') >= 200 then
-    return 'wait';
-  end if;
-
-  -- Locked, so two people typing it at the same moment cannot both have it.
-  select * into row_now from private.setup_codes
-  where code_hash = private.scramble(clean_code) and cancelled_at is null
-  for update;
-  if not found then
-    insert into private.setup_wrong_tries (visitor) values (who);
-    return 'not_right';
-  end if;
-
-  if row_now.finished_at is not null
-     or (row_now.used_at is not null
-         and (row_now.used_email <> clean_email or row_now.expires_at <= now())) then
-    return 'used';
-  end if;
+  tried := private.try_setup_code(code, visitor);
+  if tried ->> 'answer' <> 'ok' then return tried; end if;
 
   -- Somebody suspended still belongs to their place. Only a person who was
   -- removed may open another.
   if exists (select 1 from public.staff where lower(email) = clean_email and revoked_at is null)
      or exists (select 1 from public.staff_invites
                 where email = clean_email and status = 'waiting' and expires_at > now()) then
-    return 'has_place';
+    return jsonb_build_object('answer', 'has_place');
+  end if;
+  if exists (select 1 from private.setup_codes
+             where given_email = clean_email and redeemed_at is not null
+               and finished_at is null and cancelled_at is null) then
+    return jsonb_build_object('answer', 'has_setup');
   end if;
 
-  -- The 24 hours start once, at the first use, and are never made longer.
-  update private.setup_codes
-  set used_email = clean_email, used_name = trim(person_name),
-      used_at = coalesce(used_at, now()),
-      expires_at = coalesce(expires_at, now() + interval '24 hours')
-  where id = row_now.id;
-  return 'ok';
+  -- One code for one email: an earlier one never redeemed is let go.
+  update private.setup_codes set given_email = null, given_at = null
+  where given_email = clean_email and redeemed_at is null and id <> (tried ->> 'id')::bigint;
+  update private.setup_codes set given_email = clean_email, given_at = now()
+  where id = (tried ->> 'id')::bigint;
+  return jsonb_build_object('answer', 'ok');
 end;
 $$;
 
 revoke execute on function private.is_app_server(text) from public, anon, authenticated;
-revoke execute on function private.open_setup_code(text, text, text, text, text) from public, anon, authenticated;
+revoke execute on function private.try_setup_code(text, text) from public, anon, authenticated;
+revoke execute on function private.check_setup_code(text, text, text) from public, anon, authenticated;
+revoke execute on function private.open_setup_code(text, text, text, text) from public, anon, authenticated;
 
--- The one door open to somebody not signed in. It stands in a hidden schema
+-- The doors open to somebody not signed in. They stand in a hidden schema
 -- the website's API does not show, the same way as Rhema's messenger doors.
--- Without the Worker's secret it refuses before it looks at anything.
+-- Without the Worker's secret they refuse before they look at anything.
 create schema setup_door;
 revoke all on schema setup_door from public;
 grant usage on schema setup_door to anon;
 
-create function setup_door.open_code(
-  secret text, code text, person_email text, person_name text, visitor text
-)
-returns text language sql security definer set search_path = ''
-as $$ select private.open_setup_code(secret, code, person_email, person_name, visitor); $$;
+create function setup_door.check_code(secret text, code text, visitor text)
+returns jsonb language sql security definer set search_path = ''
+as $$ select private.check_setup_code(secret, code, visitor); $$;
 
-create function public.open_setup_code(
-  secret text, code text, person_email text, person_name text, visitor text
-)
-returns text language sql security invoker set search_path = ''
-as $$ select setup_door.open_code(secret, code, person_email, person_name, visitor); $$;
+create function setup_door.open_code(secret text, code text, person_email text, visitor text)
+returns jsonb language sql security definer set search_path = ''
+as $$ select private.open_setup_code(secret, code, person_email, visitor); $$;
 
-revoke execute on function setup_door.open_code(text, text, text, text, text)  from public, authenticated;
-revoke execute on function public.open_setup_code(text, text, text, text, text) from public, authenticated;
-grant  execute on function setup_door.open_code(text, text, text, text, text)  to anon;
-grant  execute on function public.open_setup_code(text, text, text, text, text) to anon;
+create function public.check_setup_code(secret text, code text, visitor text)
+returns jsonb language sql security invoker set search_path = ''
+as $$ select setup_door.check_code(secret, code, visitor); $$;
+
+create function public.open_setup_code(secret text, code text, person_email text, visitor text)
+returns jsonb language sql security invoker set search_path = ''
+as $$ select setup_door.open_code(secret, code, person_email, visitor); $$;
+
+revoke execute on function setup_door.check_code(text, text, text)          from public, authenticated;
+revoke execute on function setup_door.open_code(text, text, text, text)     from public, authenticated;
+revoke execute on function public.check_setup_code(text, text, text)        from public, authenticated;
+revoke execute on function public.open_setup_code(text, text, text, text)   from public, authenticated;
+grant  execute on function setup_door.check_code(text, text, text)          to anon;
+grant  execute on function setup_door.open_code(text, text, text, text)     to anon;
+grant  execute on function public.check_setup_code(text, text, text)        to anon;
+grant  execute on function public.open_setup_code(text, text, text, text)   to anon;
 
 
 -- ===== 9. Who may make a sign in account =====================================
--- An invited person (as before), or the person using a setup code now.
+-- An invited person (as before), or the person whose email came with a good
+-- setup code.
 
 create function private.has_open_setup(person_email text)
 returns boolean
@@ -462,8 +537,8 @@ set search_path = ''
 as $$
   select exists (
     select 1 from private.setup_codes
-    where used_email = lower(trim(person_email))
-      and finished_at is null and cancelled_at is null and expires_at > now()
+    where given_email = lower(trim(person_email))
+      and finished_at is null and cancelled_at is null
   );
 $$;
 
@@ -511,35 +586,44 @@ $$;
 
 revoke execute on function private.new_place(text, public.place_kind) from public, anon, authenticated;
 
--- The signed in person's own setup, or null: who they said they are, what
--- the code was paid for, and which kinds can be opened today.
+-- The signed in person's own setup, or null: what the code was paid for, and
+-- which kinds can be opened today. The first time it is asked, the code is
+-- redeemed: the email is proved to be theirs, and the code works for nobody
+-- again. After that it answers the same on any phone they sign in on.
 create function private.my_setup()
 returns jsonb
-language sql
-stable
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object(
-    'name', c.used_name,
-    'only_kind', c.only_kind,
+declare
+  code private.setup_codes;
+begin
+  if exists (select 1 from public.staff s
+             where s.id = (select auth.uid()) and s.revoked_at is null) then
+    return null;
+  end if;
+  select c.* into code from private.setup_codes c
+  join auth.users u on lower(u.email) = c.given_email
+  where u.id = (select auth.uid()) and c.finished_at is null and c.cancelled_at is null
+  order by c.redeemed_at nulls last, c.given_at desc
+  limit 1
+  for update of c;
+  if not found then return null; end if;
+  update private.setup_codes set redeemed_at = now() where id = code.id and redeemed_at is null;
+  return jsonb_build_object(
+    'only_kind', code.only_kind,
     'open_kinds', (select jsonb_agg(k) from unnest(enum_range(null::public.place_kind)) k
-                   where private.kind_is_open(k)),
-    'expires_at', c.expires_at
-  )
-  from private.setup_codes c
-  join auth.users u on lower(u.email) = c.used_email
-  where u.id = (select auth.uid())
-    and c.finished_at is null and c.cancelled_at is null and c.expires_at > now()
-    and not exists (select 1 from public.staff s where s.id = u.id and s.revoked_at is null)
-  order by c.used_at desc
-  limit 1;
+                   where private.kind_is_open(k))
+  );
+end;
 $$;
 
--- Answers done, not_open (no code, or it ran out), has_place, kind_not_open
--- or kind_not_paid. A second tap answers done and makes nothing.
+-- Answers done, not_open (no code, or it was cancelled), has_place,
+-- kind_not_open or kind_not_paid. A second tap answers done and makes nothing.
 create function private.finish_setup(
-  place_name text, place public.place_kind, place_state text default null, place_phone text default null
+  person_name text, place_name text, place public.place_kind,
+  place_state text default null, place_phone text default null
 )
 returns text
 language plpgsql
@@ -556,13 +640,16 @@ begin
   if me_id is null then
     raise exception 'Not signed in' using errcode = '42501';
   end if;
+  if person_name is null or length(trim(person_name)) not between 2 and 120 then
+    raise exception 'A name is needed' using errcode = '22023';
+  end if;
   perform pg_advisory_xact_lock(hashtext('setup:' || me_id::text));
   select lower(email) into my_mail from auth.users where id = me_id;
 
   select * into mine from public.staff where id = me_id for update;
   if found and mine.revoked_at is null then
     if exists (select 1 from private.setup_codes
-               where place_id = mine.place_id and used_email = my_mail
+               where place_id = mine.place_id and given_email = my_mail
                  and finished_at > now() - interval '10 minutes') then
       return 'done';
     end if;
@@ -570,8 +657,8 @@ begin
   end if;
 
   select * into code from private.setup_codes
-  where used_email = my_mail and finished_at is null and cancelled_at is null and expires_at > now()
-  order by used_at desc limit 1
+  where given_email = my_mail and redeemed_at is not null and finished_at is null and cancelled_at is null
+  order by redeemed_at limit 1
   for update;
   if not found then return 'not_open'; end if;
   if code.only_kind is not null and code.only_kind <> place then return 'kind_not_paid'; end if;
@@ -584,7 +671,7 @@ begin
 
   if mine.id is null then
     insert into public.staff (id, place_id, full_name, email, role)
-    values (me_id, new_id, code.used_name, my_mail, 'admin');
+    values (me_id, new_id, trim(person_name), my_mail, 'admin');
   else
     -- Removed from another place before: that place keeps the name.
     insert into public.past_staff (place_id, staff_id, full_name, role)
@@ -592,7 +679,7 @@ begin
     on conflict (place_id, staff_id)
       do update set full_name = excluded.full_name, role = excluded.role, moved_at = now();
     update public.staff
-    set place_id = new_id, full_name = code.used_name, role = 'admin', is_active = true,
+    set place_id = new_id, full_name = trim(person_name), role = 'admin', is_active = true,
         revoked_at = null, pin_hash = null, pin_failed_attempts = 0
     where id = me_id;
   end if;
@@ -603,24 +690,25 @@ end;
 $$;
 
 revoke execute on function private.my_setup() from public, anon;
-revoke execute on function private.finish_setup(text, public.place_kind, text, text) from public, anon;
+revoke execute on function private.finish_setup(text, text, public.place_kind, text, text) from public, anon;
 grant  execute on function private.my_setup() to authenticated;
-grant  execute on function private.finish_setup(text, public.place_kind, text, text) to authenticated;
+grant  execute on function private.finish_setup(text, text, public.place_kind, text, text) to authenticated;
 
 create function public.my_setup()
-returns jsonb language sql stable security invoker set search_path = ''
+returns jsonb language sql security invoker set search_path = ''
 as $$ select private.my_setup(); $$;
 
 create function public.finish_setup(
-  place_name text, place public.place_kind, place_state text default null, place_phone text default null
+  person_name text, place_name text, place public.place_kind,
+  place_state text default null, place_phone text default null
 )
 returns text language sql security invoker set search_path = ''
-as $$ select private.finish_setup(place_name, place, place_state, place_phone); $$;
+as $$ select private.finish_setup(person_name, place_name, place, place_state, place_phone); $$;
 
 revoke execute on function public.my_setup() from public, anon;
-revoke execute on function public.finish_setup(text, public.place_kind, text, text) from public, anon;
+revoke execute on function public.finish_setup(text, text, public.place_kind, text, text) from public, anon;
 grant  execute on function public.my_setup() to authenticated;
-grant  execute on function public.finish_setup(text, public.place_kind, text, text) to authenticated;
+grant  execute on function public.finish_setup(text, text, public.place_kind, text, text) to authenticated;
 
 
 -- ===== 11. The old way in is closed ==========================================

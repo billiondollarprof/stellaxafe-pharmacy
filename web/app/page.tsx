@@ -42,7 +42,7 @@ export default function HomePage() {
             Good {greetingWord()}, {staff.full_name}
           </h2>
           <span>
-            {roleLabel(staff.role)}
+            {roleLabel(staff.role, staff.can_admin)}
             {staff.place ? ` · ${staff.place.name}` : ''}
           </span>
         </div>

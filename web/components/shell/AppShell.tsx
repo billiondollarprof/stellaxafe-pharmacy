@@ -150,7 +150,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const client = auth.client
   if (!staff || !client) return null
 
-  const roleWords = roleLabel(staff.role)
+  const roleWords = roleLabel(staff.role, staff.can_admin)
 
   return (
     <>

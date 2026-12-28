@@ -52,7 +52,7 @@ function Medicines() {
   const auth = useAuth()
   useRightPage(auth.status, '/medicines/')
   const { client, staff: me } = auth
-  const manager = canManage(me?.role)
+  const manager = canManage(me?.role, me?.can_admin)
 
   const [lines, setLines] = useState<Medicine[] | null>(null)
   const [failed, setFailed] = useState(false)
