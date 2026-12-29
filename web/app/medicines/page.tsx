@@ -11,6 +11,9 @@
  * Two tabs, Medicines and Supplies (request 306: "So we'll have supplies
  * list"). The starter list has about 1,000 medicines and 200 supplies.
  *
+ * Under the pharmacy's own list, a search also looks in the big list of over
+ * 9,000 (request 374), and one tap puts a line from it on the own list.
+ *
  * Never: delete a medicine. A line that is no longer sold is switched off,
  * so past sales still name it. The database checks every change again.
  */
@@ -18,6 +21,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import BigList from './_parts/BigList'
 import MedicineForm from './_parts/MedicineForm'
 import styles from './_parts/medicines.module.css'
 import AppShell from '@/components/shell/AppShell'
@@ -261,7 +265,7 @@ function Medicines() {
         {lines && found.length === 0 ? (
           <p className={styles.muted}>
             {typed.trim()
-              ? 'Nothing starts with those letters.'
+              ? 'Not on your list yet.'
               : supplies
                 ? 'No supplies yet.'
                 : 'No medicines yet.'}
@@ -317,6 +321,15 @@ function Medicines() {
             )
           })}
         </div>
+
+        {lines ? (
+          <BigList
+            client={client}
+            typed={typed}
+            kind={tab}
+            onAdded={(name) => void saved(name, `${name} is on your list.`, tab)}
+          />
+        ) : null}
       </div>
     </AppShell>
   )

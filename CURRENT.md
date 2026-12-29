@@ -50,7 +50,18 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    GitHub's checks run again since then. No key, token or real setup code is in
    its history (searched the same day). He has been told.
 
+4. **The big medicine list** (request 374, 2026-12-29): two migrations,
+   `..._big_medicine_list` and `..._big_medicine_lines`, on the feature branch
+   only. They wait for his yes before testing. Prescription medicines
+   (tramadol, codeine, diazepam) are in it. The register marks each product 1
+   or 2, which looks like prescription only and over the counter; asked him
+   whether the app should show it.
+
 ## Decided
+
+- 2026-12-29 (request 374): returns up to 24 hours, by the seller or the
+  admin, and a place may choose shorter. The customer's screen has its own
+  address. Finding the medicines is our job, not the shop's (plan part 4).
 
 - 2026-12-22 (request 357, AmaraMed): one app; what a place is, chosen at setup,
   decides what it can ever use. Order: 1 setup, 2 pharmacy shop, 3 pharmacy

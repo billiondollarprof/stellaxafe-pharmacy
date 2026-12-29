@@ -55,6 +55,22 @@ const line = (id, name, strength, unit, more = {}) => ({
   barcodes: [],
   ...more,
 })
+// What the big list answers for the letters "par".
+const big = (id, name, ingredient, strength, unit, card, pack) => ({
+  id,
+  name,
+  ingredient,
+  strength,
+  unit,
+  kind: 'medicine',
+  per_card: card,
+  per_pack: pack,
+})
+const BIG_LIST = [
+  big(901, 'Paramol', 'Paracetamol', '500 mg', 'tablet', 10, 100),
+  big(902, 'Emzor Paracetamol', 'Paracetamol', '125 mg/5 ml syrup, 60 ml', 'bottle', null, null),
+  big(903, 'Panadol Extra', 'Paracetamol + Caffeine', '500/65 mg', 'tablet', 10, 100),
+]
 const MEDICINES = [
   line(1, 'Amoxicillin', '250 mg', 'capsule'),
   line(2, 'Amoxicillin', '500 mg', 'capsule', { barcodes: [{ code: '6151100012345' }] }),
@@ -154,6 +170,14 @@ module.exports.SCREENS = [
     role: 'sales',
     extra: { 'rest/v1/medicines': MEDICINES },
     mustSee: ['Add a medicine'],
+  },
+  // The big list (request 374): what is not on the own list yet.
+  {
+    path: '/medicines/',
+    waitFor: 'Paracetamol',
+    type: 'par',
+    extra: { 'rest/v1/medicines': MEDICINES, 'rpc/search_catalogue': BIG_LIST },
+    mustSee: ['Add from the big list', 'Panadol Extra', 'Paracetamol + Caffeine'],
   },
   {
     path: '/medicines/?tab=supplies',

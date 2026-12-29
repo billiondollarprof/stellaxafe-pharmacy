@@ -4,6 +4,7 @@
  * and the nearest names that voice offers.
  */
 import { describe, expect, it } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   distance,
   findByBarcode,
@@ -11,6 +12,7 @@ import {
   groupMedicines,
   lineState,
   lineWords,
+  loadMedicines,
   nearestNames,
   type Medicine,
 } from './medicines'
@@ -64,8 +66,34 @@ describe('findGroups', () => {
       'Ampicillin and cloxacillin',
     ])
   })
+  it('finds a brand by what is in it, last', () => {
+    const brands = groupMedicines([
+      line({ id: 1, name: 'Panadol', ingredient: 'Paracetamol' }),
+      line({ id: 2, name: 'Paracetamol' }),
+    ])
+    expect(findGroups(brands, 'para').map((group) => group.name)).toEqual([
+      'Paracetamol',
+      'Panadol',
+    ])
+  })
   it('shows everything when nothing is typed', () => {
     expect(findGroups(groups, '  ')).toHaveLength(4)
+  })
+})
+
+describe('loadMedicines', () => {
+  it('reads past the first 1,000 rows', async () => {
+    const rows = Array.from({ length: 1278 }, (_, id) => line({ id }))
+    const query = {
+      select: () => query,
+      order: () => query,
+      range: async (from: number, to: number) => ({
+        data: rows.slice(from, to + 1),
+        error: null,
+      }),
+    }
+    const client = { from: () => query } as unknown as SupabaseClient
+    expect(await loadMedicines(client)).toHaveLength(1278)
   })
 })
 

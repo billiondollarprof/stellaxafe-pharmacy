@@ -250,6 +250,11 @@ async function shoot(page, folder, name) {
 // record section by its heading (request 228a). Every check uses this, so
 // a form that shows only after a choice is still checked.
 async function pressFirst(page, screen) {
+  // Letters typed into the search box, then a moment for the answer.
+  if (screen.type) {
+    await page.getByRole('searchbox').first().fill(screen.type)
+    await page.waitForTimeout(500)
+  }
   if (!screen.press) return
   const button = page.getByRole('button', { name: screen.press, exact: true }).first()
   if (await button.count()) {

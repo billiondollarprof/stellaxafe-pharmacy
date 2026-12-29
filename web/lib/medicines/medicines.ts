@@ -40,6 +40,8 @@ export type MedicineKind = 'medicine' | 'supply'
 export type Medicine = {
   id: number
   name: string
+  // What is in it, so "paracetamol" finds Panadol too.
+  ingredient?: string | null
   strength: string | null
   unit: MedicineUnit
   kind: MedicineKind
@@ -143,17 +145,26 @@ export function lineState(line: Medicine): 'off' | 'pending' | 'unchecked' | nul
 }
 
 // ===== 3. Reading the list =====
+const PAGE = 1000
+
 export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]> {
-  const { data, error } = await client
-    .from('medicines')
-    .select(
-      'id, name, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
-    )
-    .order('name')
-    .order('strength')
-    .limit(5000)
-  if (error) throw new Error('The medicine list could not be read.')
-  return (data ?? []) as Medicine[]
+  // Supabase gives at most 1,000 rows at a time, and a pharmacy starts with
+  // more, so the list is read in pages until a page is not full.
+  const all: Medicine[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client
+      .from('medicines')
+      .select(
+        'id, name, ingredient, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+      )
+      .order('name')
+      .order('strength')
+      .order('id')
+      .range(from, from + PAGE - 1)
+    if (error) throw new Error('The medicine list could not be read.')
+    all.push(...((data ?? []) as Medicine[]))
+    if ((data ?? []).length < PAGE) return all
+  }
 }
 
 // Lines with the same name (any letter case) become one menu, A to Z.
@@ -169,6 +180,12 @@ export function groupMedicines(lines: Medicine[]): MedicineGroup[] {
 }
 
 // ===== 4. Finding a medicine =====
+// The start of the text, or of any word in it.
+function hasWord(text: string, letters: string): boolean {
+  const lower = text.toLowerCase()
+  return lower.startsWith(letters) || lower.split(/[\s-]+/).some((word) => word.startsWith(letters))
+}
+
 // Search: names that start with the letters first, then names with a word
 // that starts with them ("clav" finds "Amoxicillin and clavulanic acid").
 export function findGroups(groups: MedicineGroup[], typed: string): MedicineGroup[] {
@@ -176,14 +193,15 @@ export function findGroups(groups: MedicineGroup[], typed: string): MedicineGrou
   if (!letters) return groups
   const starts = groups.filter((group) => group.name.toLowerCase().startsWith(letters))
   const words = groups.filter(
-    (group) =>
-      !group.name.toLowerCase().startsWith(letters) &&
-      group.name
-        .toLowerCase()
-        .split(/[\s-]+/)
-        .some((word) => word.startsWith(letters)),
+    (group) => !group.name.toLowerCase().startsWith(letters) && hasWord(group.name, letters),
   )
-  return [...starts, ...words]
+  // Last, by what is in it: "paracetamol" finds Panadol.
+  const inside = groups.filter(
+    (group) =>
+      !hasWord(group.name, letters) &&
+      group.lines.some((line) => hasWord(line.ingredient ?? '', letters)),
+  )
+  return [...starts, ...words, ...inside]
 }
 
 // A barcode: the line it was taught to, if any.

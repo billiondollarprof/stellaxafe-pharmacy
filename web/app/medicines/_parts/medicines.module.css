@@ -29,6 +29,13 @@
   flex: 1 1 auto;
 }
 
+/* What is in a medicine, under its name in the big list. */
+.inside {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+
 .muted {
   color: var(--mut);
   margin: 0;

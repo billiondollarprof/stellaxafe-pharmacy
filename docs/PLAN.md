@@ -124,6 +124,28 @@ Anthony, 2026-12-08. Built after the medicine list, stock and walk in sales
 8. **Patient details** that come with a prescription are kept by default; the
    owner can switch this off.
 
+**How a real shop works (request 374, his visit and answers, 2026-12-29).**
+Built in this order:
+
+1. **Finding a medicine.** One big list every shop searches (over 9,000, from
+   NAFDAC's public register, `ops/medicine_catalogue.py`), so nobody types a
+   name. A line joins the shop's own list when they choose it. What a shop
+   adds itself stays on its own list. Then scan and voice.
+2. **Deliveries.** Check what came against the supplier's list, and count
+   what is on the shelf before adding. Pick the medicine, the best before
+   date, the number; the app keeps the entry date itself. A delivery is
+   50 to 100 different items.
+3. **Selling, with the customer's screen.** The nearest expiry goes first.
+   The customer's screen has its own address, installs by itself, and shows
+   the sale as it is typed. It clears after payment; the sale stays in history.
+4. **Returns.** From the history, by the medicine sold, by the person who sold
+   it or the admin. Up to 24 hours, then refused. A place may choose a shorter
+   time, or none once the customer has left.
+5. **Closing the day.** What each seller sold against the money they have:
+   short or over, by name. The admin decides what happens about a shortage.
+
+POS payments come in by themselves through the shop's own POS account.
+
 ## 5. Made up data for the demo
 
 The demo carries a made up pharmacy with made up stock, suppliers and
