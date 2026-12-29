@@ -52,7 +52,7 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 4. **The big medicine list** (request 374, 2026-12-29): two migrations,
    `..._big_medicine_list` and `..._big_medicine_lines`, on the feature branch
-   only. They wait for his yes before testing. A small orange "Prescription
+   only. On the testing database since 2026-12-29. A small orange "Prescription
    only" shows under such a medicine (his yes, 2026-12-29), a reminder that
    never stops a sale. Only the
    strictly controlled medicines carry it (tramadol, codeine, diazepam and
@@ -60,6 +60,12 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 5. **Home and bars by role** (request 375, 2026-12-29): on testing. Which
    button goes where is in `web/components/shell/buttons.ts`. When a part is
    built, set its `ready` and it joins the bar or the menu by itself.
+
+6. **Next: stock in by expiry date** (request 374, 2026-12-29, his words in
+   Rhema's `docs/REQUESTS.md`). Search the medicine, enter the expiry date and
+   the number: that is what puts it in the store. Sold out, it leaves the store
+   list but stays in the search. Close to expiry, the app alerts. No Confirm
+   and no plain Add. Said back to him; waits for his yes, then its SQL.
 
 ## Decided
 
