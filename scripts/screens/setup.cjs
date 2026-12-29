@@ -243,10 +243,7 @@ async function thePlace(browser) {
 
   // Step 3: where. Back and forward again keeps the answers.
   await at(3)
-  check(
-    (await next.isDisabled()) && (await page.getByLabel('Country').innerText()) === 'Nigeria',
-    'step 3: Nigeria is chosen, Next waits for the rest',
-  )
+  check(await next.isDisabled(), 'step 3: Next waits for the address')
   const pick = async (box, letters, name) => {
     await page.getByLabel(box, { exact: true }).click()
     await page.getByLabel('Type to find').fill(letters)

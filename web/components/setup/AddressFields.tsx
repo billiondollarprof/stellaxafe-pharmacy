@@ -1,11 +1,11 @@
 /*
- * components/setup/AddressFields.tsx: the country, the state, the local
- * government and the street address of a place.
+ * components/setup/AddressFields.tsx: the state, the local government and the
+ * street address of a place.
  *
  * Why: Anthony, 2026-12-29 (request 357): receipts print the full address.
  * The setup asks for it, and the admin can change it later on Our place, so
- * both use these four boxes. The app opens in Nigeria only today; a country
- * is added here when its states, phone numbers and money are ready.
+ * both use these boxes. There is no country box: "Everything should just be
+ * Nigeria" (the same day). The database keeps the country as Nigeria.
  *
  * Never: keep a local government of another state after the state changes.
  */
@@ -15,7 +15,6 @@ import SearchSelect from '@/components/options/SearchSelect'
 import { localGovernments } from '@/lib/setup/local-governments'
 import { STATES, type Address } from '@/lib/setup/setup'
 
-const COUNTRIES = ['Nigeria']
 const asOptions = (names: string[]) => names.map((one) => ({ value: one, label: one }))
 
 export default function AddressFields({
@@ -31,15 +30,6 @@ export default function AddressFields({
 }) {
   return (
     <>
-      <div className={fieldClass}>
-        <label htmlFor="place-country">Country</label>
-        <SearchSelect
-          id="place-country"
-          value={value.country}
-          options={asOptions(COUNTRIES)}
-          onChange={(country) => onChange({ ...value, country })}
-        />
-      </div>
       <div className={fieldClass}>
         <label htmlFor="place-state">State</label>
         <SearchSelect

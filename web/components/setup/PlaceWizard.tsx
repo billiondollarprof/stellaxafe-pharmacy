@@ -7,7 +7,7 @@
  * how many steps... Then you click next." One question at a time:
  *   1. What the place is.
  *   2. Its name, and the name of the person opening it.
- *   3. Where it is: country, state, local government and street.
+ *   3. Where it is: state, local government and street.
  *   4. Its phone number, with the checked email and the answers to look over.
  * Back keeps every answer. Nothing is sent before the last button.
  *
