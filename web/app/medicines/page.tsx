@@ -145,6 +145,9 @@ function Medicines() {
               {STATE_WORDS[state][0]}
             </span>
           ) : null}
+          {line.prescription_only ? (
+            <small className={styles.prescription}>Prescription only</small>
+          ) : null}
         </span>
         {manager ? (
           <button
@@ -285,7 +288,13 @@ function Medicines() {
                   aria-expanded={isOpen}
                   onClick={() => setOpen(isOpen ? null : key)}
                 >
-                  <b>{group.name}</b>
+                  <span className={styles.groupName}>
+                    <b>{group.name}</b>
+                    {/* Seen without opening it, when every strength is one. */}
+                    {!isOpen && group.lines.every((line) => line.prescription_only) ? (
+                      <small className={styles.prescription}>Prescription only</small>
+                    ) : null}
+                  </span>
                   <small>
                     {supplies
                       ? count === 1

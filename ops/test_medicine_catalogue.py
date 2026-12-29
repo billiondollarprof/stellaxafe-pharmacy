@@ -2,7 +2,7 @@
 
 import unittest
 
-from medicine_catalogue import build, card_and_pack, clean_name, clean_strength
+from medicine_catalogue import build, card_and_pack, clean_name, clean_strength, count_marks, starter_marks
 
 
 def product(**over):
@@ -73,6 +73,36 @@ class TestCatalogue(unittest.TestCase):
         lines = build([product(), product(product_id=2, pack_size="10 x 10's")])
         self.assertEqual(len(lines), 1)
         self.assertEqual(lines[0]["per_pack"], "")
+
+    def test_prescription_only_follows_the_majority(self):
+        """One odd mark does not turn paracetamol into a prescription."""
+        many = [
+            product(product_id=n, product_name=f"Brand{n} Tablet", form_name="Tablet", ingredient_name="Paracetamol")
+            for n in range(6)
+        ]
+        for one in many:
+            one["marketing_category_id"] = 2
+        many[0]["marketing_category_id"] = 1
+        self.assertFalse(any(line["prescription_only"] for line in build(many)))
+
+    def test_a_single_product_keeps_its_own_mark(self):
+        """With nothing to compare to, the register's own mark is used."""
+        self.assertTrue(build([product(marketing_category_id=1)])[0]["prescription_only"])
+        self.assertFalse(build([product(marketing_category_id=2)])[0]["prescription_only"])
+
+    def test_everyday_things_are_not_marked(self):
+        """Vitamins and iron are not, but a vitamin injection is."""
+        iron = product(ingredient_name="Ferrous Sulphate; Folic Acid", marketing_category_id=1)
+        self.assertFalse(build([iron])[0]["prescription_only"])
+        shot = product(ingredient_name="Vitamin B12", form_name="Injection", pack_size="2 mL", marketing_category_id=1)
+        self.assertTrue(all(line["prescription_only"] for line in build([shot])))
+
+    def test_our_starter_list_gets_the_mark(self):
+        """By the medicine, whatever its salt, or by our own short list."""
+        two = [product(product_id=n, ingredient_name="Tramadol Hydrochloride", marketing_category_id=1) for n in (1, 2)]
+        sql = "('Tramadol', '50 mg', 'capsule', 'medicine'), ('Morphine', null, 'ampoule', 'medicine'),"
+        sql += "('Honey', null, 'bottle', 'medicine')"
+        self.assertEqual(starter_marks(sql, count_marks(two)), [("morphine", "ampoule"), ("tramadol", "capsule")])
 
 
 if __name__ == "__main__":

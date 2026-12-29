@@ -42,6 +42,8 @@ export type Medicine = {
   name: string
   // What is in it, so "paracetamol" finds Panadol too.
   ingredient?: string | null
+  // NAFDAC's mark, a reminder only: it never stops a sale.
+  prescription_only?: boolean
   strength: string | null
   unit: MedicineUnit
   kind: MedicineKind
@@ -155,7 +157,7 @@ export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]>
     const { data, error } = await client
       .from('medicines')
       .select(
-        'id, name, ingredient, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+        'id, name, ingredient, prescription_only, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
       )
       .order('name')
       .order('strength')

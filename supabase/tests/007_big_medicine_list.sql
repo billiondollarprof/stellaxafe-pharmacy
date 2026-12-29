@@ -154,4 +154,46 @@ end $$;
 reset role;
 \echo 'PASS 5: signed out people and places without medicines are refused'
 
+
+-- ===== 6. Prescription only: marked by itself, on every way in =====
+do $$
+declare
+  wrong text;
+  place bigint := private.new_place('Test Pharmacy D', 'pharmacy');
+begin
+  -- The starter list of a new pharmacy, checked against what everybody knows.
+  select string_agg(m.name || ' ' || m.unit, ', ') into wrong from public.medicines m
+  where m.place_id = place
+    and (
+      (m.name in ('Tramadol', 'Codeine', 'Diazepam', 'Morphine', 'Amoxicillin', 'Benylin with codeine')
+        and not m.prescription_only)
+      or (m.name in ('Paracetamol', 'Vitamin C', 'Panadol', 'Oral rehydration salts', 'Honey')
+        and m.unit not in ('ampoule', 'vial') and m.prescription_only)
+      or (m.kind = 'supply' and m.prescription_only)
+    );
+  if wrong is not null then raise exception 'FAIL 6: wrong mark on %', wrong; end if;
+end $$;
+update private.medicine_catalogue set prescription_only = true where name = 'Zzqtest Forte';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000007b1"}', true);
+set local role authenticated;
+do $$
+declare
+  added bigint;
+begin
+  if not (select s.prescription_only from public.search_catalogue('zzqtest forte') s) then
+    raise exception 'FAIL 6: the search does not say it';
+  end if;
+  added := public.add_from_catalogue((select s.id from public.search_catalogue('zzqtest forte') s));
+  if not (select prescription_only from public.medicines where id = added) then
+    raise exception 'FAIL 6: lost when added from the big list';
+  end if;
+  -- Typed by hand, a strength the big list does not have.
+  added := public.add_medicine('zzqtest forte', '9 mg', 'tablet', null, null);
+  if not (select prescription_only from public.medicines where id = added) then
+    raise exception 'FAIL 6: a typed line has no mark';
+  end if;
+end $$;
+reset role;
+\echo 'PASS 6: prescription only is marked by itself, and only where it belongs'
+
 rollback;

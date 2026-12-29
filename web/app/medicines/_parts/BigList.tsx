@@ -94,6 +94,9 @@ export default function BigList({
             {line.ingredient && line.ingredient.toLowerCase() !== line.name.toLowerCase() ? (
               <small className={styles.inside}>{line.ingredient}</small>
             ) : null}
+            {line.prescription_only ? (
+              <small className={styles.prescription}>Prescription only</small>
+            ) : null}
           </span>
           <button
             type="button"

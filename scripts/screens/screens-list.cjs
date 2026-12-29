@@ -65,15 +65,20 @@ const big = (id, name, ingredient, strength, unit, card, pack) => ({
   kind: 'medicine',
   per_card: card,
   per_pack: pack,
+  prescription_only: name === 'Paramol Codeine',
 })
 const BIG_LIST = [
   big(901, 'Paramol', 'Paracetamol', '500 mg', 'tablet', 10, 100),
   big(902, 'Emzor Paracetamol', 'Paracetamol', '125 mg/5 ml syrup, 60 ml', 'bottle', null, null),
+  big(904, 'Paramol Codeine', 'Paracetamol + Codeine', '500/8 mg', 'tablet', 10, 100),
   big(903, 'Panadol Extra', 'Paracetamol + Caffeine', '500/65 mg', 'tablet', 10, 100),
 ]
 const MEDICINES = [
-  line(1, 'Amoxicillin', '250 mg', 'capsule'),
-  line(2, 'Amoxicillin', '500 mg', 'capsule', { barcodes: [{ code: '6151100012345' }] }),
+  line(1, 'Amoxicillin', '250 mg', 'capsule', { prescription_only: true }),
+  line(2, 'Amoxicillin', '500 mg', 'capsule', {
+    prescription_only: true,
+    barcodes: [{ code: '6151100012345' }],
+  }),
   line(3, 'Amoxicillin and clavulanic acid', '625 mg', 'tablet', { per_card: 14, per_pack: 14 }),
   line(4, 'Artemether and lumefantrine', '80/480 mg', 'tablet', {
     per_card: 6,
@@ -177,7 +182,12 @@ module.exports.SCREENS = [
     waitFor: 'Paracetamol',
     type: 'par',
     extra: { 'rest/v1/medicines': MEDICINES, 'rpc/search_catalogue': BIG_LIST },
-    mustSee: ['Add from the big list', 'Panadol Extra', 'Paracetamol + Caffeine'],
+    mustSee: [
+      'Prescription only',
+      'Add from the big list',
+      'Panadol Extra',
+      'Paracetamol + Caffeine',
+    ],
   },
   {
     path: '/medicines/?tab=supplies',

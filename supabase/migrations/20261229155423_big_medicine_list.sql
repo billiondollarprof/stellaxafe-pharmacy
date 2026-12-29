@@ -16,6 +16,9 @@
 --     "Not checked" until the admin or pharmacist confirms it, like a starter.
 --   - The lines come in the next file, from NAFDAC's public register.
 --
+--   - "Prescription only" is a small reminder (Anthony, 2026-12-29: a shop
+--     already knows). It never stops anything.
+--
 -- Never: let a pharmacy change the big list, or read it except by searching.
 -- =============================================================================
 
@@ -31,7 +34,9 @@ create table private.medicine_catalogue (
   unit        public.medicine_unit not null,
   kind        text not null default 'medicine' check (kind in ('medicine', 'supply')),
   per_card    integer check (per_card is null or per_card between 1 and 1000),
-  per_pack    integer check (per_pack is null or per_pack between 1 and 100000)
+  per_pack    integer check (per_pack is null or per_pack between 1 and 100000),
+  -- What NAFDAC says for most products of this medicine. A reminder only.
+  prescription_only boolean not null default false
 );
 
 create unique index medicine_catalogue_one_per_strength
@@ -46,10 +51,50 @@ select s.name, s.strength, s.unit, s.kind from private.starter_medicines s order
 on conflict do nothing;
 
 
--- ===== 2. The ingredient on a pharmacy's own line =====
+-- ===== 2. The ingredient and the prescription mark on a pharmacy's own line =====
 
 alter table public.medicines add column ingredient text
   check (ingredient is null or length(ingredient) between 1 and 160);
+alter table public.medicines add column prescription_only boolean not null default false;
+
+-- What the big list says: the same name and strength, or, for a strength it
+-- does not have, the name when every line of that name says so.
+create function private.is_prescription_only(med_name text, med_strength text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select c.prescription_only from private.medicine_catalogue c
+     where lower(trim(c.name)) = lower(trim(med_name))
+       and lower(trim(coalesce(c.strength, ''))) = lower(trim(coalesce(med_strength, '')))),
+    (select bool_and(c.prescription_only) from private.medicine_catalogue c
+     where lower(trim(c.name)) = lower(trim(med_name))),
+    false);
+$$;
+
+revoke execute on function private.is_prescription_only(text, text) from public, anon, authenticated;
+
+-- Every line gets its mark by itself: the starter list of a new pharmacy, a
+-- line from the big list, and a typed one.
+create function private.mark_prescription_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  new.prescription_only := private.is_prescription_only(new.name, new.strength);
+  return new;
+end;
+$$;
+
+revoke execute on function private.mark_prescription_only() from public, anon, authenticated;
+
+create trigger medicines_prescription_mark before insert or update of name, strength on public.medicines
+  for each row execute function private.mark_prescription_only();
 
 
 -- ===== 3. Searching the big list =====
@@ -58,7 +103,8 @@ alter table public.medicines add column ingredient text
 
 create function private.search_catalogue(words text, want_kind text default 'medicine')
 returns table (id bigint, name text, ingredient text, strength text,
-               unit public.medicine_unit, kind text, per_card integer, per_pack integer)
+               unit public.medicine_unit, kind text, per_card integer, per_pack integer,
+               prescription_only boolean)
 language plpgsql
 stable
 security definer
@@ -75,7 +121,8 @@ begin
     return;
   end if;
   return query
-  select c.id, c.name, c.ingredient, c.strength, c.unit, c.kind, c.per_card, c.per_pack
+  select c.id, c.name, c.ingredient, c.strength, c.unit, c.kind, c.per_card, c.per_pack,
+         c.prescription_only
   from private.medicine_catalogue c
   where c.kind = want_kind
     and (strpos(' ' || replace(lower(c.name), '-', ' '), ' ' || replace(letters, '-', ' ')) > 0
@@ -144,7 +191,8 @@ $$;
 
 create function public.search_catalogue(words text, want_kind text default 'medicine')
 returns table (id bigint, name text, ingredient text, strength text,
-               unit public.medicine_unit, kind text, per_card integer, per_pack integer)
+               unit public.medicine_unit, kind text, per_card integer, per_pack integer,
+               prescription_only boolean)
 language sql stable security invoker set search_path = ''
 as $$ select * from private.search_catalogue(words, want_kind); $$;
 

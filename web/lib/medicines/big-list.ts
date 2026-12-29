@@ -20,6 +20,7 @@ export type BigListLine = {
   kind: MedicineKind
   per_card: number | null
   per_pack: number | null
+  prescription_only: boolean
 }
 
 // Fewer letters than this would answer half the list.

@@ -52,10 +52,13 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 4. **The big medicine list** (request 374, 2026-12-29): two migrations,
    `..._big_medicine_list` and `..._big_medicine_lines`, on the feature branch
-   only. They wait for his yes before testing. Prescription medicines
-   (tramadol, codeine, diazepam) are in it. The register marks each product 1
-   or 2, which looks like prescription only and over the counter; asked him
-   whether the app should show it.
+   only. They wait for his yes before testing. A small orange "Prescription
+   only" shows under such a medicine (his yes, 2026-12-29), a reminder that
+   never stops a sale. It follows NAFDAC's own mark, by the majority for that
+   medicine; vitamins, iron and paracetamol are left unmarked unless injected.
+5. **Home and bars by role** (request 375, 2026-12-29): on testing. Which
+   button goes where is in `web/components/shell/buttons.ts`. When a part is
+   built, set its `ready` and it joins the bar or the menu by itself.
 
 ## Decided
 
