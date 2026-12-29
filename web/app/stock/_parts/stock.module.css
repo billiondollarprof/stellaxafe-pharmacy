@@ -1,0 +1,368 @@
+/*
+ * stock.module.css: the store and Stock in. The same cards, tabs, boxes and
+ * buttons as Medicines, so the two feel like one app.
+ */
+
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.top h2 {
+  flex: 1 1 auto;
+}
+
+.prescription {
+  display: block;
+  color: var(--amb);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.good {
+  color: var(--grn);
+  margin: 0;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.tabs button {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  color: var(--mut);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--bl);
+  color: #fff;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  box-shadow:
+    0 1px 2px rgba(15, 34, 56, 0.04),
+    0 14px 30px -20px rgba(15, 34, 56, 0.3);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.group {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.groupHead {
+  font: inherit;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 10px 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.groupHead:hover {
+  background: var(--tint-2);
+}
+
+.groupHead > small {
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--mut);
+  transform: rotate(-90deg);
+  transition: transform 0.15s;
+}
+
+.groupHead[aria-expanded='true'] .arrow {
+  transform: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.button {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: #8fb4f0;
+}
+
+.primary {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.small {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.chip {
+  font: inherit;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.tick {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.tick input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+
+.tagAmber {
+  background: var(--warn-bg-1);
+  color: var(--amb);
+}
+
+.field label,
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tagRed {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red);
+}
+
+/* A medicine to tap: its name, with the strength and pack under it. */
+.name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.name small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.name .prescription {
+  color: var(--amb);
+  font-size: 11px;
+}
+
+.pickLine {
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-height: 56px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* What is left, big enough to read across a counter. */
+.left {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.left b {
+  font-size: 18px;
+}
+
+/* One line for each expiry date: the date, then how many. */
+.dates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dates li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.group .dates li {
+  padding: 10px 14px;
+}
+
+.check {
+  display: grid;
+  gap: 8px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.entryTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.wide {
+  width: 100%;
+}

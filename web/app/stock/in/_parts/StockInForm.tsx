@@ -1,0 +1,248 @@
+/*
+ * app/stock/in/_parts/StockInForm.tsx: what is left of this medicine, the
+ * expiry dates and numbers that came in, and the check before Confirm.
+ *
+ * Why: Anthony, 2026-12-29 (request 374): "the system can be showing the
+ * number that was left before... if they have multiple different expiry
+ * dates... you have to enter those expiry dates separately, and the system
+ * will have to show it... They just confirm and the system just takes it in."
+ *
+ * A pack usually shows a month and a year, which means the end of that month.
+ * The day is there for a pack that shows one, so nothing is kept past its day.
+ *
+ * Never: save without the window that shows everything entered.
+ */
+'use client'
+
+import { useEffect, useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import ExpiryEntry, { countOf, dateOf, emptyEntry, type Entry } from './ExpiryEntry'
+import type { Picked } from './FindMedicine'
+import styles from '../../_parts/stock.module.css'
+import FloatingWindow from '@/components/confirm/FloatingWindow'
+import windowStyles from '@/components/confirm/FloatingWindow.module.css'
+import { addFromBigList } from '@/lib/medicines/big-list'
+import { unitWord } from '@/lib/medicines/medicines'
+import {
+  countWords,
+  daysLeft,
+  expiryWords,
+  joinBatches,
+  loadStock,
+  stockIn,
+  type InStore,
+} from '@/lib/stock/stock'
+
+export default function StockInForm({
+  client,
+  medicine,
+  onSaved,
+  onCancel,
+}: {
+  client: SupabaseClient
+  medicine: Picked
+  onSaved: (words: string) => void
+  onCancel: () => void
+}) {
+  // undefined: still being read. null: it could not be read.
+  const [before, setBefore] = useState<InStore | null | undefined>(undefined)
+  const [entries, setEntries] = useState<Entry[]>([emptyEntry(1, medicine)])
+  const [checking, setChecking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const title = `${medicine.name} ${medicine.strength ?? ''}`.trim()
+
+  // ===== 1. What was left before =====
+  useEffect(() => {
+    let current = true
+    async function read() {
+      const nothing: InStore = { medicine, total: 0, batches: [] }
+      try {
+        // Something only on the big list was never in this store.
+        const [found] = medicine.fromBigList ? [] : await loadStock(client, medicine.id)
+        if (current) setBefore(found ?? nothing)
+      } catch {
+        if (current) setBefore(null)
+      }
+    }
+    void read()
+    return () => {
+      current = false
+    }
+  }, [client, medicine])
+
+  // ===== 2. What is coming in =====
+  const whole = entries.every((one) => dateOf(one) !== undefined && countOf(one) > 0)
+  const expired = entries.some((one) => {
+    const date = dateOf(one)
+    return Boolean(date) && daysLeft(date!) < 0
+  })
+  const coming = whole
+    ? joinBatches(
+        entries.map((one) => ({ expires_on: dateOf(one) ?? null, remaining: countOf(one) })),
+      )
+    : []
+  const total = coming.reduce((sum, one) => sum + one.remaining, 0)
+  const after = joinBatches([...(before?.batches ?? []), ...coming])
+
+  // ===== 3. Confirm =====
+  async function confirm() {
+    setBusy(true)
+    setProblem(null)
+    let id = medicine.id
+    if (medicine.fromBigList) {
+      const added = await addFromBigList(client, medicine.id)
+      if ('problem' in added) {
+        setBusy(false)
+        setProblem(added.problem)
+        return
+      }
+      id = added.id
+    }
+    const failed = await stockIn(
+      client,
+      id,
+      coming.map((one) => ({ expires_on: one.expires_on, count: one.remaining })),
+    )
+    setBusy(false)
+    if (failed) setProblem(failed)
+    else onSaved(`${title}: ${countWords(total, medicine)} added to the store.`)
+  }
+
+  // ===== 4. The screen =====
+  return (
+    <>
+      <div className={styles.card}>
+        <h3>{title}</h3>
+        <p className={styles.muted}>
+          {[
+            unitWord(medicine.unit),
+            medicine.per_card && `${medicine.per_card} a card`,
+            medicine.per_pack && `${medicine.per_pack} a pack`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        {medicine.prescription_only ? (
+          <small className={styles.prescription}>Prescription only</small>
+        ) : null}
+        <div className={styles.left}>
+          <span>Left in the store</span>
+          <b>
+            {before === undefined
+              ? '…'
+              : before === null
+                ? 'Could not be read'
+                : before.total === 0
+                  ? 'None'
+                  : countWords(before.total, medicine)}
+          </b>
+        </div>
+        {before && before.batches.length > 0 ? (
+          <ul className={styles.dates}>
+            {before.batches.map((one) => (
+              <li key={one.expires_on ?? 'none'}>
+                <span>{expiryWords(one.expires_on)}</span>
+                <span>{countWords(one.remaining, medicine)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      {entries.map((entry, index) => (
+        <ExpiryEntry
+          key={entry.key}
+          entry={entry}
+          medicine={medicine}
+          number={entries.length > 1 ? index + 1 : null}
+          onChange={(changed) =>
+            setEntries(entries.map((one) => (one.key === entry.key ? changed : one)))
+          }
+          onRemove={
+            entries.length > 1
+              ? () => setEntries(entries.filter((one) => one.key !== entry.key))
+              : undefined
+          }
+        />
+      ))}
+
+      <button
+        type="button"
+        className={`${styles.button} ${styles.wide}`}
+        disabled={entries.length >= 20}
+        onClick={() =>
+          setEntries([
+            ...entries,
+            emptyEntry(Math.max(...entries.map((one) => one.key)) + 1, medicine),
+          ])
+        }
+      >
+        Add another expiry date
+      </button>
+
+      <div className={styles.buttons}>
+        <button type="button" className={styles.button} onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary}`}
+          disabled={!whole || expired}
+          onClick={() => {
+            setProblem(null)
+            setChecking(true)
+          }}
+        >
+          Check and confirm
+        </button>
+      </div>
+
+      {checking ? (
+        <FloatingWindow
+          title={title}
+          why="Check it against the packs, then confirm."
+          onClose={() => (busy ? undefined : setChecking(false))}
+        >
+          <div className={styles.check}>
+            <b>Coming in: {countWords(total, medicine)}</b>
+            <ul className={styles.dates}>
+              {coming.map((one) => (
+                <li key={one.expires_on ?? 'none'}>
+                  <span>{expiryWords(one.expires_on)}</span>
+                  <span>{countWords(one.remaining, medicine)}</span>
+                </li>
+              ))}
+            </ul>
+            {before ? (
+              <p className={styles.muted}>
+                {before.total === 0
+                  ? 'None left before.'
+                  : `Left before: ${countWords(before.total, medicine)}. In the store after: ${countWords(before.total + total, medicine)}, with ${after.length} expiry ${after.length === 1 ? 'date' : 'dates'}.`}
+              </p>
+            ) : null}
+          </div>
+          {problem ? <p className={windowStyles.problem}>{problem}</p> : null}
+          <div className={windowStyles.buttons}>
+            <button
+              type="button"
+              className={windowStyles.button}
+              disabled={busy}
+              onClick={() => setChecking(false)}
+            >
+              Go back
+            </button>
+            <button
+              type="button"
+              className={`${windowStyles.button} ${windowStyles.primary}`}
+              disabled={busy}
+              onClick={() => void confirm()}
+            >
+              {busy ? 'Saving…' : 'Confirm'}
+            </button>
+          </div>
+        </FloatingWindow>
+      ) : null}
+    </>
+  )
+}

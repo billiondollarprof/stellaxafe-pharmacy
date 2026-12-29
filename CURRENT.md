@@ -61,11 +61,14 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    button goes where is in `web/components/shell/buttons.ts`. When a part is
    built, set its `ready` and it joins the bar or the menu by itself.
 
-6. **Next: stock in by expiry date** (request 374, 2026-12-29, his words in
-   Rhema's `docs/REQUESTS.md`). Search the medicine, enter the expiry date and
-   the number: that is what puts it in the store. Sold out, it leaves the store
-   list but stays in the search. Close to expiry, the app alerts. No Confirm
-   and no plain Add. Said back to him; waits for his yes, then its SQL.
+6. **Stock in by expiry date** (request 374, 2026-12-29, his words in
+   Rhema's `docs/REQUESTS.md`). Search, tap, expiry date and number, a window
+   to check it, Confirm. Two dates are two lines. Stock shows what is in the
+   store and what is close to expiry; Home alerts. "Not checked" and its
+   Confirm are gone. **Built on the feature branch; the SQL
+   (`20261229170251_stock_in.sql`) waits for his yes before testing.** Next
+   after it: counting (put a wrong number right, take expired stock off),
+   then selling, which takes the nearest date first.
 
 ## Decided
 

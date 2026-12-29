@@ -1,0 +1,56 @@
+/*
+ * QuickPick.module.css: a row of number buttons, 40px high so a finger never
+ * misses, with a box under it for a number that is not there.
+ */
+.pick {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pickLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.input:focus {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.pickButtons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  font: inherit;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}

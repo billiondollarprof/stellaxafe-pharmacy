@@ -15,8 +15,8 @@
 
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import QuickPick from './QuickPick'
 import styles from './medicines.module.css'
+import QuickPick from '@/components/options/QuickPick'
 import SearchSelect from '@/components/options/SearchSelect'
 import {
   COMMON_PER_CARD,

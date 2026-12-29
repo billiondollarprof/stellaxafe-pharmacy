@@ -3,10 +3,12 @@
  * name a row with an arrow that opens its strengths.
  *
  * Why: plan step 2 (docs/PLAN.md). Selling, stock in and orders all pick
- * from this list, so it comes first. A new pharmacy starts with about 90
- * common medicines, marked "Not checked" until the admin or pharmacist
- * confirms each one. Anybody may add a missing medicine; a line added by
- * sales or the store keeper waits for the admin or pharmacist to confirm it.
+ * from this list, so it comes first. Being on this list does not mean it is in
+ * the store: "Add to store" goes to Stock in, where the expiry date and the
+ * number do that (Anthony, 2026-12-29: "they don't really click the button to
+ * confirm the one they have"). Anybody may add a missing medicine; a line
+ * added by sales or the store keeper waits for the admin or pharmacist to
+ * confirm the name.
  *
  * Two tabs, Medicines and Supplies (request 306: "So we'll have supplies
  * list"). The starter list has about 1,000 medicines and 200 supplies.
@@ -29,6 +31,7 @@ import Icon from '@/components/shell/Icon'
 import { onChange } from '@/lib/live/changes'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
+import { canStockIn } from '@/lib/stock/stock'
 import {
   canManage,
   confirmMedicine,
@@ -49,7 +52,6 @@ type FormState =
 const STATE_WORDS = {
   off: ['Off the list', styles.tagGrey],
   pending: ['Waiting to be confirmed', styles.tagAmber],
-  unchecked: ['Not checked', styles.tagGrey],
 } as const
 
 function Medicines() {
@@ -57,6 +59,7 @@ function Medicines() {
   useRightPage(auth.status, '/medicines/')
   const { client, staff: me } = auth
   const manager = canManage(me?.role, me?.can_admin)
+  const receiver = canStockIn(me?.role, me?.can_admin)
 
   const [lines, setLines] = useState<Medicine[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -68,7 +71,8 @@ function Medicines() {
     router.replace(kind === 'supply' ? '/medicines/?tab=supplies' : '/medicines/')
   const [typed, setTyped] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const [form, setForm] = useState<FormState>(null)
+  // Stock in sends somebody here with ?add=1 when a medicine is on no list.
+  const [form, setForm] = useState<FormState>(params.get('add') ? { kind: 'new' } : null)
   const [message, setMessage] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -162,13 +166,23 @@ function Medicines() {
             Change
           </button>
         ) : null}
-        {manager && (state === 'pending' || state === 'unchecked') ? (
+        {manager && state === 'pending' ? (
           <button
             type="button"
-            className={`${styles.button} ${styles.small} ${styles.primary}`}
+            className={`${styles.button} ${styles.small}`}
             onClick={() => void confirm(line)}
           >
             Confirm
+          </button>
+        ) : null}
+        {receiver && line.is_active ? (
+          <button
+            type="button"
+            className={`${styles.button} ${styles.small} ${styles.primary}`}
+            aria-label={`Add ${line.name} ${line.strength ?? ''}`.trim() + ' to store'}
+            onClick={() => router.push(`/stock/in/?medicine=${line.id}`)}
+          >
+            Add to store
           </button>
         ) : null}
       </div>
@@ -336,7 +350,12 @@ function Medicines() {
             client={client}
             typed={typed}
             kind={tab}
-            onAdded={(name) => void saved(name, `${name} is on your list.`, tab)}
+            toStore={receiver}
+            onAdded={(name, id) =>
+              receiver
+                ? router.push(`/stock/in/?medicine=${id}`)
+                : void saved(name, `${name} is on your list.`, tab)
+            }
           />
         ) : null}
       </div>

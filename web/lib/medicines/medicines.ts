@@ -139,10 +139,9 @@ export function lineWords(line: Medicine): string {
 }
 
 // The small word on a line that is not settled yet.
-export function lineState(line: Medicine): 'off' | 'pending' | 'unchecked' | null {
+export function lineState(line: Medicine): 'off' | 'pending' | null {
   if (!line.is_active) return 'off'
   if (line.status === 'pending') return 'pending'
-  if (line.source === 'starter' && !line.confirmed_at) return 'unchecked'
   return null
 }
 

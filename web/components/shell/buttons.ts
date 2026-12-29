@@ -51,7 +51,7 @@ const STOCK: Button = {
   icon: 'box',
   label: 'Stock',
   colour: '#7e57c2',
-  ready: false,
+  ready: true,
   part: 'medicines',
 }
 const STOCK_IN: Button = {
@@ -59,7 +59,7 @@ const STOCK_IN: Button = {
   icon: 'download',
   label: 'Stock in',
   colour: '#fb8c00',
-  ready: false,
+  ready: true,
   part: 'medicines',
 }
 const ORDERS: Button = {
@@ -128,8 +128,12 @@ export const QUICK: Record<string, Button[]> = {
   store_keeper: [ORDERS, MEDICINES, STOCK, STOCK_IN],
 }
 
-// The store keeper never sells (Anthony, 2026-12-08).
-const NOT_FOR: Record<string, Button[]> = { store_keeper: [SELL, HISTORY, RETURNS] }
+// The store keeper never sells (Anthony, 2026-12-08), and sales see what is
+// in the store but do not put it there.
+const NOT_FOR: Record<string, Button[]> = {
+  store_keeper: [SELL, HISTORY, RETURNS],
+  sales: [STOCK_IN],
+}
 
 // ===== 4. What this person sees =====
 type Person = { role: string; can_admin: boolean; place?: { kind: string } | null }
@@ -139,6 +143,8 @@ type Person = { role: string; can_admin: boolean; place?: { kind: string } | nul
 function allowed(person: Person, button: Button): boolean {
   if (button.part && !hasPart(person.place?.kind, button.part)) return false
   if (button.adminOnly && !person.can_admin) return false
+  // Admin access lets anybody put stock in.
+  if (button === STOCK_IN && person.can_admin) return true
   return !NOT_FOR[person.role]?.includes(button)
 }
 

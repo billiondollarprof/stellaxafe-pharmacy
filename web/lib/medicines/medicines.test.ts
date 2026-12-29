@@ -112,10 +112,10 @@ describe('words on a line', () => {
     )
     expect(lineWords(line({ strength: null, unit: 'bottle' }))).toBe('No strength · bottle')
   })
-  it('marks lines that are off, pending, or from the starter list unchecked', () => {
+  it('marks lines that are off or pending, and nothing from the starter list', () => {
     expect(lineState(line({ is_active: false }))).toBe('off')
     expect(lineState(line({ status: 'pending' }))).toBe('pending')
-    expect(lineState(line({ source: 'starter' }))).toBe('unchecked')
+    expect(lineState(line({ source: 'starter' }))).toBe(null)
     expect(lineState(line({ source: 'starter', confirmed_at: '2026-12-08' }))).toBeNull()
   })
 })

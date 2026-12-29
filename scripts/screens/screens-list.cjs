@@ -113,11 +113,49 @@ const MEDICINES = [
   }),
 ]
 
+// What is in the made up store: three dates of one medicine, one past its
+// date, and gloves with none.
+const daysOn = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+const batch = (medicineId, expires_on, remaining) => ({
+  medicine_id: medicineId,
+  expires_on,
+  remaining,
+  medicine: MEDICINES.find((one) => one.id === medicineId),
+})
+const STORE = [
+  batch(2, daysOn(40), 120),
+  batch(2, '2028-06-30', 200),
+  batch(2, '2029-01-31', 100),
+  batch(6, daysOn(-3), 12),
+  batch(7, '2028-03-31', 24),
+  batch(11, null, 6),
+]
+module.exports.STORE = STORE
+module.exports.MEDICINES = MEDICINES
+const HOME = {
+  'rest/v1/stock_batches': STORE,
+  'rest/v1/places': [{ id: 1, expiry_alert_days: 90 }],
+}
+const ONE = {
+  'rest/v1/medicines': MEDICINES,
+  'rest/v1/stock_batches': STORE.filter((one) => one.medicine_id === 2),
+}
+
 module.exports.SCREENS = [
   // Home is different for every role.
-  { path: '/', waitFor: 'Made Up Pharmacy', mustSee: ['Sell', 'Reports', 'Not checked yet'] },
+  {
+    path: '/',
+    waitFor: 'Made Up Pharmacy',
+    extra: HOME,
+    mustSee: ['Sell', 'Reports', 'In the store', 'close to expiry.'],
+  },
   { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Stock in'] },
-  { path: '/', waitFor: 'Made Up Pharmacy', role: 'sales', mustSee: ['Sell', 'Returns'] },
+  {
+    path: '/',
+    waitFor: 'Made Up Pharmacy',
+    role: 'sales',
+    mustSee: ['Sell', 'Returns', 'Medicines on the list'],
+  },
   {
     path: '/',
     waitFor: 'Made Up Pharmacy',
@@ -160,7 +198,7 @@ module.exports.SCREENS = [
     waitFor: 'Paracetamol',
     press: 'Paracetamol 2 strengths',
     extra: { 'rest/v1/medicines': MEDICINES },
-    mustSee: ['125 mg/5 ml', 'Add another strength', 'Change'],
+    mustSee: ['125 mg/5 ml', 'Add another strength', 'Change', 'Add to store'],
   },
   {
     path: '/medicines/',
@@ -202,6 +240,41 @@ module.exports.SCREENS = [
     press: 'Add a supply',
     extra: { 'rest/v1/medicines': MEDICINES },
     mustSee: ['Add a supply', 'Choose the size', 'How many in a pack'],
+  },
+  // What is in the store, one opened, and what is close to expiry (374).
+  {
+    path: '/stock/',
+    waitFor: 'Paracetamol',
+    extra: HOME,
+    mustSee: ['In the store (4)', 'Close to expiry (2)', 'Expired', 'Stock in'],
+  },
+  {
+    path: '/stock/?tab=expiry',
+    waitFor: 'Amoxicillin',
+    extra: HOME,
+    mustSee: ['Alert how many days before', '40 days left'],
+  },
+  { path: '/stock/', waitFor: 'Paracetamol', role: 'sales', extra: HOME, mustSee: ['Expired'] },
+  // Stock in: the search, then one medicine with what is left of it.
+  {
+    path: '/stock/in/',
+    waitFor: 'Supplies',
+    type: 'par',
+    extra: { 'rest/v1/medicines': MEDICINES, 'rpc/search_catalogue': BIG_LIST },
+    mustSee: ['Panadol Extra', 'Add a new medicine'],
+  },
+  {
+    path: '/stock/in/?medicine=2',
+    waitFor: 'Left in the store',
+    press: 'Add another expiry date',
+    extra: ONE,
+    mustSee: ['June 2028', '4 packs and 20 capsules', 'Expiry date 2', 'How many packs came in'],
+  },
+  {
+    path: '/stock/in/?medicine=11',
+    waitFor: 'Left in the store',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['It has no expiry date', 'None', 'How many boxes came in'],
   },
   { path: '/install/', waitFor: 'Get amaraMED on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.

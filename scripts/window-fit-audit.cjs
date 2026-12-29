@@ -13,6 +13,7 @@
  */
 const { chromium } = require('playwright')
 const { signIn, mockSupabase } = require('./screens/mock.cjs')
+const { MEDICINES, STORE } = require('./screens/screens-list.cjs')
 
 const PHARMACIST = {
   id: '00000000-0000-0000-0000-0000000000e2',
@@ -94,6 +95,29 @@ async function fit(page, label, vw, vh) {
     await page.getByRole('button', { name: 'Remove myself' }).click()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Remove myself', vw, vh))) bad++
+    await ctx.close()
+    // 4. Confirm what came in, with 6 expiry dates (request 374)
+    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
+    await signIn(ctx, { role: 'admin' })
+    page = await ctx.newPage()
+    await mockSupabase(page, { 'rest/v1/medicines': MEDICINES, 'rest/v1/stock_batches': STORE })
+    await page.goto('http://127.0.0.1:3100/stock/in/?medicine=2')
+    await page.getByText('Left in the store').waitFor({ timeout: 15000 })
+    const soon = String(new Date().getFullYear() + 2)
+    for (let n = 1; n <= 6; n++) {
+      if (n > 1) await page.getByRole('button', { name: 'Add another expiry date' }).click()
+      await page.locator(`#month-${n}`).click()
+      await page.getByRole('option').nth(n).click()
+      await page.getByRole('group', { name: 'Year' }).last().getByText(soon).click()
+      await page
+        .getByRole('group', { name: 'came in' })
+        .last()
+        .getByText('2', { exact: true })
+        .click()
+    }
+    await page.getByRole('button', { name: 'Check and confirm' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Confirm what came in', vw, vh))) bad++
     await ctx.close()
   }
   await b.close()

@@ -36,10 +36,11 @@ import { SCREENS_TO_FETCH } from './screens'
 // ===== 1. The menu =====
 // Which buttons each role gets is in buttons.ts (request 375).
 
-// Home is lit only on Home; any other item is lit on its own pages too
-// (Stock stays lit on Stock in, when it is built).
-function isHere(path: string, href: string) {
-  return href === '/' ? path === '/' : path.startsWith(href)
+// Home is lit only on Home; any other item is lit on its own pages too. Only
+// one is lit: on Stock in it is Stock in, or Stock in a bar without Stock in.
+function hereIn(path: string, bar: { href: string }[]): string | undefined {
+  const lit = bar.filter(({ href }) => (href === '/' ? path === '/' : path.startsWith(href)))
+  return lit.sort((a, b) => b.href.length - a.href.length)[0]?.href
 }
 
 // Set once the person has moved between screens in this visit.
@@ -122,6 +123,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const roleWords = roleLabel(staff.role, staff.can_admin)
 
+  const lit = hereIn(path, barFor(staff))
+
   return (
     <>
       <div className={styles.app}>
@@ -166,8 +169,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`${styles.navItem} ${isHere(path, item.href) ? styles.on : ''}`}
-                aria-current={isHere(path, item.href) ? 'page' : undefined}
+                className={`${styles.navItem} ${lit === item.href ? styles.on : ''}`}
+                aria-current={lit === item.href ? 'page' : undefined}
               >
                 <Icon name={item.icon} size={22} />
                 {item.label}

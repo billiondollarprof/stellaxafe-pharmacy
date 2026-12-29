@@ -38,7 +38,13 @@ export async function searchBigList(
   return (data ?? []) as BigListLine[]
 }
 
-export async function addFromBigList(client: SupabaseClient, id: number): Promise<string | null> {
-  const { error } = await client.rpc('add_from_catalogue', { catalogue_id: id })
-  return error ? 'It could not be added. Check the internet and try again.' : null
+// Answers the line's own number on the pharmacy's list, the old one if it was
+// there already.
+export async function addFromBigList(
+  client: SupabaseClient,
+  id: number,
+): Promise<{ id: number } | { problem: string }> {
+  const { data, error } = await client.rpc('add_from_catalogue', { catalogue_id: id })
+  if (error) return { problem: 'It could not be added. Check the internet and try again.' }
+  return { id: Number(data) }
 }

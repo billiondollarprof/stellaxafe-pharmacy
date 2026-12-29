@@ -47,9 +47,13 @@ describe('Home', () => {
 describe('the menu', () => {
   it('holds Staff for a pharmacist with admin access, and not without it', () => {
     const pharmacist = { role: 'pharmacist', can_admin: true, place: pharmacy }
-    expect(labels(menuFor(pharmacist))).toEqual(['Staff'])
+    expect(labels(menuFor(pharmacist))).toEqual(['Stock in', 'Staff'])
     expect(labels(barFor(pharmacist))).not.toContain('Staff')
-    expect(menuFor({ ...pharmacist, can_admin: false })).toEqual([])
+    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual(['Stock in'])
+  })
+  it('gives sales the stock to look at, and never Stock in', () => {
+    const sales = { role: 'sales', can_admin: false, place: pharmacy }
+    expect(labels(menuFor(sales))).toEqual(['Stock'])
   })
   it('never repeats what is in the bar', () => {
     for (const role of Object.keys(BAR)) {

@@ -1,25 +1,21 @@
 /*
  * app/medicines/_parts/BigList.tsx: what the big list has for the letters
- * typed, under the pharmacy's own medicines. One tap adds a line.
+ * typed, under the pharmacy's own medicines. One tap puts a line on the own
+ * list and goes on to its expiry date, which is what puts it in the store.
  *
  * Why: request 374 (Anthony, 2026-12-29): nobody should type a medicine's
  * name. Only what is not on the own list yet shows here.
  *
- * Never: show an old answer for new letters. A slow answer that arrives
- * after more typing is dropped.
+ * Never: say something is in the store. Only Stock in does that.
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import styles from './medicines.module.css'
-import {
-  addFromBigList,
-  LEAST_LETTERS,
-  searchBigList,
-  type BigListLine,
-} from '@/lib/medicines/big-list'
+import { addFromBigList, type BigListLine } from '@/lib/medicines/big-list'
 import { type MedicineKind, unitWord } from '@/lib/medicines/medicines'
+import { useBigList } from '@/lib/medicines/useBigList'
 
 // "500 mg · tablet · 10 a card". What is not known is left out.
 function packWords(line: BigListLine): string {
@@ -34,53 +30,33 @@ export default function BigList({
   client,
   typed,
   kind,
+  toStore,
   onAdded,
 }: {
   client: SupabaseClient
   typed: string
   kind: MedicineKind
-  onAdded: (name: string) => void
+  // Sales have no Stock in, so for them the button only adds it to the list.
+  toStore: boolean
+  onAdded: (name: string, id: number) => void
 }) {
-  const [answer, setAnswer] = useState<{ asked: string; lines: BigListLine[] } | null>(null)
+  const { lines, problem: notRead } = useBigList(client, typed, kind)
   const [adding, setAdding] = useState<number | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  const asked = `${kind}:${typed.trim().toLowerCase()}`
-  const long = typed.trim().length >= LEAST_LETTERS
+  const [notAdded, setNotAdded] = useState<string | null>(null)
+  const problem = notAdded ?? notRead
 
-  // ===== 1. Ask a moment after the typing stops =====
-  useEffect(() => {
-    if (!long) return
-    let current = true
-    const timer = window.setTimeout(async () => {
-      try {
-        const lines = await searchBigList(client, typed, kind)
-        if (!current) return
-        setAnswer({ asked, lines })
-        setProblem(null)
-      } catch {
-        if (current) setProblem('The big list could not be read. Check the internet.')
-      }
-    }, 250)
-    return () => {
-      current = false
-      window.clearTimeout(timer)
-    }
-  }, [client, typed, kind, asked, long])
-
-  // ===== 2. One tap puts it on the own list =====
+  // ===== 1. One tap puts it on the own list =====
   async function add(line: BigListLine) {
     setAdding(line.id)
-    const failed = await addFromBigList(client, line.id)
+    const answer = await addFromBigList(client, line.id)
     setAdding(null)
-    if (failed) setProblem(failed)
-    else onAdded(line.name)
+    if ('problem' in answer) setNotAdded(answer.problem)
+    else onAdded(line.name, answer.id)
   }
 
-  if (!long) return null
-  const lines = answer?.asked === asked ? answer.lines : null
   if (!problem && (!lines || lines.length === 0)) return null
 
-  // ===== 3. The lines =====
+  // ===== 2. The lines =====
   return (
     <div className={styles.card}>
       <h3>Add from the big list</h3>
@@ -101,11 +77,13 @@ export default function BigList({
           <button
             type="button"
             className={`${styles.button} ${styles.small} ${styles.primary}`}
-            aria-label={`Add ${line.name} ${line.strength ?? ''}`.trim()}
+            aria-label={
+              `Add ${line.name} ${line.strength ?? ''}`.trim() + (toStore ? ' to store' : '')
+            }
             disabled={adding !== null}
             onClick={() => void add(line)}
           >
-            Add
+            {toStore ? 'Add to store' : 'Add'}
           </button>
         </div>
       ))}

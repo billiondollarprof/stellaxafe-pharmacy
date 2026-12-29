@@ -1,6 +1,7 @@
 /*
- * app/medicines/_parts/QuickPick.tsx: up to 8 quick buttons to pick a
- * number, with "Other" to type one that is missing, and "Not known".
+ * components/options/QuickPick.tsx: up to 8 quick buttons to pick a
+ * number, with "Other" to type one that is missing, and "Not known" where
+ * not knowing is allowed (a pack size; never how many came in).
  *
  * Why: Rhema's rule, pick never type (Anthony, 2026-11-26): "Up to 8
  * choices: quick buttons... Other is always there." Card and pack sizes are
@@ -11,7 +12,7 @@
 'use client'
 
 import { useState } from 'react'
-import styles from './medicines.module.css'
+import styles from './QuickPick.module.css'
 
 // ===== 1. The buttons =====
 export default function QuickPick({
@@ -19,11 +20,13 @@ export default function QuickPick({
   choices,
   value,
   onChange,
+  notKnown = true,
 }: {
   label: string
   choices: number[]
   value: number | null
   onChange: (value: number | null) => void
+  notKnown?: boolean
 }) {
   const typedBefore = value !== null && !choices.includes(value)
   const [typing, setTyping] = useState(typedBefore)
@@ -66,17 +69,19 @@ export default function QuickPick({
         >
           Other
         </button>
-        <button
-          type="button"
-          className={styles.chip}
-          aria-pressed={!typing && value === null}
-          onClick={() => {
-            setTyping(false)
-            onChange(null)
-          }}
-        >
-          Not known
-        </button>
+        {notKnown ? (
+          <button
+            type="button"
+            className={styles.chip}
+            aria-pressed={!typing && value === null}
+            onClick={() => {
+              setTyping(false)
+              onChange(null)
+            }}
+          >
+            Not known
+          </button>
+        ) : null}
       </div>
       {typing ? (
         <input

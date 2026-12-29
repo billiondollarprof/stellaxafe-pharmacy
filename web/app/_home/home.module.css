@@ -44,7 +44,7 @@
   margin: 0;
 }
 
-/* ===== 2. Banner (closing time) ===== */
+/* ===== 2. Banner (expired, or close to expiry) ===== */
 .banner {
   display: flex;
   gap: 12px;
@@ -53,6 +53,8 @@
   border: 1px solid var(--c-ffe0a3);
   border-radius: 16px;
   padding: 12px;
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .banner div {
@@ -125,6 +127,8 @@
 .tile {
   border-top: 4px solid var(--c);
   border-radius: 16px;
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .tile b {

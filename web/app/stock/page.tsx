@@ -1,0 +1,235 @@
+/*
+ * app/stock/page.tsx: Stock. What is in the store now, each with its expiry
+ * dates, and what is close to expiry.
+ *
+ * Why: Anthony, 2026-12-29 (request 374): "the moment they finish the last
+ * one, it's no longer in the list of what is in the store... when the
+ * medicine is about expiring, the system usually alerts that the expiry date
+ * is close." The nearest date is first, because it is sold first.
+ *
+ * Never: show a medicine with none left. It is still found in Stock in.
+ */
+'use client'
+
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import AlertDays from './_parts/AlertDays'
+import styles from './_parts/stock.module.css'
+import AppShell from '@/components/shell/AppShell'
+import Icon from '@/components/shell/Icon'
+import { useRightPage } from '@/lib/auth/routes'
+import { useAuth } from '@/lib/auth/session'
+import { onChange } from '@/lib/live/changes'
+import {
+  canStockIn,
+  countWords,
+  daysLeft,
+  expiryState,
+  expiryWords,
+  loadStock,
+  readAlertDays,
+  USUAL_ALERT,
+  type InStore,
+} from '@/lib/stock/stock'
+
+function Stock() {
+  const auth = useAuth()
+  useRightPage(auth.status, '/stock/')
+  const { client, staff } = auth
+  const router = useRouter()
+  // The tab is kept in the address, so a refresh and Home's alert open it.
+  const closeTab = useSearchParams().get('tab') === 'expiry'
+
+  const [store, setStore] = useState<InStore[] | null>(null)
+  const [alertDays, setAlertDays] = useState(USUAL_ALERT)
+  const [failed, setFailed] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [open, setOpen] = useState<number | null>(null)
+
+  // ===== 1. Load it, and again after each change =====
+  const load = useCallback(async () => {
+    if (!client) return
+    try {
+      const [fresh, days] = await Promise.all([loadStock(client), readAlertDays(client)])
+      setStore(fresh)
+      setAlertDays(days)
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    }
+  }, [client])
+  useEffect(() => {
+    if (auth.status !== 'ready' || !client) return
+    const timer = window.setTimeout(load, 0)
+    const stop = onChange(client, 'records', () => void load())
+    return () => {
+      window.clearTimeout(timer)
+      stop()
+    }
+  }, [auth.status, load, client])
+
+  // ===== 2. What is close to its date, or past it, nearest first =====
+  const close = useMemo(
+    () =>
+      (store ?? [])
+        .filter((one) => expiryState(one.batches[0].expires_on, alertDays))
+        .sort((a, b) =>
+          (a.batches[0].expires_on ?? '').localeCompare(b.batches[0].expires_on ?? ''),
+        ),
+    [store, alertDays],
+  )
+  const letters = typed.trim().toLowerCase()
+  const shown = (closeTab ? close : (store ?? [])).filter((one) =>
+    one.medicine.name
+      .toLowerCase()
+      .split(/[\s-]+/)
+      .some((word, index) =>
+        index === 0
+          ? one.medicine.name.toLowerCase().startsWith(letters)
+          : word.startsWith(letters),
+      ),
+  )
+
+  if (auth.status !== 'ready' || !client || !staff) return null
+
+  // "Expired", or "42 days left".
+  function dateTag(date: string | null) {
+    const state = expiryState(date, alertDays)
+    if (!state || !date) return null
+    const left = daysLeft(date)
+    return (
+      <span className={`${styles.tag} ${state === 'expired' ? styles.tagRed : styles.tagAmber}`}>
+        {state === 'expired'
+          ? 'Expired'
+          : left === 0
+            ? 'Last day today'
+            : `${left} ${left === 1 ? 'day' : 'days'} left`}
+      </span>
+    )
+  }
+
+  // ===== 3. The page =====
+  return (
+    <AppShell>
+      <div className={styles.page}>
+        <div className={styles.top}>
+          <h2>Stock</h2>
+          {canStockIn(staff.role, staff.can_admin) ? (
+            <button
+              type="button"
+              className={`${styles.button} ${styles.primary}`}
+              onClick={() => router.push('/stock/in/')}
+            >
+              Stock in
+            </button>
+          ) : null}
+        </div>
+
+        <div className={styles.tabs} role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!closeTab}
+            onClick={() => router.replace('/stock/')}
+          >
+            In the store ({store?.length ?? '·'})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={closeTab}
+            onClick={() => router.replace('/stock/?tab=expiry')}
+          >
+            Close to expiry ({store ? close.length : '·'})
+          </button>
+        </div>
+
+        {closeTab && staff.can_admin ? (
+          <AlertDays
+            client={client}
+            placeId={staff.place_id}
+            days={alertDays}
+            onSaved={setAlertDays}
+          />
+        ) : null}
+
+        <input
+          className={styles.input}
+          type="search"
+          aria-label="Find in the store"
+          placeholder="Find in the store: type the first letters"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+
+        {failed ? (
+          <p className={styles.error}>The store could not be read. Check the internet.</p>
+        ) : null}
+        {!store && !failed ? <p className={styles.muted}>Loading…</p> : null}
+        {store && shown.length === 0 ? (
+          <p className={styles.muted}>
+            {letters
+              ? 'None in the store.'
+              : closeTab
+                ? `Nothing expires in the next ${alertDays} days.`
+                : 'Nothing in the store yet. Stock in puts the first one here.'}
+          </p>
+        ) : null}
+
+        <div className={styles.list}>
+          {shown.map((one) => {
+            const isOpen = open === one.medicine.id
+            return (
+              <div key={one.medicine.id} className={styles.group}>
+                <button
+                  type="button"
+                  className={styles.groupHead}
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : one.medicine.id)}
+                >
+                  <span className={styles.name}>
+                    <b>
+                      {one.medicine.name} {one.medicine.strength}
+                    </b>
+                    <small>
+                      {countWords(one.total, one.medicine)} ·{' '}
+                      {expiryWords(one.batches[0].expires_on)}
+                    </small>
+                    {one.medicine.prescription_only ? (
+                      <small className={styles.prescription}>Prescription only</small>
+                    ) : null}
+                  </span>
+                  {dateTag(one.batches[0].expires_on)}
+                  <span className={styles.arrow}>
+                    <Icon name="chevron" size={18} />
+                  </span>
+                </button>
+                {isOpen ? (
+                  <ul className={styles.dates}>
+                    {one.batches.map((batch) => (
+                      <li key={batch.expires_on ?? 'none'}>
+                        <span>
+                          {expiryWords(batch.expires_on)} {dateTag(batch.expires_on)}
+                        </span>
+                        <span>{countWords(batch.remaining, one.medicine)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </AppShell>
+  )
+}
+
+// The address is read in the browser, so the page waits for it.
+export default function StockPage() {
+  return (
+    <Suspense fallback={null}>
+      <Stock />
+    </Suspense>
+  )
+}
