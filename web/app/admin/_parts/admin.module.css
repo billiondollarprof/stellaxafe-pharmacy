@@ -248,6 +248,13 @@
   box-shadow: 0 8px 16px -8px rgba(31, 95, 208, 0.7);
 }
 
+/* The whole width on a phone, its own width on a wide screen (request 379). */
+@media (min-width: 760px) {
+  .send {
+    justify-self: start;
+  }
+}
+
 .danger {
   color: var(--red);
   border-color: var(--c-f5c2c0);
