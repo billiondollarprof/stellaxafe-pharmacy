@@ -259,9 +259,8 @@
 
   /* On a computer the bar is on the left, so it floats beside it. */
   .soon {
-    top: 16px;
-    bottom: auto;
-    left: calc(100% + 12px);
+    bottom: 16px;
+    left: calc(100% + 16px);
     transform: none;
   }
 
