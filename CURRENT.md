@@ -72,6 +72,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **Back goes one step** (2026-12-29, request 380). A form or one medicine is a
+  step, kept in the address (`web/lib/nav/back.ts`). A tab is not. Boxes to type
+  in are 16px on phones, or an iPhone zooms in. `node scripts/phone-use-audit.cjs`.
+
 - **A wide screen gets more side by side, not wider things** (2026-12-29,
   request 379). The rules are in `docs/rules/LAYOUT.md`, numbers 10 and 11, and
   `node scripts/align-audit.cjs` measures them. The app grows on big screens

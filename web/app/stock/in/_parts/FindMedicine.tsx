@@ -6,11 +6,15 @@
  * Why: request 374 (Anthony, 2026-12-29): "they search for the medicine, and
  * once they enter the expiry date, it means they have it."
  *
- * Never: show the whole list before a letter is typed.
+ * The list is there before a letter is typed, A to Z (request 380): "someone
+ * who is new" sees at once that it is full of medicines to pick from. What was
+ * typed is kept by the page, so Back from a medicine comes back to it.
+ *
+ * Never: put the big list's thousands here before a letter is typed.
  */
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import styles from '../../_parts/stock.module.css'
@@ -30,28 +34,37 @@ export type Picked = StockMedicine & { fromBigList: boolean }
 
 // More lines than this and a person types another letter instead.
 const MOST = 40
+// How many show before a letter is typed, until "See all".
+const FIRST = 30
+
+export type Looking = { kind: MedicineKind; typed: string; all: boolean }
+export const START_LOOKING: Looking = { kind: 'medicine', typed: '', all: false }
 
 export default function FindMedicine({
   client,
   lines,
+  looking,
+  onLook,
   onPick,
 }: {
   client: SupabaseClient
   lines: Medicine[]
+  looking: Looking
+  onLook: (looking: Looking) => void
   onPick: (medicine: Picked) => void
 }) {
   const router = useRouter()
-  const [kind, setKind] = useState<MedicineKind>('medicine')
-  const [typed, setTyped] = useState('')
+  const { kind, typed, all } = looking
   const big = useBigList(client, typed, kind)
   const groups = useMemo(
     () => groupMedicines(lines.filter((line) => line.is_active && line.kind === kind)),
     [lines, kind],
   )
   const letters = typed.trim()
-  const own = letters ? findGroups(groups, letters).flatMap((group) => group.lines) : []
+  const own = findGroups(groups, letters).flatMap((group) => group.lines)
+  const most = letters ? MOST : all ? own.length : FIRST
   const found: Picked[] = [
-    ...own.slice(0, MOST).map((line) => ({ ...line, fromBigList: false })),
+    ...own.slice(0, most).map((line) => ({ ...line, fromBigList: false })),
     ...(big.lines ?? []).map((line) => ({ ...line, fromBigList: true })),
   ]
 
@@ -69,7 +82,7 @@ export default function FindMedicine({
             type="button"
             role="tab"
             aria-selected={kind === key}
-            onClick={() => setKind(key)}
+            onClick={() => onLook({ ...looking, kind: key, all: false })}
           >
             {words}
           </button>
@@ -81,11 +94,11 @@ export default function FindMedicine({
         aria-label="Find what came in"
         placeholder={
           kind === 'supply'
-            ? 'What came in? Type the first letters'
-            : 'Which medicine came in? Type the first letters'
+            ? 'Find a supply: type the first letters'
+            : 'Find a medicine: type the first letters'
         }
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => onLook({ ...looking, typed: event.target.value })}
       />
       {big.problem ? <p className={styles.error}>{big.problem}</p> : null}
 
@@ -115,6 +128,22 @@ export default function FindMedicine({
             </button>
           ))}
         </div>
+      ) : null}
+
+      {!letters && own.length > most ? (
+        <button
+          type="button"
+          className={`${styles.button} ${styles.wide}`}
+          onClick={() => onLook({ ...looking, all: true })}
+        >
+          See all {own.length.toLocaleString('en-GB')}
+        </button>
+      ) : null}
+      {!letters && own.length === 0 ? (
+        <p className={styles.muted}>
+          {kind === 'supply' ? 'No supplies on your list yet.' : 'No medicines on your list yet.'}{' '}
+          Type a name to find one.
+        </p>
       ) : null}
 
       {letters.length > 1 && (big.lines || big.problem) ? (

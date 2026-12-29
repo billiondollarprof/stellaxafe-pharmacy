@@ -8,18 +8,21 @@
  * the system just takes it in." A delivery is 50 to 100 items, so after each
  * one the search is ready for the next.
  *
- * Medicines opens this with ?medicine=<number> for one line.
+ * The medicine picked is in the address: ?medicine=<number> for one on the
+ * pharmacy's own list (Medicines opens this too), ?big=<number> for one from
+ * the big list. So Back goes to the list, one step (request 380).
  *
  * Never: put anything in the store before Confirm.
  */
 'use client'
 
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import FindMedicine, { type Picked } from './_parts/FindMedicine'
+import FindMedicine, { START_LOOKING, type Picked } from './_parts/FindMedicine'
 import StockInForm from './_parts/StockInForm'
 import styles from '../_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
+import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { loadMedicines, type Medicine } from '@/lib/medicines/medicines'
@@ -30,11 +33,17 @@ function StockIn() {
   useRightPage(auth.status, '/stock/in/')
   const { client, staff } = auth
   const router = useRouter()
-  const asked = Number(useSearchParams().get('medicine')) || null
+  const params = useSearchParams()
+  const asked = Number(params.get('medicine')) || null
+  const askedBig = Number(params.get('big')) || null
 
   const [lines, setLines] = useState<Medicine[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [picked, setPicked] = useState<Picked | null>(null)
+  // The last one picked from the big list, which this page does not hold.
+  const [fromBig, setFromBig] = useState<Picked | null>(null)
+  const [looking, setLooking] = useState(START_LOOKING)
+  // Picked from the list here, not sent by Medicines.
+  const pickedHere = useRef(false)
   const [message, setMessage] = useState<string | null>(null)
 
   // ===== 1. The pharmacy's own list, once =====
@@ -55,16 +64,35 @@ function StockIn() {
 
   if (auth.status !== 'ready' || !client || !staff) return null
   const allowed = canStockIn(staff.role, staff.can_admin)
-  // The one Medicines sent, until it is saved or cancelled.
-  const sent = asked ? lines?.find((line) => line.id === asked) : undefined
-  const medicine: Picked | null = picked ?? (sent ? { ...sent, fromBigList: false } : null)
+  const own = asked ? lines?.find((line) => line.id === asked) : undefined
+  const medicine: Picked | null = own
+    ? { ...own, fromBigList: false }
+    : askedBig && fromBig?.id === askedBig
+      ? fromBig
+      : null
 
-  // ===== 2. Back to the search, ready for the next one =====
-  function next(words: string | null) {
-    setPicked(null)
+  // ===== 2. Picking one, leaving it, and saving it =====
+  function pick(one: Picked) {
+    setMessage(null)
+    if (one.fromBigList) setFromBig(one)
+    noteMove()
+    pickedHere.current = true
+    router.push(`/stock/in/?${one.fromBigList ? 'big' : 'medicine'}=${one.id}`)
+  }
+  // The same as the Back button: to the list, or to Medicines.
+  function leave() {
+    if (hasMoved()) router.back()
+    else router.replace(oneStepUp('/stock/in/', window.location.search))
+  }
+  // Saved: the search is empty and ready for the next one.
+  function saved(words: string) {
     setMessage(words)
-    if (asked) router.replace('/stock/in/')
-    if (words) void load()
+    setLooking({ ...START_LOOKING, kind: looking.kind })
+    // Back to the list it was picked from, so Back is never pressed twice.
+    if (pickedHere.current) router.back()
+    else router.replace('/stock/in/')
+    pickedHere.current = false
+    void load()
     window.scrollTo({ top: 0 })
   }
 
@@ -90,8 +118,8 @@ function StockIn() {
             key={`${medicine.fromBigList}:${medicine.id}`}
             client={client}
             medicine={medicine}
-            onSaved={next}
-            onCancel={() => next(null)}
+            onSaved={saved}
+            onCancel={leave}
           />
         ) : lines === null ? (
           failed ? null : (
@@ -101,11 +129,9 @@ function StockIn() {
           <FindMedicine
             client={client}
             lines={lines}
-            onPick={(one) => {
-              setMessage(null)
-              setPicked(one)
-              window.scrollTo({ top: 0 })
-            }}
+            looking={looking}
+            onLook={setLooking}
+            onPick={pick}
           />
         )}
       </div>

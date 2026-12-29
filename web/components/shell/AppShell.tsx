@@ -23,6 +23,7 @@ import MainMenu from './MainMenu'
 import { barFor, menuFor } from './buttons'
 import { newVersionWaiting, screenShown } from './AppFreshness'
 import OutboxSender from '@/components/offline/OutboxSender'
+import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { syncClock } from '@/lib/time/serverTime'
 import { refreshHere } from '@/lib/live/changes'
 import AgreementGate from '@/components/legal/AgreementGate'
@@ -43,8 +44,7 @@ function hereIn(path: string, bar: { href: string }[]): string | undefined {
   return lit.sort((a, b) => b.href.length - a.href.length)[0]?.href
 }
 
-// Set once the person has moved between screens in this visit.
-let movedInApp = false
+// The screen before this one, to know when somebody has moved.
 let lastSeenPath = ''
 
 // ===== Every screen's code, fetched once while the app is idle =====
@@ -80,7 +80,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => setRefreshing(false), 700)
   }
   // The back button (request 171b): back to the previous screen of the
-  // app; when this screen was opened first (a link, a refresh), to Home.
+  // app; when this screen was opened first (a link, a refresh), one step up.
   const router = useRouter()
   // The right time, from the internet, once per visit (request 225).
   useEffect(() => {
@@ -110,12 +110,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // shell again: a flag kept inside it forgot every move and always went
   // Home (Anthony, 2026-11-10: "it always takes me straight to the home").
   useEffect(() => {
-    if (lastSeenPath && lastSeenPath !== path) movedInApp = true
+    if (lastSeenPath && lastSeenPath !== path) noteMove()
     lastSeenPath = path
   }, [path])
   function goBack() {
-    if (movedInApp) router.back()
-    else router.push('/')
+    if (hasMoved()) router.back()
+    else router.push(oneStepUp(path, window.location.search))
   }
   // A part that is not built yet says so for a moment, above the bar.
   const [soon, setSoon] = useState<string | null>(null)

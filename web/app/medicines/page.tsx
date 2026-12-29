@@ -21,7 +21,7 @@
  */
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import BigList from './_parts/BigList'
 import MedicineForm from './_parts/MedicineForm'
@@ -29,6 +29,7 @@ import styles from './_parts/medicines.module.css'
 import AppShell from '@/components/shell/AppShell'
 import Icon from '@/components/shell/Icon'
 import { onChange } from '@/lib/live/changes'
+import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { canStockIn } from '@/lib/stock/stock'
@@ -71,8 +72,35 @@ function Medicines() {
     router.replace(kind === 'supply' ? '/medicines/?tab=supplies' : '/medicines/')
   const [typed, setTyped] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  // Stock in sends somebody here with ?add=1 when a medicine is on no list.
-  const [form, setForm] = useState<FormState>(params.get('add') ? { kind: 'new' } : null)
+  // The form is a step of its own, kept in the address, so Back closes it
+  // (request 380). Stock in sends somebody here with ?add=1 when a medicine
+  // is on no list.
+  const changing = lines?.find((line) => line.id === Number(params.get('change')))
+  const strengthOf = params.get('strength')
+  const form: FormState = params.get('add')
+    ? { kind: 'new' }
+    : strengthOf
+      ? { kind: 'strength', name: strengthOf }
+      : changing
+        ? { kind: 'change', line: changing }
+        : null
+  const openedHere = useRef(false)
+  function openForm(step: 'add' | 'strength' | 'change', which: string) {
+    setMessage(null)
+    noteMove()
+    openedHere.current = form ? openedHere.current : true
+    const asked = new URLSearchParams(tab === 'supply' ? { tab: 'supplies' } : {})
+    asked.set(step, which)
+    // One form after another is still one step.
+    if (form) router.replace(`/medicines/?${asked}`)
+    else router.push(`/medicines/?${asked}`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  function closeForm() {
+    if (hasMoved()) router.back()
+    else router.replace(oneStepUp('/medicines/', window.location.search))
+    openedHere.current = false
+  }
   const [message, setMessage] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -115,8 +143,10 @@ function Medicines() {
 
   // ===== 3. After a save: read the list again and open that medicine =====
   async function saved(name: string, words: string, kind: MedicineKind) {
-    setForm(null)
-    setTab(kind)
+    // Back to the list the form was opened from; a new line on the other tab
+    // opens that tab.
+    if (openedHere.current && kind === tab) closeForm()
+    else setTab(kind)
     setTyped('')
     setProblem(null)
     setMessage(words)
@@ -157,11 +187,7 @@ function Medicines() {
           <button
             type="button"
             className={`${styles.button} ${styles.small}`}
-            onClick={() => {
-              setMessage(null)
-              setForm({ kind: 'change', line })
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
+            onClick={() => openForm('change', String(line.id))}
           >
             Change
           </button>
@@ -199,10 +225,7 @@ function Medicines() {
             <button
               type="button"
               className={`${styles.button} ${styles.primary}`}
-              onClick={() => {
-                setMessage(null)
-                setForm({ kind: 'new' })
-              }}
+              onClick={() => openForm('add', '1')}
             >
               {supplies ? 'Add a supply' : 'Add a medicine'}
             </button>
@@ -215,6 +238,7 @@ function Medicines() {
         {form ? (
           <div className={styles.card}>
             <MedicineForm
+              key={params.toString()}
               client={client}
               names={{
                 medicine: groups.medicine.map((group) => group.name),
@@ -225,7 +249,7 @@ function Medicines() {
               editing={form.kind === 'change' ? form.line : undefined}
               manager={manager}
               onSaved={(name, words, kind) => void saved(name, words, kind)}
-              onCancel={() => setForm(null)}
+              onCancel={closeForm}
             />
           </div>
         ) : null}
@@ -329,11 +353,7 @@ function Medicines() {
                       <button
                         type="button"
                         className={`${styles.button} ${styles.small}`}
-                        onClick={() => {
-                          setMessage(null)
-                          setForm({ kind: 'strength', name: group.name })
-                          window.scrollTo({ top: 0, behavior: 'smooth' })
-                        }}
+                        onClick={() => openForm('strength', group.name)}
                       >
                         {supplies ? 'Add another size' : 'Add another strength'}
                       </button>

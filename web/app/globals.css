@@ -277,6 +277,18 @@ body {
     sans-serif;
 }
 
+/* ===== A box to type in, on a phone (request 380) =====
+   An iPhone zooms the whole page in when the letters in a box are smaller
+   than 16px, and stays zoomed in after. !important, because every screen
+   styles its own boxes, and none of them may bring the zoom back. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ===== A box holding a wrong value (request 252) =====
    Anthony, 2026-11-26: "if the system refuses to save [a] number... the
    system should name it and show them in red so they make their

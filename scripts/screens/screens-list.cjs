@@ -255,7 +255,14 @@ module.exports.SCREENS = [
     mustSee: ['Alert how many days before', '40 days left'],
   },
   { path: '/stock/', waitFor: 'Paracetamol', role: 'sales', extra: HOME, mustSee: ['Expired'] },
-  // Stock in: the search, then one medicine with what is left of it.
+  // Stock in: the list before a letter is typed, the search, then one
+  // medicine with what is left of it.
+  {
+    path: '/stock/in/',
+    waitFor: 'Supplies',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Amoxicillin', 'Paracetamol'],
+  },
   {
     path: '/stock/in/',
     waitFor: 'Supplies',
