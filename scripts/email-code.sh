@@ -26,6 +26,16 @@ design=$(sed '1,/^-->/d' ops/email-templates/sign-in-code.html)
 [[ "$design" == *'{{ .Token }}'* && "$design" != *ConfirmationURL* ]] ||
   { echo "::error::The email design must hold the code, and no link."; exit 1; }
 
+# ===== 1b. Can this key send? Asked before anything changes =====
+# To Resend's own test address, so no person gets it.
+if [ -z "${SUPABASE_API:-}" ]; then
+  sent=$(curl -sS https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' \
+    -d '{"from":"amaraMED <no-reply@stellaxafe.com>","to":["delivered@resend.dev"],"subject":"amaraMED key check","text":"The key can send."}')
+  echo "$sent" | jq -e '.id' > /dev/null ||
+    { echo "::error::Resend refused this key: $(echo "$sent" | jq -r '.message // "no reason given"'). Nothing was changed."; exit 1; }
+  echo "The Resend key can send from stellaxafe.com."
+fi
+
 # ===== 2. Resend as the sender, a 6 digit code, 10 minutes =====
 # The same design for a first sign in (confirmation) and every one after.
 jq -n --arg design "$design" '{
