@@ -120,7 +120,7 @@ function Stock() {
               className={`${styles.button} ${styles.primary}`}
               onClick={() => router.push('/stock/in/')}
             >
-              Stock in
+              Receive stock
             </button>
           ) : null}
         </div>
@@ -172,7 +172,7 @@ function Stock() {
               ? 'None in the store.'
               : closeTab
                 ? `Nothing expires in the next ${alertDays} days.`
-                : 'Nothing in the store yet. Stock in puts the first one here.'}
+                : 'Nothing in the store yet. Receive stock puts the first one here.'}
           </p>
         ) : null}
 

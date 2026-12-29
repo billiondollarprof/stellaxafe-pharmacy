@@ -18,13 +18,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import styles from './medicines.module.css'
 import QuickPick from '@/components/options/QuickPick'
 import SearchSelect from '@/components/options/SearchSelect'
+import { rememberSizes } from '@/lib/stock/count-in'
 import {
   COMMON_PER_CARD,
+  COMMON_PER_CARTON,
   COMMON_PER_PACK,
   COMMON_SIZES,
   COMMON_STRENGTHS,
   UNITS,
   addMedicine,
+  unitWord,
   editMedicine,
   type Medicine,
   type MedicineForm as Form,
@@ -75,6 +78,7 @@ export default function MedicineForm({
   )
   const [perCard, setPerCard] = useState<number | null>(editing?.per_card ?? null)
   const [perPack, setPerPack] = useState<number | null>(editing?.per_pack ?? null)
+  const [perCarton, setPerCarton] = useState<number | null>(editing?.per_carton ?? null)
   const [active, setActive] = useState(editing?.is_active ?? true)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -103,7 +107,13 @@ export default function MedicineForm({
       per_pack: perPack,
     }
     if (editing) {
-      const failed = await editMedicine(client, editing.id, form, active)
+      const failed =
+        (await editMedicine(client, editing.id, form, active)) ??
+        // The carton has its own door in the database. 0 means not known.
+        (perCarton === (editing.per_carton ?? null) ||
+        (await rememberSizes(client, editing.id, { carton: perCarton ?? 0 }))
+          ? null
+          : 'The carton size was not saved. Try again.')
       setBusy(false)
       if (failed) setProblem(failed)
       else onSaved(form.name, 'Saved.', kind)
@@ -237,6 +247,15 @@ export default function MedicineForm({
         value={perPack}
         onChange={setPerPack}
       />
+
+      {editing ? (
+        <QuickPick
+          label={`How many ${unitWord(unit, 2)} in a carton`}
+          choices={COMMON_PER_CARTON}
+          value={perCarton}
+          onChange={setPerCarton}
+        />
+      ) : null}
 
       {editing ? (
         <label className={styles.tick}>

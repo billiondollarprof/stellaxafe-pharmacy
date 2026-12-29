@@ -61,7 +61,7 @@ const STOCK: Button = {
 const STOCK_IN: Button = {
   href: '/stock/in/',
   icon: 'download',
-  label: 'Stock in',
+  label: 'Receive stock',
   colour: '#fb8c00',
   ready: true,
   part: 'medicines',

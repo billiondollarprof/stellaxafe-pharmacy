@@ -51,11 +51,11 @@ describe('Home', () => {
 describe('the menu', () => {
   it('holds Admin for a pharmacist with admin access, and not without it', () => {
     const pharmacist = { role: 'pharmacist', can_admin: true, place: pharmacy }
-    expect(labels(menuFor(pharmacist))).toEqual(['Stock in', 'Admin'])
+    expect(labels(menuFor(pharmacist))).toEqual(['Receive stock', 'Admin'])
     expect(labels(barFor(pharmacist))).not.toContain('Admin')
-    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual(['Stock in'])
+    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual(['Receive stock'])
   })
-  it('gives sales the stock to look at, and never Stock in', () => {
+  it('gives sales the stock to look at, and never Receive stock', () => {
     const sales = { role: 'sales', can_admin: false, place: pharmacy }
     expect(labels(menuFor(sales))).toEqual(['Stock'])
   })

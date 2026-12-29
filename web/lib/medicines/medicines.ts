@@ -49,6 +49,7 @@ export type Medicine = {
   kind: MedicineKind
   per_card: number | null
   per_pack: number | null
+  per_carton?: number | null
   status: 'standard' | 'pending'
   source: 'pharmacy' | 'staff' | 'starter'
   is_active: boolean
@@ -128,6 +129,8 @@ export const COMMON_SIZES = [
   '24G',
 ]
 export const COMMON_PER_CARD = [4, 6, 10, 12, 14, 20, 28, 30]
+// In the smallest unit, like a pack: 10 packs of 100 tablets are 1,000.
+export const COMMON_PER_CARTON = [12, 24, 50, 100, 500, 1000]
 export const COMMON_PER_PACK = [10, 20, 30, 50, 100, 200, 500, 1000]
 
 // "500 mg · capsule · 10 a card · 100 a pack"
@@ -135,6 +138,7 @@ export function lineWords(line: Medicine): string {
   const parts = [line.strength ?? 'No strength', unitWord(line.unit)]
   if (line.per_card) parts.push(`${line.per_card} a card`)
   if (line.per_pack) parts.push(`${line.per_pack} a pack`)
+  if (line.per_carton) parts.push(`${line.per_carton.toLocaleString('en-GB')} a carton`)
   return parts.join(' · ')
 }
 
@@ -156,7 +160,7 @@ export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]>
     const { data, error } = await client
       .from('medicines')
       .select(
-        'id, name, ingredient, prescription_only, strength, unit, kind, per_card, per_pack, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+        'id, name, ingredient, prescription_only, strength, unit, kind, per_card, per_pack, per_carton, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
       )
       .order('name')
       .order('strength')

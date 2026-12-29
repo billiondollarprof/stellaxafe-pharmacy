@@ -25,6 +25,7 @@ export type StockMedicine = {
   kind: MedicineKind
   per_card: number | null
   per_pack: number | null
+  per_carton?: number | null
   prescription_only?: boolean
 }
 // One expiry date of one medicine. No date: a supply with none on it.
@@ -81,19 +82,6 @@ export function countWords(
   const over = count % size
   const inPacks = `${packs.toLocaleString('en-GB')} ${packs === 1 ? 'pack' : 'packs'}`
   return over === 0 ? inPacks : `${inPacks} and ${say(over)}`
-}
-
-// What a person can count in: packs, cards, or the unit itself.
-export type CountIn = { label: string; size: number }
-
-export function waysToCount(medicine: StockMedicine): CountIn[] {
-  const unit = unitWord(medicine.unit, 2)
-  const ways: CountIn[] = []
-  if ((medicine.per_pack ?? 0) > 1) ways.push({ label: 'Packs', size: medicine.per_pack! })
-  if ((medicine.per_card ?? 0) > 1 && medicine.per_card !== medicine.per_pack)
-    ways.push({ label: 'Cards', size: medicine.per_card! })
-  ways.push({ label: unit[0].toUpperCase() + unit.slice(1), size: 1 })
-  return ways
 }
 
 // ===== 4. Joining the lines of one medicine =====

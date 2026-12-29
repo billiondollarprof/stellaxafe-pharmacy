@@ -34,7 +34,7 @@ needed on the parts marked **ASK** before they are built.
 | Role | Can do |
 |---|---|
 | Owner | Everything, including prices, staff, reports and money |
-| Pharmacist | Stock in, orders, sales, the medicine list |
+| Pharmacist | Receive stock, orders, sales, the medicine list |
 | Sales | Sell, and see what is in stock and its price |
 | Store keeper | Receive deliveries and stock in, count the shelves; never sells |
 
@@ -58,7 +58,7 @@ next one starts.
 3. **Stock.** Each delivery is kept as a batch with its batch number,
    expiry date, cost price and selling price. What expires first is sold
    first. A low stock level per medicine. Warnings before medicines expire.
-4. **Stock in**, by the method each pharmacy prefers, simplest first:
+4. **Receive stock**, by the method each pharmacy prefers, simplest first:
    - picking from the list and typing the count;
    - scanning the barcode with the phone camera or a cheap scanner
      (under 20,000 naira);
@@ -89,7 +89,7 @@ because they come with a prescription; the owner can switch it off.
   then known for everybody in that pharmacy.
 - **Speak** the name. The app shows the 2 or 3 nearest medicines on the
   list, or just one when it heard clearly, and the person taps the right
-  one. In Stock in, many names can be said in a row; each is added as
+  one. In Receive stock, many names can be said in a row; each is added as
   "heard, please confirm" and the person confirms each line. A scanned
   barcode, a spreadsheet or a typed invoice counts as sure; a spoken line
   always waits for the person's confirm.

@@ -73,28 +73,28 @@ async function backs(browser) {
   const rows = () => page.getByRole('button', { name: /^Made Up/ })
 
   await page.goto(`${APP}/stock/`)
-  await page.getByRole('button', { name: 'Stock in', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Receive stock', exact: true }).first().click()
   await rows().first().waitFor()
-  check((await rows().count()) === 30, `Stock in opens with ${await rows().count()} lines, not 30`)
+  check(
+    (await rows().count()) === 30,
+    `Receive stock opens with ${await rows().count()} lines, not 30`,
+  )
   await page.getByRole('button', { name: 'See all 45' }).click()
   check((await rows().count()) === 45, 'See all does not show all 45')
 
   await page.getByRole('searchbox').fill('Made Up B')
   await rows().first().click()
-  await page.getByText('Left in the store').waitFor()
+  await page.getByText('How did it come?').waitFor()
   await back()
   await at('/stock/in/')
   await page.getByRole('searchbox').waitFor()
   check((await page.getByRole('searchbox').inputValue()) === 'Made Up B', 'Back lost the search')
-  await rows().first().click()
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await at('/stock/in/')
   await back()
   await at('/stock/')
 
   // Opened by a refresh: one step up, not Home.
   await page.goto(`${APP}/stock/in/?medicine=2`)
-  await page.getByText('Left in the store').waitFor()
+  await page.getByText('How did it come?').waitFor()
   await back()
   await at('/stock/in/')
 
@@ -112,7 +112,7 @@ async function backs(browser) {
   const add = page.getByRole('button', { name: /^Add Made Up A0.*to store$/ })
   if (!(await add.count())) await page.getByRole('button', { name: /^Made Up A0/ }).click()
   await add.click()
-  await page.getByText('Left in the store').waitFor()
+  await page.getByText('How did it come?').waitFor()
   await back()
   await at('/medicines/')
   await context.close()

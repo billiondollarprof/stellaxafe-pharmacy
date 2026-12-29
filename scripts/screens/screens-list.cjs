@@ -149,7 +149,7 @@ module.exports.SCREENS = [
     extra: HOME,
     mustSee: ['Sell', 'Reports', 'In the store', 'close to expiry.'],
   },
-  { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Stock in'] },
+  { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Receive stock'] },
   {
     path: '/',
     waitFor: 'Made Up Pharmacy',
@@ -160,7 +160,7 @@ module.exports.SCREENS = [
     path: '/',
     waitFor: 'Made Up Pharmacy',
     role: 'store_keeper',
-    mustSee: ['Stock in', 'Orders'],
+    mustSee: ['Receive stock', 'Orders'],
   },
   // Staff, for the admin: the list, then Invite, then Activity.
   {
@@ -246,7 +246,7 @@ module.exports.SCREENS = [
     path: '/stock/',
     waitFor: 'Paracetamol',
     extra: HOME,
-    mustSee: ['In the store (4)', 'Close to expiry (2)', 'Expired', 'Stock in'],
+    mustSee: ['In the store (4)', 'Close to expiry (2)', 'Expired', 'Receive stock'],
   },
   {
     path: '/stock/?tab=expiry',
@@ -272,16 +272,32 @@ module.exports.SCREENS = [
   },
   {
     path: '/stock/in/?medicine=2',
-    waitFor: 'Left in the store',
-    press: 'Add another expiry date',
+    waitFor: 'How did it come?',
+    press: '+ Another expiry date',
     extra: ONE,
-    mustSee: ['June 2028', '4 packs and 20 capsules', 'Expiry date 2', 'How many packs came in'],
+    mustSee: [
+      'June 2028',
+      '4 packs and 20 capsules left',
+      'Expiry date 2',
+      'Cartons',
+      'Expiry month',
+    ],
   },
   {
     path: '/stock/in/?medicine=11',
-    waitFor: 'Left in the store',
+    waitFor: 'How did it come?',
     extra: { 'rest/v1/medicines': MEDICINES },
-    mustSee: ['It has no expiry date', 'None', 'How many boxes came in'],
+    mustSee: ['It has no expiry date', 'None left', 'Boxes'],
+  },
+  // A pack size nobody has entered is asked, once (request 380).
+  {
+    path: '/stock/in/?medicine=2',
+    waitFor: 'How did it come?',
+    press: 'Cartons',
+    extra: {
+      'rest/v1/medicines': MEDICINES.map((one) => ({ ...one, per_pack: null, per_card: null })),
+    },
+    mustSee: ['are in 1 pack?', 'How many packs are in 1 carton?'],
   },
   { path: '/install/', waitFor: 'Get amaraMED on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.

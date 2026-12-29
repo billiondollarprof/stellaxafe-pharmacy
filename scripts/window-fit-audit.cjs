@@ -102,20 +102,18 @@ async function fit(page, label, vw, vh) {
     page = await ctx.newPage()
     await mockSupabase(page, { 'rest/v1/medicines': MEDICINES, 'rest/v1/stock_batches': STORE })
     await page.goto('http://127.0.0.1:3100/stock/in/?medicine=2')
-    await page.getByText('Left in the store').waitFor({ timeout: 15000 })
+    await page.getByText('How did it come?').waitFor({ timeout: 15000 })
     const soon = String(new Date().getFullYear() + 2)
     for (let n = 1; n <= 6; n++) {
-      if (n > 1) await page.getByRole('button', { name: 'Add another expiry date' }).click()
+      if (n > 1) await page.getByRole('button', { name: '+ Another expiry date' }).click()
       await page.locator(`#month-${n}`).click()
       await page.getByRole('option').nth(n).click()
-      await page.getByRole('group', { name: 'Year' }).last().getByText(soon).click()
-      await page
-        .getByRole('group', { name: 'came in' })
-        .last()
-        .getByText('2', { exact: true })
-        .click()
+      await page.locator(`#year-${n}`).click()
+      await page.getByRole('option', { name: soon }).click()
+      await page.locator(`#many-${n}`).click()
+      await page.getByRole('option', { name: '2', exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Check and confirm' }).click()
+    await page.getByRole('button', { name: 'Add to store' }).click()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Confirm what came in', vw, vh))) bad++
     await ctx.close()

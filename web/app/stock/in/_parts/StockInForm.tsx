@@ -1,11 +1,14 @@
 /*
- * app/stock/in/_parts/StockInForm.tsx: what is left of this medicine, the
+ * app/stock/in/_parts/StockInForm.tsx: Receive stock, what is left of this medicine, the
  * expiry dates and numbers that came in, and the check before Confirm.
  *
  * Why: Anthony, 2026-12-29 (request 374): "the system can be showing the
  * number that was left before... if they have multiple different expiry
  * dates... you have to enter those expiry dates separately, and the system
  * will have to show it... They just confirm and the system just takes it in."
+ *
+ * A size nobody has entered (how many in a pack or a carton) is asked once and
+ * remembered after the stock is in (request 380).
  *
  * A pack usually shows a month and a year, which means the end of that month.
  * The day is there for a pack that shows one, so nothing is kept past its day.
@@ -23,6 +26,7 @@ import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { addFromBigList } from '@/lib/medicines/big-list'
 import { unitWord } from '@/lib/medicines/medicines'
+import { cartonHolds, missingSizes, rememberSizes, sizesOf, type Way } from '@/lib/stock/count-in'
 import {
   countWords,
   daysLeft,
@@ -37,16 +41,16 @@ export default function StockInForm({
   client,
   medicine,
   onSaved,
-  onCancel,
 }: {
   client: SupabaseClient
   medicine: Picked
   onSaved: (words: string) => void
-  onCancel: () => void
 }) {
   // undefined: still being read. null: it could not be read.
   const [before, setBefore] = useState<InStore | null | undefined>(undefined)
   const [entries, setEntries] = useState<Entry[]>([emptyEntry(1, medicine)])
+  // What is known about its card, pack and carton, and what is entered here.
+  const [sizes, setSizes] = useState(sizesOf(medicine))
   const [checking, setChecking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -72,18 +76,34 @@ export default function StockInForm({
   }, [client, medicine])
 
   // ===== 2. What is coming in =====
-  const whole = entries.every((one) => dateOf(one) !== undefined && countOf(one) > 0)
+  const whole = entries.every((one) => dateOf(one) !== undefined && countOf(one, sizes) > 0)
   const expired = entries.some((one) => {
     const date = dateOf(one)
     return Boolean(date) && daysLeft(date!) < 0
   })
   const coming = whole
     ? joinBatches(
-        entries.map((one) => ({ expires_on: dateOf(one) ?? null, remaining: countOf(one) })),
+        entries.map((one) => ({ expires_on: dateOf(one) ?? null, remaining: countOf(one, sizes) })),
       )
     : []
   const total = coming.reduce((sum, one) => sum + one.remaining, 0)
   const after = joinBatches([...(before?.batches ?? []), ...coming])
+
+  // Each missing size is asked in the first entry that needs it, once.
+  function asksIn(index: number): Exclude<Way, 'unit'>[] {
+    const before = entries.slice(0, index).flatMap((one) => missingSizes(one.way, medicine))
+    return missingSizes(entries[index].way, medicine).filter((size) => !before.includes(size))
+  }
+  // A carton is answered in packs when it holds packs, and kept in the
+  // smallest unit. A new pack size changes the carton with it.
+  function setSize(which: Exclude<Way, 'unit'>, size: number | null) {
+    const holdsPacks = cartonHolds(medicine) === 'pack'
+    if (which === 'carton')
+      setSizes({ ...sizes, carton: (size && size * (holdsPacks ? (sizes.pack ?? 0) : 1)) || null })
+    else if (which === 'pack' && !medicine.per_carton && holdsPacks)
+      setSizes({ ...sizes, pack: size, carton: null })
+    else setSizes({ ...sizes, [which]: size })
+  }
 
   // ===== 3. Confirm =====
   async function confirm() {
@@ -104,6 +124,14 @@ export default function StockInForm({
       id,
       coming.map((one) => ({ expires_on: one.expires_on, count: one.remaining })),
     )
+    // Only the sizes these entries asked for.
+    const asked = new Set(entries.flatMap((one) => missingSizes(one.way, medicine)))
+    if (!failed && asked.size > 0)
+      await rememberSizes(
+        client,
+        id,
+        Object.fromEntries([...asked].map((which) => [which, sizes[which]])),
+      )
     setBusy(false)
     if (failed) setProblem(failed)
     else onSaved(`${title}: ${countWords(total, medicine)} added to the store.`)
@@ -114,28 +142,26 @@ export default function StockInForm({
     <div className={styles.stockIn}>
       <div className={styles.card}>
         <h3>{title}</h3>
-        <p className={styles.muted}>
-          {[
-            unitWord(medicine.unit),
-            medicine.per_card && `${medicine.per_card} a card`,
-            medicine.per_pack && `${medicine.per_pack} a pack`,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
         {medicine.prescription_only ? (
           <small className={styles.prescription}>Prescription only</small>
         ) : null}
         <div className={styles.left}>
-          <span>Left in the store</span>
+          <span>
+            {[
+              unitWord(medicine.unit)[0].toUpperCase() + unitWord(medicine.unit).slice(1),
+              medicine.per_pack && `${medicine.per_pack.toLocaleString('en-GB')} in a pack`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
           <b>
             {before === undefined
               ? '…'
               : before === null
-                ? 'Could not be read'
+                ? 'What is left could not be read'
                 : before.total === 0
-                  ? 'None'
-                  : countWords(before.total, medicine)}
+                  ? 'None left'
+                  : `${countWords(before.total, medicine)} left`}
           </b>
         </div>
         {before && before.batches.length > 0 ? (
@@ -156,6 +182,9 @@ export default function StockInForm({
             key={entry.key}
             entry={entry}
             medicine={medicine}
+            sizes={sizes}
+            asks={asksIn(index)}
+            onSize={setSize}
             number={entries.length > 1 ? index + 1 : null}
             onChange={(changed) =>
               setEntries(entries.map((one) => (one.key === entry.key ? changed : one)))
@@ -170,7 +199,7 @@ export default function StockInForm({
 
         <button
           type="button"
-          className={`${styles.button} ${styles.wide}`}
+          className={`${styles.button} ${styles.outline} ${styles.wide}`}
           disabled={entries.length >= 20}
           onClick={() =>
             setEntries([
@@ -179,25 +208,20 @@ export default function StockInForm({
             ])
           }
         >
-          Add another expiry date
+          + Another expiry date
         </button>
 
-        <div className={styles.buttons}>
-          <button type="button" className={styles.button} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.primary}`}
-            disabled={!whole || expired}
-            onClick={() => {
-              setProblem(null)
-              setChecking(true)
-            }}
-          >
-            Check and confirm
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary} ${styles.wide}`}
+          disabled={!whole || expired}
+          onClick={() => {
+            setProblem(null)
+            setChecking(true)
+          }}
+        >
+          Add to store
+        </button>
       </div>
 
       {checking ? (

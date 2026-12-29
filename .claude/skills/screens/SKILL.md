@@ -125,4 +125,4 @@ looking without a real database, so no patient data can reach a picture.
 Each time this skill is improved, add one dated line: what went wrong, and what changed.
 
 - 2026-12-21: log started. Earlier changes are in the git history of this folder.
-- 2026-12-29: `node scripts/phone-use-audit.cjs` added, run it with the others: Back goes one step, and no box makes an iPhone zoom in (letters under 16px). Anthony met both on his phone (request 380); screenshots showed neither.
+- 2026-12-29: `node scripts/phone-use-audit.cjs` added, run it with the others: Back goes one step, and no box makes an iPhone zoom in (letters under 16px). Anthony met the Back fault on his phone (request 380; the zoom was his own pinch, and pinching still works); screenshots showed neither.

@@ -8,7 +8,6 @@ import {
   expiryWords,
   groupStock,
   lastDay,
-  waysToCount,
   type StockMedicine,
 } from './stock'
 
@@ -49,17 +48,6 @@ describe('numbers', () => {
     expect(countWords(120, amoxicillin)).toBe('1 pack and 20 capsules')
     expect(countWords(1, amoxicillin)).toBe('1 capsule')
     expect(countWords(1500, { unit: 'bottle', per_pack: null })).toBe('1,500 bottles')
-  })
-  it('can be counted in packs, cards or the unit', () => {
-    expect(waysToCount(amoxicillin).map((one) => one.label)).toEqual(['Packs', 'Cards', 'Capsules'])
-    expect(waysToCount({ ...amoxicillin, per_card: 14, per_pack: 14 }).map((o) => o.label)).toEqual(
-      ['Packs', 'Capsules'],
-    )
-    expect(
-      waysToCount({ ...amoxicillin, unit: 'bottle', per_card: null, per_pack: 1 }).map(
-        (one) => one.label,
-      ),
-    ).toEqual(['Bottles'])
   })
 })
 

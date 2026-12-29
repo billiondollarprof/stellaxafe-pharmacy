@@ -61,7 +61,7 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    button goes where is in `web/components/shell/buttons.ts`. When a part is
    built, set its `ready` and it joins the bar or the menu by itself.
 
-6. **Stock in by expiry date** (request 374, 2026-12-29, his words in
+6. **Receive stock by expiry date** (request 374, 2026-12-29, his words in
    Rhema's `docs/REQUESTS.md`). Search, tap, expiry date and number, a window
    to check it, Confirm. Two dates are two lines. Stock shows what is in the
    store and what is close to expiry; Home alerts. "Not checked" and its
@@ -71,6 +71,12 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    then selling, which takes the nearest date first.
 
 ## Decided
+
+- **Receive stock** (2026-12-29, request 380) is the name, not "Stock in". A
+  delivery is counted as it came: packs, cards, the unit or cartons
+  (`web/lib/stock/count-in.ts`). A size nobody has entered is asked once, then
+  remembered (`remember_sizes`); the store keeper fills an empty one, only the
+  admin and the pharmacist change one. Everything is kept in the smallest unit.
 
 - **Back goes one step** (2026-12-29, request 380). A form or one medicine is a
   step, kept in the address (`web/lib/nav/back.ts`). A tab is not. Boxes to type

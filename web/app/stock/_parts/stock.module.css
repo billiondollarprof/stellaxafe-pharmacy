@@ -369,11 +369,40 @@
   min-height: 36px;
 }
 
-.two {
+/* How many, the month and the year. An open list pushes nothing beside it. */
+.three {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: end;
+  /* The month has the longest words, "06 Jun". */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+/* Three on a small phone: less room at the sides, and never on two lines. */
+.three button[aria-haspopup] {
+  font-size: 15px;
+  gap: 2px;
+  padding-inline: 9px 6px;
+  white-space: nowrap;
+}
+
+.outline {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.addDay {
+  justify-self: start;
+}
+
+/* The total in plain words. */
+.sum {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tint-3);
+  color: var(--link);
+  font-weight: 700;
 }
 
 .wide {
@@ -396,8 +425,8 @@
 }
 
 @media (min-width: 760px) {
-  .two {
-    max-width: 440px;
+  .three {
+    max-width: 520px;
   }
 
   .wide {

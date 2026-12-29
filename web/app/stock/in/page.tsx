@@ -1,5 +1,5 @@
 /*
- * app/stock/in/page.tsx: Stock in. Find the medicine, tap it, enter the
+ * app/stock/in/page.tsx: Receive stock. Find the medicine, tap it, enter the
  * expiry date and how many came in, check it, confirm.
  *
  * Why: Anthony, 2026-12-29 (request 374): "they search for the medicine, and
@@ -22,7 +22,7 @@ import FindMedicine, { START_LOOKING, type Picked } from './_parts/FindMedicine'
 import StockInForm from './_parts/StockInForm'
 import styles from '../_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
-import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
+import { noteMove } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { loadMedicines, type Medicine } from '@/lib/medicines/medicines'
@@ -79,11 +79,6 @@ function StockIn() {
     pickedHere.current = true
     router.push(`/stock/in/?${one.fromBigList ? 'big' : 'medicine'}=${one.id}`)
   }
-  // The same as the Back button: to the list, or to Medicines.
-  function leave() {
-    if (hasMoved()) router.back()
-    else router.replace(oneStepUp('/stock/in/', window.location.search))
-  }
   // Saved: the search is empty and ready for the next one.
   function saved(words: string) {
     setMessage(words)
@@ -100,7 +95,7 @@ function StockIn() {
   return (
     <AppShell>
       <div className={styles.page}>
-        <h2>Stock in</h2>
+        <h2>Receive stock</h2>
         {message ? (
           <p className={styles.good} role="status">
             {message}
@@ -111,7 +106,7 @@ function StockIn() {
         ) : null}
         {!allowed ? (
           <p className={styles.muted}>
-            The admin, the pharmacist and the store keeper put stock in.
+            The admin, the pharmacist and the store keeper receive stock.
           </p>
         ) : medicine ? (
           <StockInForm
@@ -119,7 +114,6 @@ function StockIn() {
             client={client}
             medicine={medicine}
             onSaved={saved}
-            onCancel={leave}
           />
         ) : lines === null ? (
           failed ? null : (
