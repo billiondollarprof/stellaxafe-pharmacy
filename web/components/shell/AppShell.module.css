@@ -153,22 +153,6 @@
   background: var(--bg);
 }
 
-.menuSoon {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.menuSoon:hover {
-  background: none;
-}
-
-.menuSoon em {
-  margin-left: auto;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-}
-
 .menuRed {
   color: var(--red);
 }
@@ -218,19 +202,6 @@
 .navItem.on {
   color: var(--link);
   font-weight: 700;
-}
-
-.soon {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.soon em {
-  font-style: normal;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .main {

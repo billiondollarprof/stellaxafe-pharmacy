@@ -7,9 +7,8 @@
  * the menu. Under it, the page menu: a bar along the bottom on a phone, a
  * column down the left on a wider screen.
  *
- * Menu items whose part of the app is not built yet show "Soon" and cannot
- * be pressed. Each one switches on when its part is built (set `ready` in
- * section 1). The admin also gets Staff in the menu.
+ * The bar holds 5 buttons at most, chosen by the person's role; the rest
+ * wait behind the menu button (request 375, buttons.ts).
  *
  * Never: show a customer's details in the frame itself. It is on every
  * screen.
@@ -21,6 +20,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Icon from './Icon'
 import MainMenu from './MainMenu'
+import { barFor, menuFor } from './buttons'
 import { newVersionWaiting, screenShown } from './AppFreshness'
 import OutboxSender from '@/components/offline/OutboxSender'
 import { syncClock } from '@/lib/time/serverTime'
@@ -31,40 +31,10 @@ import Logo from '@/components/brand/Logo'
 import styles from './AppShell.module.css'
 import { roleLabel } from '@/lib/auth/roles'
 import { useAuth } from '@/lib/auth/session'
-import { hasPart, type Part } from '@/lib/setup/kinds'
 import { SCREENS_TO_FETCH } from './screens'
 
 // ===== 1. The menu =====
-// The parts of the pharmacy, in the order of docs/PLAN.md section 4.
-const MENU = [
-  { href: '/', icon: 'home', label: 'Home', ready: true },
-  { href: '/medicines/', icon: 'pill', label: 'Medicines', ready: true, part: 'medicines' },
-  // The store keeper never sells (Anthony, 2026-12-08), so Sell is not shown.
-  {
-    href: '/sell/',
-    icon: 'cart',
-    label: 'Sell',
-    ready: false,
-    part: 'medicines',
-    notFor: ['store_keeper'],
-  },
-  { href: '/stock/', icon: 'box', label: 'Stock', ready: false, part: 'medicines' },
-  { href: '/orders/', icon: 'truck', label: 'Orders', ready: false, part: 'medicines' },
-]
-
-// Only for the admin. The database checks it again on every read and change.
-const ADMIN_ITEM = { href: '/admin/', icon: 'shield', label: 'Staff', ready: true }
-
-// The items this person sees: only the parts their place has (request 357;
-// the database refuses the rest too), none marked notFor their role, and
-// Staff for the admin.
-function menuFor(role: string, isAdmin: boolean, kind: string | undefined) {
-  const mine = MENU.filter((item) => {
-    const { part, notFor } = item as { part?: Part; notFor?: string[] }
-    return (!part || hasPart(kind, part)) && !notFor?.includes(role)
-  })
-  return isAdmin ? [...mine, ADMIN_ITEM] : mine
-}
+// Which buttons each role gets is in buttons.ts (request 375).
 
 // Home is lit only on Home; any other item is lit on its own pages too
 // (Stock stays lit on Stock in, when it is built).
@@ -183,37 +153,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <b>{staff.full_name}</b>
               <small>{roleWords}</small>
             </div>
-            {/* Lock screen, the guide, the look and Sign out. */}
-            <MainMenu buttonClass={styles.topButton} />
+            {/* What is not in the bar, then Lock screen, the guide, the look
+                and Sign out. */}
+            <MainMenu buttonClass={styles.topButton} items={menuFor(staff)} />
           </div>
         </header>
 
         <div className={styles.body}>
           {/* ===== 3. Menu ===== */}
           <nav className={styles.nav} aria-label="Main menu">
-            {menuFor(staff.role, staff.can_admin, staff.place?.kind).map((item) =>
-              item.ready ? (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`${styles.navItem} ${isHere(path, item.href) ? styles.on : ''}`}
-                  aria-current={isHere(path, item.href) ? 'page' : undefined}
-                >
-                  <Icon name={item.icon} size={22} />
-                  {item.label}
-                </Link>
-              ) : (
-                <span
-                  key={item.href}
-                  className={`${styles.navItem} ${styles.soon}`}
-                  aria-disabled="true"
-                >
-                  <Icon name={item.icon} size={22} />
-                  {item.label}
-                  <em>Soon</em>
-                </span>
-              ),
-            )}
+            {barFor(staff).map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navItem} ${isHere(path, item.href) ? styles.on : ''}`}
+                aria-current={isHere(path, item.href) ? 'page' : undefined}
+              >
+                <Icon name={item.icon} size={22} />
+                {item.label}
+              </Link>
+            ))}
             {/* Refresh, bottom of the menu on a computer, the only blue
                 button there (Anthony, 2026-11-10). Not on a phone. */}
             <button

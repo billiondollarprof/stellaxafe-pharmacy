@@ -3,7 +3,8 @@
  * of the top bar, and the list it opens.
  *
  * Why: the same menu as the Rhema app, which keeps the top bar clean. Behind
- * it: Lock screen, the installation guide, the dark look and Sign out.
+ * it: the parts of the app that are not in this person's bar (request 375),
+ * then Lock screen, the installation guide, the dark look and Sign out.
  *
  * Never: sign out without saying what is still waiting to send.
  */
@@ -11,13 +12,14 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import type { Button } from './buttons'
 import Icon from './Icon'
 import styles from './AppShell.module.css'
 import { useAuth } from '@/lib/auth/session'
 import { readOutbox } from '@/lib/offline/outbox'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme/theme'
 
-export default function MainMenu({ buttonClass }: { buttonClass: string }) {
+export default function MainMenu({ buttonClass, items }: { buttonClass: string; items: Button[] }) {
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   // The look on this device: light or dark (request 196g).
@@ -56,6 +58,19 @@ export default function MainMenu({ buttonClass }: { buttonClass: string }) {
 
       {open ? (
         <div id="main-menu" className={styles.menuPanel} role="menu">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              className={styles.menuItem}
+              role="menuitem"
+              href={item.href}
+              onClick={() => setOpen(false)}
+            >
+              <Icon name={item.icon} size={18} />
+              {item.label}
+            </Link>
+          ))}
+          {items.length > 0 ? <hr className={styles.menuLine} /> : null}
           <button
             className={styles.menuItem}
             role="menuitem"
