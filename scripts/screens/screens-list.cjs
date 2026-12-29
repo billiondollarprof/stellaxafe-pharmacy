@@ -76,7 +76,6 @@ const BIG_LIST = [
 const MEDICINES = [
   line(1, 'Amoxicillin', '250 mg', 'capsule'),
   line(2, 'Amoxicillin', '500 mg', 'capsule', {
-    prescription_only: true,
     barcodes: [{ code: '6151100012345' }],
   }),
   line(3, 'Amoxicillin and clavulanic acid', '625 mg', 'tablet', { per_card: 14, per_pack: 14 }),
@@ -131,6 +130,21 @@ const STORE = [
   batch(11, null, 6),
 ]
 module.exports.STORE = STORE
+// The record of who changed which number (374).
+const CHANGES = [
+  [3, '2028-06-30', 300, 200, 'Counted the shelf'],
+  [2, daysOn(-20), 30, 0, 'Expired'],
+  [1, '2029-01-31', 100, 100, 'Counted the shelf'],
+].map(([id, expires_on, was, now_is, reason]) => ({
+  id,
+  expires_on,
+  was,
+  now_is,
+  reason,
+  created_at: new Date(Date.now() - (4 - id) * 86400000).toISOString(),
+  person: { full_name: 'Chioma Eze' },
+}))
+module.exports.CHANGES = CHANGES
 module.exports.MEDICINES = MEDICINES
 const HOME = {
   'rest/v1/stock_batches': STORE,
@@ -255,6 +269,27 @@ module.exports.SCREENS = [
     mustSee: ['Alert how many days before', '40 days left'],
   },
   { path: '/stock/', waitFor: 'Paracetamol', role: 'sales', extra: HOME, mustSee: ['Expired'] },
+  // An expired one opened, then counting the shelf (374).
+  {
+    path: '/stock/',
+    waitFor: 'Paracetamol',
+    extra: HOME,
+    open: /^Paracetamol 500 mg/,
+    mustSee: ['Take expired off', 'Count or correct'],
+  },
+  {
+    path: '/stock/count/?medicine=2',
+    waitFor: 'Counted the shelf',
+    extra: { ...ONE, 'rest/v1/stock_changes': CHANGES },
+    press: '+ Another expiry date',
+    mustSee: ['Packs there', 'Loose capsules', '1 pack fewer', 'Expiry date 4', 'Save the count'],
+  },
+  {
+    path: '/stock/count/?medicine=11',
+    waitFor: 'Counted the shelf',
+    extra: { ...ONE, 'rest/v1/stock_batches': STORE.filter((one) => one.medicine_id === 11) },
+    mustSee: ['Boxes there', 'No expiry date'],
+  },
   // Stock in: the list before a letter is typed, the search, then one
   // medicine with what is left of it.
   {

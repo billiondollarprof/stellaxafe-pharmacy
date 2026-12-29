@@ -14,9 +14,11 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AlertDays from './_parts/AlertDays'
+import TakeOff from './_parts/TakeOff'
 import styles from './_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
 import Icon from '@/components/shell/Icon'
+import { noteMove } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
@@ -45,6 +47,9 @@ function Stock() {
   const [failed, setFailed] = useState(false)
   const [typed, setTyped] = useState('')
   const [open, setOpen] = useState<number | null>(null)
+  // The one whose expired stock is being taken off.
+  const [takingOff, setTakingOff] = useState<InStore | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
   // ===== 1. Load it, and again after each change =====
   const load = useCallback(async () => {
@@ -91,6 +96,7 @@ function Stock() {
   )
 
   if (auth.status !== 'ready' || !client || !staff) return null
+  const mayChange = canStockIn(staff.role, staff.can_admin)
 
   // "Expired", or "42 days left".
   function dateTag(date: string | null) {
@@ -114,7 +120,7 @@ function Stock() {
       <div className={styles.page}>
         <div className={styles.top}>
           <h2>Stock</h2>
-          {canStockIn(staff.role, staff.can_admin) ? (
+          {mayChange ? (
             <button
               type="button"
               className={`${styles.button} ${styles.primary}`}
@@ -124,6 +130,12 @@ function Stock() {
             </button>
           ) : null}
         </div>
+
+        {message ? (
+          <p className={styles.good} role="status">
+            {message}
+          </p>
+        ) : null}
 
         <div className={styles.tabs} role="tablist">
           <button
@@ -216,10 +228,48 @@ function Stock() {
                     ))}
                   </ul>
                 ) : null}
+                {isOpen && mayChange ? (
+                  <div className={`${styles.buttons} ${styles.under}`}>
+                    {one.batches.some((batch) => expiryState(batch.expires_on, 0) === 'expired') ? (
+                      <button
+                        type="button"
+                        className={`${styles.button} ${styles.red}`}
+                        onClick={() => {
+                          setMessage(null)
+                          setTakingOff(one)
+                        }}
+                      >
+                        Take expired off
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className={styles.button}
+                      onClick={() => {
+                        noteMove()
+                        router.push(`/stock/count/?medicine=${one.medicine.id}`)
+                      }}
+                    >
+                      Count or correct
+                    </button>
+                  </div>
+                ) : null}
               </div>
             )
           })}
         </div>
+        {takingOff ? (
+          <TakeOff
+            client={client}
+            one={takingOff}
+            onClose={() => setTakingOff(null)}
+            onDone={(words) => {
+              setTakingOff(null)
+              setMessage(words)
+              void load()
+            }}
+          />
+        ) : null}
       </div>
     </AppShell>
   )

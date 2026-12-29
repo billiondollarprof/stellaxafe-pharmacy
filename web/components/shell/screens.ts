@@ -11,7 +11,14 @@
  */
 
 // ===== 1. Fetched ahead while the phone is idle =====
-export const SCREENS_TO_FETCH = ['/', '/medicines/', '/stock/', '/stock/in/', '/admin/']
+export const SCREENS_TO_FETCH = [
+  '/',
+  '/medicines/',
+  '/stock/',
+  '/stock/in/',
+  '/stock/count/',
+  '/admin/',
+]
 
 // ===== 2. Not fetched ahead, on purpose =====
 // Each one opens before the app is in use, or is opened by a full page load.

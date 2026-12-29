@@ -117,6 +117,21 @@ async function fit(page, label, vw, vh) {
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Confirm what came in', vw, vh))) bad++
     await ctx.close()
+    // 5 and 6. The count of the shelf, and taking expired stock off (request 374)
+    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
+    await signIn(ctx, { role: 'admin' })
+    page = await ctx.newPage()
+    await mockSupabase(page, { 'rest/v1/stock_batches': STORE, 'rest/v1/stock_changes': [] })
+    await page.goto('http://127.0.0.1:3100/stock/count/?medicine=2')
+    await page.getByRole('button', { name: 'Save the count' }).click({ timeout: 15000 })
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Confirm the count', vw, vh))) bad++
+    await page.goto('http://127.0.0.1:3100/stock/')
+    await page.getByRole('button', { name: /^Paracetamol 500 mg/ }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Take expired off' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Take expired off', vw, vh))) bad++
+    await ctx.close()
   }
   await b.close()
   console.log(bad === 0 ? 'ALL WINDOWS FIT' : `${bad} WINDOW(S) DO NOT FIT`)

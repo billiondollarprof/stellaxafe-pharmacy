@@ -72,6 +72,12 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **A number in the store never changes without a record** (2026-12-29, request
+  374). Counting, correcting and taking expired stock off all go through
+  `set_stock`: what it was, what it is now, why, who, when. Found more is its own
+  line marked "count", so deliveries stay true. Only the admin, the pharmacist
+  and the store keeper. `web/app/stock/count/`, `web/lib/stock/count-shelf.ts`.
+
 - **Receive stock** (2026-12-29, request 380) is the name, not "Stock in". A
   delivery is counted as it came: packs, cards, the unit or cartons
   (`web/lib/stock/count-in.ts`). A size nobody has entered is asked once, then

@@ -350,6 +350,7 @@ const THINGS: Record<string, string> = {
   medicines: 'a medicine',
   medicine_barcodes: 'a barcode',
   stock_batches: 'stock in the store',
+  stock_changes: 'a count of the shelf',
 }
 
 // "10:02", or "Mon 7 Dec, 10:02" when it is not the day it was uploaded,

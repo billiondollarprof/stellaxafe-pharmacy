@@ -21,19 +21,12 @@ import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import ExpiryEntry, { countOf, dateOf, emptyEntry, type Entry } from './ExpiryEntry'
 import type { Picked } from './FindMedicine'
+import { useSizes } from './useSizes'
 import styles from '../../_parts/stock.module.css'
 import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { addFromBigList } from '@/lib/medicines/big-list'
 import { unitWord } from '@/lib/medicines/medicines'
-import {
-  cartonHolds,
-  missingSizes,
-  rememberSizes,
-  sizesOf,
-  type Sizes,
-  type Way,
-} from '@/lib/stock/count-in'
 import {
   countWords,
   daysLeft,
@@ -56,10 +49,7 @@ export default function StockInForm({
   // undefined: still being read. null: it could not be read.
   const [before, setBefore] = useState<InStore | null | undefined>(undefined)
   const [entries, setEntries] = useState<Entry[]>([emptyEntry(1, medicine)])
-  // What is known about its card, pack and carton, and over it what is entered
-  // here. The list can come back fresher while this is open, so it is not copied.
-  const [entered, setEntered] = useState<Partial<Sizes>>({})
-  const sizes: Sizes = { ...sizesOf(medicine), ...entered }
+  const { sizes, asksIn, setSize, remember } = useSizes(medicine, entries)
   const [checking, setChecking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -98,25 +88,6 @@ export default function StockInForm({
   const total = coming.reduce((sum, one) => sum + one.remaining, 0)
   const after = joinBatches([...(before?.batches ?? []), ...coming])
 
-  // Each missing size is asked in the first entry that needs it, once.
-  function asksIn(index: number): Exclude<Way, 'unit'>[] {
-    const before = entries.slice(0, index).flatMap((one) => missingSizes(one.way, medicine))
-    return missingSizes(entries[index].way, medicine).filter((size) => !before.includes(size))
-  }
-  // A carton is answered in packs when it holds packs, and kept in the
-  // smallest unit. A new pack size changes the carton with it.
-  function setSize(which: Exclude<Way, 'unit'>, size: number | null) {
-    const holdsPacks = cartonHolds(medicine) === 'pack'
-    if (which === 'carton')
-      setEntered({
-        ...entered,
-        carton: (size && size * (holdsPacks ? (sizes.pack ?? 0) : 1)) || null,
-      })
-    else if (which === 'pack' && !medicine.per_carton && holdsPacks)
-      setEntered({ ...entered, pack: size, carton: null })
-    else setEntered({ ...entered, [which]: size })
-  }
-
   // ===== 3. Confirm =====
   async function confirm() {
     setBusy(true)
@@ -136,14 +107,7 @@ export default function StockInForm({
       id,
       coming.map((one) => ({ expires_on: one.expires_on, count: one.remaining })),
     )
-    // Only the sizes these entries asked for.
-    const asked = new Set(entries.flatMap((one) => missingSizes(one.way, medicine)))
-    if (!failed && asked.size > 0)
-      await rememberSizes(
-        client,
-        id,
-        Object.fromEntries([...asked].map((which) => [which, sizes[which]])),
-      )
+    if (!failed) await remember(client, id)
     setBusy(false)
     if (failed) setProblem(failed)
     else onSaved(`${title}: ${countWords(total, medicine)} added to the store.`)

@@ -266,6 +266,8 @@ async function pressFirst(page, screen) {
     await page.getByRole('searchbox').first().fill(screen.type)
     await page.waitForTimeout(500)
   }
+  // A line to open first, by the words on it.
+  if (screen.open) await page.getByRole('button', { name: screen.open }).first().click()
   if (!screen.press) return
   const button = page.getByRole('button', { name: screen.press, exact: true }).first()
   if (await button.count()) {

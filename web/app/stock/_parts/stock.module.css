@@ -340,6 +340,25 @@
   padding: 0;
 }
 
+/* On a phone the buttons share the line, or sit one above the other, with the
+   same edges. */
+.under {
+  padding: 4px 14px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+@media (min-width: 760px) {
+  .under {
+    display: flex;
+  }
+}
+
+.red {
+  border-color: var(--red);
+  color: var(--red);
+}
+
 .dates li {
   display: flex;
   justify-content: space-between;
