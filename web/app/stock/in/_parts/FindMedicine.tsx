@@ -11,7 +11,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import styles from '../../_parts/stock.module.css'
 import Icon from '@/components/shell/Icon'
@@ -40,6 +40,7 @@ export default function FindMedicine({
   lines: Medicine[]
   onPick: (medicine: Picked) => void
 }) {
+  const router = useRouter()
   const [kind, setKind] = useState<MedicineKind>('medicine')
   const [typed, setTyped] = useState('')
   const big = useBigList(client, typed, kind)
@@ -117,12 +118,22 @@ export default function FindMedicine({
       ) : null}
 
       {letters.length > 1 && (big.lines || big.problem) ? (
-        <p className={styles.muted}>
-          {found.length === 0 ? 'Nothing found. ' : 'Not here? '}
-          <Link href={kind === 'supply' ? '/medicines/?tab=supplies&add=1' : '/medicines/?add=1'}>
+        <div className={styles.notHere}>
+          <span className={styles.muted}>
+            {found.length === 0 ? 'Nothing found.' : 'Not here?'}
+          </span>
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() =>
+              router.push(
+                kind === 'supply' ? '/medicines/?tab=supplies&add=1' : '/medicines/?add=1',
+              )
+            }
+          >
             {kind === 'supply' ? 'Add a new supply' : 'Add a new medicine'}
-          </Link>
-        </p>
+          </button>
+        </div>
       ) : null}
     </>
   )

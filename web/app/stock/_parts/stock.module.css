@@ -270,7 +270,7 @@
 }
 
 .tagRed {
-  background: color-mix(in srgb, var(--red) 14%, transparent);
+  background: var(--bad-bg);
   color: var(--red);
 }
 
@@ -365,4 +365,11 @@
 
 .wide {
   width: 100%;
+}
+
+.notHere {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
