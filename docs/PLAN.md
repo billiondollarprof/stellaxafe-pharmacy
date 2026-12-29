@@ -36,7 +36,7 @@ needed on the parts marked **ASK** before they are built.
 | Owner | Everything, including prices, staff, reports and money |
 | Pharmacist | Receive stock, orders, sales, the medicine list |
 | Sales | Sell, and see what is in stock and its price |
-| Store keeper | Receive deliveries and stock in, count the shelves; never sells |
+| Store keeper | Receive stock, count the shelves; never sells |
 
 Decided 2026-12-08: "Let there be a store keeper".
 

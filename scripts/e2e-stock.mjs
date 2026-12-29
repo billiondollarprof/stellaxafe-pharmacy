@@ -61,33 +61,31 @@ export async function useStock({ page, app, step, shot }) {
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('searchbox').fill('emzor paracetamol')
   await page
-    .getByRole('button', { name: /^Emzor Paracetamol/i })
+    .getByRole('button', { name: /^Emzor Paracetamol\s*500 mg/i })
     .first()
     .click()
-  // How many are in one pack is not known, so it is asked, once (request 380).
-  await page.getByRole('button', { name: 'Packs', exact: true }).click()
-  const asked = page.getByRole('group', { name: /are in 1 pack\?$/ })
-  if (await asked.count()) await asked.getByRole('button', { name: '20', exact: true }).click()
+  // Its pack is 96. How many packs are in a carton is asked, once (request 380).
   await page.getByRole('button', { name: 'Cartons', exact: true }).click()
   await page
     .getByRole('group', { name: /are in 1 carton\?$/ })
     .getByRole('button', { name: '10', exact: true })
     .click()
   await enterDate(1, '01 Jan', '5')
-  await page.getByText(/^5 cartons = [\d,]+ tablets, January/).waitFor()
+  await page.getByText(/^5 cartons = 4,800 tablets, January/).waitFor()
   await page.getByRole('button', { name: 'Add to store' }).click()
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await page.getByText(/added to the store\.$/).waitFor()
 
   step('The carton size is remembered: it is not asked a second time')
+  await page.goto(`${app}/stock/in/`)
   await page.getByRole('searchbox').fill('emzor paracetamol')
   await page
-    .getByRole('button', { name: /^Emzor Paracetamol/i })
+    .getByRole('button', { name: /^Emzor Paracetamol\s*500 mg/i })
     .first()
     .click()
   await page.getByRole('button', { name: 'Cartons', exact: true }).click()
   await enterDate(1, '02 Feb', '1')
-  await page.getByText(/^1 carton = [\d,]+ tablets, February/).waitFor()
+  await page.getByText(/^1 carton = 960 tablets, February/).waitFor()
   if (await page.getByText('in 1 carton?').count()) throw new Error('The carton was asked again')
 
   step('The admin changes the alert to 180 days; it stays after a refresh')

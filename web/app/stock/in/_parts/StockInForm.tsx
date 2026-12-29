@@ -26,7 +26,14 @@ import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { addFromBigList } from '@/lib/medicines/big-list'
 import { unitWord } from '@/lib/medicines/medicines'
-import { cartonHolds, missingSizes, rememberSizes, sizesOf, type Way } from '@/lib/stock/count-in'
+import {
+  cartonHolds,
+  missingSizes,
+  rememberSizes,
+  sizesOf,
+  type Sizes,
+  type Way,
+} from '@/lib/stock/count-in'
 import {
   countWords,
   daysLeft,
@@ -49,8 +56,10 @@ export default function StockInForm({
   // undefined: still being read. null: it could not be read.
   const [before, setBefore] = useState<InStore | null | undefined>(undefined)
   const [entries, setEntries] = useState<Entry[]>([emptyEntry(1, medicine)])
-  // What is known about its card, pack and carton, and what is entered here.
-  const [sizes, setSizes] = useState(sizesOf(medicine))
+  // What is known about its card, pack and carton, and over it what is entered
+  // here. The list can come back fresher while this is open, so it is not copied.
+  const [entered, setEntered] = useState<Partial<Sizes>>({})
+  const sizes: Sizes = { ...sizesOf(medicine), ...entered }
   const [checking, setChecking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -99,10 +108,13 @@ export default function StockInForm({
   function setSize(which: Exclude<Way, 'unit'>, size: number | null) {
     const holdsPacks = cartonHolds(medicine) === 'pack'
     if (which === 'carton')
-      setSizes({ ...sizes, carton: (size && size * (holdsPacks ? (sizes.pack ?? 0) : 1)) || null })
+      setEntered({
+        ...entered,
+        carton: (size && size * (holdsPacks ? (sizes.pack ?? 0) : 1)) || null,
+      })
     else if (which === 'pack' && !medicine.per_carton && holdsPacks)
-      setSizes({ ...sizes, pack: size, carton: null })
-    else setSizes({ ...sizes, [which]: size })
+      setEntered({ ...entered, pack: size, carton: null })
+    else setEntered({ ...entered, [which]: size })
   }
 
   // ===== 3. Confirm =====
