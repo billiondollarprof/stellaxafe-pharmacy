@@ -137,3 +137,12 @@
   color: var(--mut);
   font-size: 12px;
 }
+
+/* ===== 5. Wider screens: four in one row, never stretched ===== */
+/* As on Rhema and AmaraGuest (Anthony, 2026-12-29, request 379). */
+@media (min-width: 760px) {
+  .actions,
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

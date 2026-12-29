@@ -22,7 +22,7 @@
 
 .card {
   width: min(420px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(calc(100dvh / var(--grow)) - 32px);
   overflow-y: auto;
   background: var(--card);
   color: var(--ink);

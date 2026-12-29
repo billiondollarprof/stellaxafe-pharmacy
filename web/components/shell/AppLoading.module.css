@@ -12,10 +12,17 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 100vh;
-  height: 100lvh;
+  height: calc(100vh / var(--grow));
   z-index: 90;
   background: #0a2a5e;
+}
+
+/* Asked first: a browser that does not know lvh would take a second height
+   line with var() in it, and then have no height at all. */
+@supports (height: 100lvh) {
+  .page {
+    height: calc(100lvh / var(--grow));
+  }
 }
 
 /* The part of the screen a person can really see. The logo sits in the exact
@@ -27,16 +34,23 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh / var(--grow));
   display: grid;
   place-items: center;
+}
+
+/* Asked first: a browser that does not know dvh would take a second height
+   line with var() in it, and then have no height at all. */
+@supports (height: 100dvh) {
+  .seen {
+    height: calc(100dvh / var(--grow));
+  }
 }
 
 /* Installed as an app there are no browser bars: the whole screen shows. */
 @media (display-mode: standalone) {
   .seen {
-    height: 100lvh;
+    height: calc(100lvh / var(--grow));
   }
 }
 

@@ -6,7 +6,7 @@
 
 /* ===== 1. The page behind the card (demo .lgn) ===== */
 .page {
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--grow));
   display: grid;
   place-items: center;
   /* Room above and below the card for the legal links and the developer

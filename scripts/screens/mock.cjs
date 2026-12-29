@@ -286,7 +286,46 @@ async function pressFirst(page, screen) {
   await page.locator('summary', { hasText: screen.press }).first().click()
 }
 
+// ===== Open a screen for a check: go there, wait for its words, press =====
+// When it does not open, the reason is kept: what the page said, and which
+// requests failed or got no answer. "Did not load" alone took an hour to
+// explain (2026-12-23).
+async function showScreen(page, screen, address) {
+  const waiting = new Set()
+  const notes = []
+  const short = (request) => new URL(request.url()).pathname.slice(-60)
+  page.on('request', (request) => waiting.add(request))
+  page.on('requestfinished', (request) => waiting.delete(request))
+  page.on('requestfailed', (request) => {
+    waiting.delete(request)
+    notes.push(`failed ${short(request)}: ${request.failure()?.errorText}`)
+  })
+  page.on('pageerror', (error) => notes.push(`page error: ${error.message.slice(0, 200)}`))
+  let step = 'opening'
+  try {
+    await page.goto(address)
+    step = `waiting for "${screen.waitFor}"`
+    await page.getByText(screen.waitFor).first().waitFor({ timeout: 10000 })
+    step = `pressing "${screen.press}"`
+    await pressFirst(page, screen)
+  } catch (error) {
+    const words = await page
+      .locator('body')
+      .innerText({ timeout: 2000 })
+      .catch(() => 'nothing')
+    throw new Error(
+      [
+        `did not load, ${step}: ${error.message.split('\n')[0]}`,
+        `the page said: ${words.replace(/\s+/g, ' ').slice(0, 300)}`,
+        `no answer yet: ${[...waiting].map(short).join(', ') || 'none'}`,
+        ...notes.slice(0, 8),
+      ].join('\n      '),
+    )
+  }
+}
+
 module.exports = {
+  showScreen,
   STAFF_ID,
   PHARMACY,
   signIn,

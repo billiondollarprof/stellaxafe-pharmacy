@@ -17,7 +17,7 @@
   padding: 20px;
   width: min(420px, 100%);
   /* Always inside the screen: never taller than it, scrolls inside if it must. */
-  max-height: calc(100dvh - 32px);
+  max-height: calc(calc(100dvh / var(--grow)) - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;

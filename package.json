@@ -10,13 +10,14 @@
     "dev": "npm run dev --workspace web",
     "format": "prettier --write .",
     "check:format": "prettier --check .",
+    "check:grow": "node scripts/grow-units.mjs",
     "check:lint": "npm run lint --workspace web",
     "check:types": "npm run typecheck --workspace web && npm run typecheck --workspace worker",
     "check:tests": "npm run test --workspace web && npm run test --workspace worker",
     "check:python": "python3 checks/copy_check.py && python3 -B -m unittest discover -s ops -p \"test_*.py\"",
     "build": "npm run build --workspace web",
     "check:audit": "npm audit --audit-level=high",
-    "verify": "npm run check:audit && npm run check:format && npm run check:lint && npm run check:types && npm run check:tests && npm run check:python && npm run build",
+    "verify": "npm run check:audit && npm run check:format && npm run check:grow && npm run check:lint && npm run check:types && npm run check:tests && npm run check:python && npm run build",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {

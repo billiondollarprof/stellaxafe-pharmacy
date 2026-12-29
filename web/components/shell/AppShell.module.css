@@ -5,7 +5,7 @@
 
 /* ===== 1. Whole screen ===== */
 .app {
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--grow));
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -106,7 +106,7 @@
   position: fixed;
   top: calc(62px + env(safe-area-inset-top, 0px));
   right: var(--panel-right);
-  width: min(260px, calc(100vw - 24px));
+  width: min(260px, calc(calc(100vw / var(--grow)) - 24px));
   z-index: 40;
   background: var(--card);
   color: var(--ink);
@@ -249,7 +249,7 @@
     padding: 12px 4px;
     position: sticky;
     top: 58px;
-    height: calc(100dvh - 58px);
+    height: calc(calc(100dvh / var(--grow)) - 58px);
   }
 
   .navItem {
@@ -419,5 +419,25 @@
     padding: 7px 2px;
     margin-bottom: 4px;
     cursor: pointer;
+  }
+}
+
+/* A phone turned sideways (request 371): the window is so short that Refresh
+   went off the bottom. The menu stands closer together there, so all of it
+   shows. Last in the file, because it changes sizes set above. */
+@media (min-width: 760px) and (max-height: 460px) {
+  .nav {
+    gap: 0;
+    padding: 4px;
+    top: 61px;
+    height: calc(calc(100dvh / var(--grow)) - 61px);
+  }
+
+  .navItem {
+    padding: 4px 2px;
+  }
+
+  .refreshSide {
+    margin-bottom: 0;
   }
 }

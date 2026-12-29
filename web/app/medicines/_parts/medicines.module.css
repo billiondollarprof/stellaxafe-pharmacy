@@ -89,6 +89,19 @@
   color: #fff;
 }
 
+/* On a wide screen a tab is as wide as a tab, not as the page (request 379). */
+@media (min-width: 760px) {
+  .tabs {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .tabs button {
+    flex: 0 1 180px;
+    width: 180px;
+  }
+}
+
 /* ===== 2. Cards ===== */
 .card {
   background: var(--card);
@@ -335,4 +348,17 @@
   height: 20px;
   margin: 1px 0 0;
   flex-shrink: 0;
+}
+
+/* On a wide screen the name, the strength and the unit share one row, so no
+   box is as wide as the page (request 379). On a tablet held upright three
+   are too tight, so it starts at 900px. */
+@media (min-width: 900px) {
+  .form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .form > :not(.field) {
+    grid-column: 1 / -1;
+  }
 }
