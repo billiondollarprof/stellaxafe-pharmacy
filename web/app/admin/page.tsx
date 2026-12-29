@@ -1,6 +1,6 @@
 /*
  * app/admin/page.tsx: Staff. The admin's people, invitations and the
- * activity log, in three tabs.
+ * activity log, and the place's own details, in four tabs.
  *
  * Why: copied from the Rhema app's Admin (its request 112: "super simple
  * system to use... easy flow"). One page, a few tabs, and the tab is kept
@@ -17,6 +17,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import ActivityTab from './_parts/ActivityTab'
 import InviteTab from './_parts/InviteTab'
+import PlaceTab from './_parts/PlaceTab'
 import StaffTab from './_parts/StaffTab'
 import styles from './_parts/admin.module.css'
 import AppShell from '@/components/shell/AppShell'
@@ -30,6 +31,7 @@ const TABS = [
   ['staff', 'Staff'],
   ['invite', 'Invite'],
   ['activity', 'Activity'],
+  ['place', 'Our place'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -89,7 +91,7 @@ function Admin() {
               ))}
             </div>
 
-            {staff === null ? <p className={styles.muted}>Loading…</p> : null}
+            {staff === null && tab !== 'place' ? <p className={styles.muted}>Loading…</p> : null}
             {staff && tab === 'staff' ? (
               <StaffTab client={client} myId={me.id} staff={staff} reload={reload} />
             ) : null}
@@ -97,6 +99,7 @@ function Admin() {
               <InviteTab client={client} invites={invites} reload={reload} />
             ) : null}
             {staff && tab === 'activity' ? <ActivityTab client={client} staff={staff} /> : null}
+            {tab === 'place' ? <PlaceTab client={client} /> : null}
           </>
         )}
       </div>

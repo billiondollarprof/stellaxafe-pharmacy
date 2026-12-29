@@ -206,7 +206,11 @@ async function fillPlace(tab, person, name) {
   await next.click()
   await tab.getByLabel('State').click()
   await tab.getByRole('option', { name: 'Delta', exact: true }).click()
+  await tab.getByLabel('Local government').click()
+  await tab.getByRole('option', { name: 'Oshimili South', exact: true }).click()
+  await tab.getByLabel('Street address and town').fill('1 Made Up Road, Asaba')
   await next.click()
+  await tab.getByLabel('Business phone number').fill('08000000000')
   await tab.getByRole('button', { name: 'Open my place' }).click()
 }
 

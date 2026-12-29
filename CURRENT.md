@@ -79,7 +79,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   `scripts/screens/setup.cjs`. The logo is still the "Rx" mark.
 - **The place, in 4 small steps** (Anthony, 2026-12-29: "a floating wizard"):
   `web/components/setup/PlaceWizard.tsx`, checked by `scripts/screens/setup.cjs`.
-  Not in it: the local government, which needs a database change (his yes).
+  Built, on the feature branch only: country, local government, street and
+  business phone, and Admin's "Our place" tab to change them. Waits for his yes
+  on the SQL (`20261229131821_place_address.sql`); do not push to `testing`
+  before that, since a push applies it.
 - **Request 357 step 1, setting up a place** (2026-12-22): the setup page
   (`/setup/`, from "I have a setup code" under sign in), the codes, the five
   kinds and their locks in the database. 11 new database tests, 15 of 15

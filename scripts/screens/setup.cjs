@@ -243,10 +243,25 @@ async function thePlace(browser) {
 
   // Step 3: where. Back and forward again keeps the answers.
   await at(3)
-  check(await next.isDisabled(), 'step 3: Next waits for the state')
-  await page.getByLabel('State').click()
-  await page.getByLabel('Type to find').fill('De')
-  await page.getByRole('option', { name: 'Delta' }).click()
+  check(
+    (await next.isDisabled()) && (await page.getByLabel('Country').innerText()) === 'Nigeria',
+    'step 3: Nigeria is chosen, Next waits for the rest',
+  )
+  const pick = async (box, letters, name) => {
+    await page.getByLabel(box, { exact: true }).click()
+    await page.getByLabel('Type to find').fill(letters)
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await pick('State', 'Ri', 'Rivers')
+  await pick('Local government', 'Ob', 'Obio/Akpor')
+  await pick('State', 'De', 'Delta')
+  check(
+    (await page.getByLabel('Local government').innerText()) === 'Choose the local government',
+    'another state empties the local government',
+  )
+  await pick('Local government', 'Oshi', 'Oshimili South')
+  check(await next.isDisabled(), 'step 3: Next still waits for the street')
+  await page.getByLabel('Street address and town').fill('1 Made Up Road, Asaba')
   await stepLayout(3)
   await back.click()
   await at(2)
@@ -256,19 +271,27 @@ async function thePlace(browser) {
   )
   await next.click()
   await at(3)
-  check(await page.getByText('Delta').isVisible(), 'the state is still chosen')
+  check(
+    (await page.getByText('Oshimili South').isVisible()) &&
+      (await page.getByLabel('Street address and town').inputValue()) === '1 Made Up Road, Asaba',
+    'the address is still there',
+  )
   await next.click()
 
   // Step 4: the phone, and the answers to look over.
   await at(4)
-  check(await page.getByText('Made Up Pharmacy, Delta').isVisible(), 'step 4 shows the answers')
+  check(
+    await page.getByText('1 Made Up Road, Asaba, Oshimili South, Delta, Nigeria').isVisible(),
+    'step 4 shows the whole address',
+  )
+  check(await button.isDisabled(), 'step 4: Open waits for the phone number')
   await page.getByText('Checked').waitFor()
-  await page.getByLabel('Phone number of the place').fill('0800')
+  await page.getByLabel('Business phone number').fill('0800')
   await button.click()
   await page.getByText('A phone number has 11 digits').waitFor()
   check(sent.length === 0, 'a short phone number is stopped, nothing sent')
   await stepLayout(4)
-  await page.getByLabel('Phone number of the place').fill('+234 800 000 0000')
+  await page.getByLabel('Business phone number').fill('+234 800 000 0000')
   await button.click()
   await page.getByText('That did not work. Try again').waitFor()
   open('done')
@@ -279,7 +302,10 @@ async function thePlace(browser) {
     last.person_name === 'Chioma Eze' &&
       last.place === 'pharmacy' &&
       last.place_name === 'Made Up Pharmacy' &&
+      last.place_country === 'Nigeria' &&
       last.place_state === 'Delta' &&
+      last.place_area === 'Oshimili South' &&
+      last.place_address === '1 Made Up Road, Asaba' &&
       last.place_phone === '08000000000',
     'the place is sent as typed, and the PIN comes next',
   )
@@ -319,6 +345,51 @@ async function theMenu(browser) {
     )
     if (!wanted) await shot(page, '7-laboratory-home')
   }
+}
+
+// ===== 3b. Our place: the admin fills in the address =====
+async function ourPlace(browser) {
+  const context = await newPhone(browser)
+  await signIn(context)
+  const page = await context.newPage()
+  // A place opened before the setup asked for an address.
+  const row = { id: 1, name: 'Made Up Pharmacy', country: 'Nigeria', state: 'Delta' }
+  let kept = { ...row, area: null, address: null, phone: null }
+  let works = false
+  await mockSupabase(page, {
+    'rest/v1/places': (req) => {
+      if (req.method() === 'GET') return [kept]
+      if (!works) return []
+      kept = { ...kept, ...JSON.parse(req.postData()) }
+      return [{ id: 1 }]
+    },
+  })
+  await page.goto(`${APP}/admin/`)
+  await page.getByRole('tab', { name: 'Our place' }).click()
+  const save = page.getByRole('button', { name: 'Save' })
+  await page.getByLabel('Name of the place').waitFor()
+  check(await save.isDisabled(), 'Our place: nothing changed, nothing to save')
+  await page.getByLabel('Local government').click()
+  await page.getByRole('option', { name: 'Oshimili South' }).click()
+  await page.getByLabel('Street address and town').fill('1 Made Up Road, Asaba')
+  await page.getByLabel('Business phone number').fill('0800')
+  await save.click()
+  await page.getByText('A phone number has 11 digits').waitFor()
+  await page.getByLabel('Business phone number').fill('+234 800 000 0000')
+  await save.click()
+  await page.getByText('That was not saved.').waitFor()
+  check(kept.address === null, 'Our place: a refused save says so')
+  works = true
+  await save.click()
+  await page.getByText('Saved.').waitFor()
+  problems.push(...(await layout(page, '/admin/ our place')))
+  await shot(page, '12-our-place')
+  await page.reload()
+  check(
+    (await page.getByLabel('Business phone number').inputValue()) === '08000000000' &&
+      (await page.getByText('Oshimili South').isVisible()),
+    'Our place: it is still there after a refresh',
+  )
 }
 
 // ===== 4. Admin access on Staff, and removing yourself =====
@@ -401,6 +472,7 @@ async function theAdmin(browser) {
     theLink(browser),
     thePlace(browser),
     theMenu(browser),
+    ourPlace(browser),
     theAdmin(browser),
   ])
   await browser.close()

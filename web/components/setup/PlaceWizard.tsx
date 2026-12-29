@@ -7,7 +7,7 @@
  * how many steps... Then you click next." One question at a time:
  *   1. What the place is.
  *   2. Its name, and the name of the person opening it.
- *   3. Where it is.
+ *   3. Where it is: country, state, local government and street.
  *   4. Its phone number, with the checked email and the answers to look over.
  * Back keeps every answer. Nothing is sent before the last button.
  *
@@ -21,20 +21,20 @@ import { useRouter } from 'next/navigation'
 import { AuthPage } from '@/components/auth/AuthCard'
 import auths from '@/components/auth/Auth.module.css'
 import Logo from '@/components/brand/Logo'
-import SearchSelect from '@/components/options/SearchSelect'
 import Icon from '@/components/shell/Icon'
+import AddressFields from '@/components/setup/AddressFields'
 import { useAuth } from '@/lib/auth/session'
 import { BRAND } from '@/lib/brand/brand'
 import { KINDS, type Kind } from '@/lib/setup/kinds'
-import { STATES } from '@/lib/setup/setup'
+import { addressWhole, NO_ADDRESS, PHONE_WRONG, phoneDigits } from '@/lib/setup/setup'
 import styles from './PlaceWizard.module.css'
 
 // ===== 1. The steps, and the picture beside each kind of place =====
 const STEPS = [
   { title: 'What are you opening?', lead: 'Pick one. It cannot be changed later.' },
   { title: 'What is it called?', lead: 'You will be the admin, and you can invite the others.' },
-  { title: 'Where is it?', lead: 'Pick the state it is in.' },
-  { title: 'How do people reach it?', lead: 'Add the phone number, then look it over.' },
+  { title: 'Where is it?', lead: 'Receipts will show this address.' },
+  { title: 'How do people reach it?', lead: 'Add the business phone, then look it over.' },
 ]
 const LAST = STEPS.length - 1
 
@@ -60,20 +60,18 @@ export default function PlaceWizard() {
   const [kind, setKind] = useState<Kind | null>(setup?.only_kind ?? null)
   const [name, setName] = useState('')
   const [person, setPerson] = useState('')
-  const [state, setState] = useState('')
+  const [address, setAddress] = useState(NO_ADDRESS)
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
-  const digits = phone.replace(/\D/g, '').replace(/^234/, '0')
-  const phoneRight = digits === '' || /^0\d{10}$/.test(digits)
   const answered = [
     kind !== null,
     name.trim().length >= 2 && person.trim().length >= 2,
-    state !== '',
-    true,
+    addressWhole(address),
+    phone.trim() !== '',
   ][step]
 
   // The email they signed in with, already checked by its code.
@@ -102,13 +100,14 @@ export default function PlaceWizard() {
 
   async function openIt() {
     if (!kind) return
-    if (!phoneRight) {
-      setError('A phone number has 11 digits and starts with 0.')
+    const digits = phoneDigits(phone)
+    if (!digits) {
+      setError(PHONE_WRONG)
       return
     }
     setBusy(true)
     setError(null)
-    const problem = await auth.openNewPlace({ person, kind, name, state, phone: digits })
+    const problem = await auth.openNewPlace({ person, kind, name, phone: digits, ...address })
     setBusy(false)
     if (problem) setError(problem)
   }
@@ -207,23 +206,14 @@ export default function PlaceWizard() {
           ) : null}
 
           {step === 2 ? (
-            <div className={styles.field}>
-              <label htmlFor="place-state">State</label>
-              <SearchSelect
-                id="place-state"
-                value={state}
-                options={STATES.map((one) => ({ value: one, label: one }))}
-                onChange={setState}
-                placeholder="Choose the state"
-              />
-            </div>
+            <AddressFields value={address} onChange={setAddress} fieldClass={styles.field} />
           ) : null}
 
           {step === LAST ? (
             <>
               <Field
                 id="place-phone"
-                label="Phone number of the place"
+                label="Business phone number"
                 type="tel"
                 autoComplete="tel"
                 value={phone}
@@ -243,8 +233,12 @@ export default function PlaceWizard() {
                 ) : null}
                 <div>
                   <dt>{KINDS.find((one) => one.key === kind)?.label}</dt>
+                  <dd>{name.trim()}</dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
                   <dd>
-                    {name.trim()}, {state}
+                    {address.address.trim()}, {address.area}, {address.state}, {address.country}
                   </dd>
                 </div>
                 <div>

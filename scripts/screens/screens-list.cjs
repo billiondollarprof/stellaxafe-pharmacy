@@ -118,6 +118,15 @@ module.exports.SCREENS = [
     mustSee: ['Invite a new staff member', 'Send invitation', 'Copy link'],
   },
   { path: '/admin/', waitFor: 'Staff (', press: 'Activity', mustSee: ['Chioma Eze'] },
+  {
+    path: '/admin/',
+    waitFor: 'Staff (',
+    press: 'Our place',
+    extra: {
+      'rest/v1/places': [{ id: 1, name: 'Made Up Pharmacy', country: 'Nigeria', state: 'Delta' }],
+    },
+    mustSee: ['Business phone number', 'Local government'],
+  },
   // Medicines: the list, a medicine opened, the form, and as sales.
   {
     path: '/medicines/',

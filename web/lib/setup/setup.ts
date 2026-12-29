@@ -85,7 +85,21 @@ export const checkCode = (code: string) => ask('code', { code })
 export const handInCode = (code: string, email: string) => ask('open', { code, email })
 
 // ===== 4. Opening the place. Null when it worked, or the words to show =====
-export type NewPlace = { person: string; kind: Kind; name: string; state: string; phone: string }
+// The address, as receipts print it. The area is the local government.
+export type Address = { country: string; state: string; area: string; address: string }
+export const NO_ADDRESS: Address = { country: 'Nigeria', state: '', area: '', address: '' }
+
+export const addressWhole = (one: Address) =>
+  Boolean(one.country && one.state && one.area && one.address.trim().length >= 5)
+
+// The digits of a Nigerian phone number, 0 first, or null when it is not one.
+export function phoneDigits(typed: string): string | null {
+  const digits = typed.replace(/\D/g, '').replace(/^234/, '0')
+  return /^0\d{10}$/.test(digits) ? digits : null
+}
+export const PHONE_WRONG = 'A phone number has 11 digits and starts with 0.'
+
+export type NewPlace = { person: string; kind: Kind; name: string; phone: string } & Address
 
 export async function openPlace(client: SupabaseClient, place: NewPlace): Promise<string | null> {
   const { data, error } = await client.rpc('finish_setup', {
@@ -94,6 +108,9 @@ export async function openPlace(client: SupabaseClient, place: NewPlace): Promis
     place: place.kind,
     place_state: place.state || null,
     place_phone: place.phone || null,
+    place_country: place.country,
+    place_area: place.area || null,
+    place_address: place.address.trim() || null,
   })
   if (error && isNetworkFailure(error)) return 'No network. Check the connection and try again.'
   if (data === 'done') return null
