@@ -11,6 +11,10 @@
  * same round logo on the same navy, breathing gently, with a light bar
  * moving under it, until the app is ready.
  *
+ * The logo is in the exact middle of the screen, up and down and side to side
+ * (Anthony, 2026-12-29, request 376); the bar hangs under it and never moves
+ * it. scripts/loading-centre-audit.cjs measures that.
+ *
  * Never: show anybody's data here. It shows before sign in is known.
  */
 import Logo from '@/components/brand/Logo'
@@ -23,11 +27,13 @@ export default function AppLoading() {
     <div className={styles.page} role="status" aria-label={`Opening ${BRAND.short}`}>
       {/* The bottom strip on an installed iPad or iPhone (request 163). */}
       <CanvasColour colour="#0a2a5e" />
-      <div className={styles.mark}>
-        <Logo size={112} />
-      </div>
-      <div className={styles.bar} aria-hidden="true">
-        <span />
+      <div className={styles.seen}>
+        <div className={styles.mark}>
+          <Logo size={112} />
+        </div>
+        <div className={styles.bar} aria-hidden="true">
+          <span />
+        </div>
       </div>
     </div>
   )

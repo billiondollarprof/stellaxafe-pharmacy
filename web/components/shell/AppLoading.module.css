@@ -15,11 +15,29 @@
   height: 100vh;
   height: 100lvh;
   z-index: 90;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 28px;
   background: #0a2a5e;
+}
+
+/* The part of the screen a person can really see. The logo sits in the exact
+   middle of it (Anthony, 2026-12-29, request 376), so it is measured here and
+   not from the page above, which is taller than what shows while a browser's
+   own bars are up. */
+.seen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+
+/* Installed as an app there are no browser bars: the whole screen shows. */
+@media (display-mode: standalone) {
+  .seen {
+    height: 100lvh;
+  }
 }
 
 /* The logo breathes: a little bigger, a little smaller. */
@@ -29,7 +47,12 @@
   animation: breathe 1.6s ease-in-out infinite;
 }
 
+/* Under the logo, without moving it: it hangs from the middle of the screen,
+   84px down (half the logo, 56px, and a gap of 28px). */
 .bar {
+  position: absolute;
+  top: calc(50% + 84px);
+  left: calc(50% - 60px);
   width: 120px;
   height: 4px;
   border-radius: 999px;
