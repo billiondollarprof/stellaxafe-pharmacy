@@ -53,10 +53,16 @@ ${plus(92, 88, 26, c.red)}${plus(83, 70, 21, c.gap)}${plus(76, 56, 16, c.cross)}
 const svg = (inside) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${inside}</svg>\n`
 
-// ===== 2. The round one, for the screens: on white, so it shows on blue too =====
+// ===== 2. The round ones, for the screens =====
+// White for a blue place (the bar, the lock screen, loading), and blue for a
+// white place (the sign in card), Anthony, 2026-12-29 (request 381).
 writeFileSync(
   join(OUT, 'logo.svg'),
   svg(`<circle cx="256" cy="256" r="256" fill="#fff"/>${mark(ON_WHITE, 0.82)}`),
+)
+writeFileSync(
+  join(OUT, 'logo-blue.svg'),
+  svg(`<circle cx="256" cy="256" r="256" fill="#0a2a5e"/>${mark(ON_NAVY, 0.82)}`),
 )
 
 // ===== 3. The app icons: name, size, how round the corners, how big the mark =====

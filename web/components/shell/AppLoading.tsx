@@ -29,7 +29,7 @@ export default function AppLoading() {
       <CanvasColour colour="#0a2a5e" />
       <div className={styles.seen}>
         <div className={styles.mark}>
-          <Logo size={112} />
+          <Logo on="blue" size={112} />
         </div>
         <div className={styles.bar} aria-hidden="true">
           <span />

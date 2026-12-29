@@ -98,7 +98,7 @@ export default function AgreementGate({
     >
       <div className={card.card}>
         <div className={`${card.badge} ${card.badgeLogo}`}>
-          <Logo size={58} />
+          <Logo on="white" size={58} />
         </div>
         <h2 id="agree-title">Before you continue</h2>
         <p className={styles.gateLead}>

@@ -69,7 +69,7 @@ export default function InstallPage() {
         </button>
       </div>
       <div className={`${card.badge} ${card.badgeLogo}`}>
-        <Logo size={58} />
+        <Logo on="white" size={58} />
       </div>
       <h1>Get {BRAND.short} on every device</h1>
       <div className={card.explain}>

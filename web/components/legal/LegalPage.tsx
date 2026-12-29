@@ -25,7 +25,7 @@ export default function LegalPage({
   return (
     <main className={styles.page}>
       <header className={styles.head}>
-        <Logo size={56} />
+        <Logo on="white" size={56} />
         <h1>{title}</h1>
         <p className={styles.meta}>
           {BRAND.name} · Effective {LEGAL_EFFECTIVE} · Last updated {LEGAL_UPDATED}

@@ -48,7 +48,7 @@ export default function AuthCard({
       {/* data-robot-cover: the "One quick check" card covers this box
           (request 301, lib/auth/robot-check.ts). */}
       <section className={`${styles.card} ${styles.overPhotos}`} data-robot-cover>
-        <Logo size={72} className={styles.logo} />
+        <Logo on="white" size={72} className={styles.logo} />
         {/* The mark has no words in it, so the name sits under it. */}
         <p className={styles.brandName}>{BRAND.name}</p>
         <h2>{title}</h2>

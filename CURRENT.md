@@ -72,6 +72,9 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **The logo has two colours** (2026-12-29, request 381): the blue one on a white
+  place, the white one on a blue place. `<Logo on="white">` says what it sits on.
+
 - **A number in the store never changes without a record** (2026-12-29, request
   374). Counting, correcting and taking expired stock off all go through
   `set_stock`: what it was, what it is now, why, who, when. Found more is its own

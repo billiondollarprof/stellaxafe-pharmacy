@@ -142,7 +142,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <header className={styles.top}>
           {/* On a desktop the logo sits above the menu down the left. */}
           <div className={styles.topBrand}>
-            <Logo size={34} className={styles.topLogo} />
+            <Logo on="blue" size={34} className={styles.topLogo} />
           </div>
           {/* On a desktop this part lines up with the page below it. */}
           <div className={styles.topInner}>

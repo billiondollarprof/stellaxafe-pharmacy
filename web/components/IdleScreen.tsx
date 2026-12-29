@@ -113,7 +113,7 @@ export default function IdleScreen({ footer, behind }: IdleScreenProps) {
       {/* ===== 3. The hospital's logo in its glowing ring ===== */}
       <div className={styles.centre}>
         <div className={styles.ring}>
-          <Logo size={160} className={styles.logo} />
+          <Logo on="blue" size={160} className={styles.logo} />
         </div>
 
         {/* ===== 4. The name, with the shimmer passing across it ===== */}

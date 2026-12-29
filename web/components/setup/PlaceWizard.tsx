@@ -129,7 +129,7 @@ export default function PlaceWizard() {
     <AuthPage>
       <form className={styles.card} onSubmit={next} data-robot-cover>
         <header className={styles.top}>
-          <Logo size={44} />
+          <Logo on="white" size={44} />
           <p className={styles.where}>
             <b>{BRAND.name}</b>
             <span>You and your place</span>
