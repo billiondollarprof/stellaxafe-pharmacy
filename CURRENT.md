@@ -19,10 +19,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    `scripts/check-real-address.sh` lets in the one computer running the check,
    checks, then closes the door. The Cloudflare key has Firewall Services Edit
    for it. The demos still have the old red.
-   Sign in uses Supabase's own email with a link for now, as in Amara Guest
-   (his decision, 2026-12-29): no Resend key yet. It writes only to members of
-   the Supabase team, and only a few an hour, so it is for him, not clients.
-   amaraMED gets its own domain and sender by the first client.
+   Sign in emails go through Resend since 2026-12-29: a 6 digit code, 10
+   minutes, from no-reply@stellaxafe.com, on testing (By hand job
+   `email-code`; run it for live too). One key, GitHub secret
+   `RESEND_API_KEY`. amaraMED gets its own domain by the first client.
    With his yes, 2026-12-29: Supabase's sign in settings on testing now hold the
    site's address, and one setup code was made for him (given in the chat,
    never written here). The By hand job (`.github/workflows/by-hand.yml`) does
@@ -31,10 +31,6 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    a link works once. Copying it, or Safari loading it early, used it up, and
    the page did not say so. Now it says so, and carries on if the first
    opening worked. `scripts/sign-in-trouble.sh` (By hand job) reads the log.
-   Then he chose the 6 digit code by Resend (2026-12-29). He makes the key and
-   adds it to GitHub as `RESEND_API_KEY` (one key for
-   testing and live, 2026-12-29); then run the By hand job
-   `email-code` on testing (`scripts/email-code.sh`).
    Then: moving pictures behind the sign in page, as in Rhema but different
    ones (his request, 2026-12-29).
    The Cloudflare key, like the Supabase one, expires on 27 January 2027.
@@ -118,4 +114,4 @@ clear), request 305. Then step 3, stock batches.
 - `ops/supabase_check.py` still checks the Rhema projects. It needs amaraMED's
   before it joins the database jobs.
 - stellaxafe.com and mail.stellaxafe.com are both verified in Resend (checked
-  2026-12-29). amaraMED has no Resend key of its own yet.
+  2026-12-29). amaraMED's own Resend key was added on 2026-12-29.
