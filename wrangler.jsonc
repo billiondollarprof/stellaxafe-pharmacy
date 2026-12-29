@@ -18,7 +18,7 @@
     "run_worker_first": ["/api/*"],
   },
   "workers_dev": true,
-  "routes": [{ "pattern": "pharmacy.stellaxafe.com", "custom_domain": true }],
+  "routes": [{ "pattern": "amaramed.stellaxafe.com", "custom_domain": true }],
   "observability": { "enabled": true },
   // The testing site: its own Worker name and address, so nothing on
   // testing ever touches live. Deployed with --env testing.
@@ -26,7 +26,12 @@
     "testing": {
       "name": "stellaxafe-pharmacy-testing",
       "workers_dev": true,
-      "routes": [{ "pattern": "pharmacy-testing.stellaxafe.com", "custom_domain": true }],
+      // The second is the first address testing had. It keeps working until
+      // Anthony says to close it (2026-12-29).
+      "routes": [
+        { "pattern": "amaramed-testing.stellaxafe.com", "custom_domain": true },
+        { "pattern": "pharmacy-testing.stellaxafe.com", "custom_domain": true },
+      ],
       "observability": { "enabled": true },
       "assets": {
         "directory": "web/out",

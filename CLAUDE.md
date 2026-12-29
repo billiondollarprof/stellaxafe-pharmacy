@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-The rules for amaraMED (pharmacy.stellaxafe.com), built by
+The rules for amaraMED (amaramed.stellaxafe.com), built by
 StellaXafe Technologies Limited for Anthony.
 
 **The rules of the Rhema app apply here too, word for word:**
@@ -11,6 +11,8 @@ Humanizer on every line a person reads). Where that file says hospital,
 patient or ward, read pharmacy, customer or shop. These lines only add what is
 particular to the pharmacy. `AGENTS.md`, `GEMINI.md` and
 `.github/copilot-instructions.md` only point here.
+
+The testing copy is at amaramed-testing.stellaxafe.com.
 
 ## 1. Start of a session
 

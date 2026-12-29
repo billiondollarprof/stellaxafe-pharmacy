@@ -6,12 +6,12 @@ needed on the parts marked **ASK** before they are built.
 
 ## 1. What it is
 
-- **pharmacy.stellaxafe.com**: a pharmacy app many pharmacies use, each
+- **amaramed.stellaxafe.com**: a pharmacy app many pharmacies use, each
   with its own sign in. Each one pays monthly (his idea: setup up to
   300,000 naira, then 20,000 to 25,000 naira a month).
 - A hospital whose pharmacy software is weak can use it beside its own
   system.
-- The testing copy is **pharmacy-testing.stellaxafe.com**, with its own
+- The testing copy is **amaramed-testing.stellaxafe.com**, with its own
   testing database, exactly as Rhema has testing.
 - It is built the Rhema way: the same sign in (an email code, then a PIN on
   the device, no passwords), the same database security, the same checks,

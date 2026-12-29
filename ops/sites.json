@@ -1,10 +1,10 @@
 {
   "testing": {
     "supabase": "ngrxnzmhkfgdiutfpuht",
-    "address": "https://pharmacy-testing.stellaxafe.com"
+    "address": "https://amaramed-testing.stellaxafe.com"
   },
   "live": {
     "supabase": "wplcynusstctnjahsftt",
-    "address": "https://pharmacy.stellaxafe.com"
+    "address": "https://amaramed.stellaxafe.com"
   }
 }

@@ -20,7 +20,7 @@ function ask(
   body: unknown,
   headers: Record<string, string> = { Authorization: `Bearer ${TOKEN}` },
 ) {
-  return new Request('https://pharmacy.stellaxafe.com/api/invites/email', {
+  return new Request('https://amaramed.stellaxafe.com/api/invites/email', {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
@@ -54,12 +54,12 @@ describe('emailInvite', () => {
     expect(calls[1].url).toBe('https://api.resend.com/emails')
     expect(headers.Authorization).toBe('Bearer rk')
     // The site's address is in the key, so testing and live never collide.
-    expect(headers['Idempotency-Key']).toBe('pharmacy-invite-pharmacy.stellaxafe.com-7')
+    expect(headers['Idempotency-Key']).toBe('pharmacy-invite-amaramed.stellaxafe.com-7')
     const sent = JSON.parse(String(calls[1].init?.body))
     expect(sent.to).toEqual(['chioma@example.com'])
     expect(sent.from).toContain('no-reply@stellaxafe.com')
     expect(sent.html).toContain(
-      'https://pharmacy.stellaxafe.com/sign-in/#email=chioma%40example.com',
+      'https://amaramed.stellaxafe.com/sign-in/#email=chioma%40example.com',
     )
     expect(sent.html).toContain('Pharmacist')
     // The email says which pharmacy invited them.

@@ -47,8 +47,8 @@ const MOVE_TO_REAL_ADDRESS = `(function () {
   var h = location.hostname;
   if (!/\\.workers\\.dev$/.test(h)) return;
   var to = /^stellaxafe-pharmacy-testing\\./.test(h)
-    ? 'https://pharmacy-testing.stellaxafe.com'
-    : /^stellaxafe-pharmacy\\./.test(h) ? 'https://pharmacy.stellaxafe.com' : null;
+    ? 'https://amaramed-testing.stellaxafe.com'
+    : /^stellaxafe-pharmacy\\./.test(h) ? 'https://amaramed.stellaxafe.com' : null;
   if (to) location.replace(to + location.pathname + location.search + location.hash);
 })();`
 

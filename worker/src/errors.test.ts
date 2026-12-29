@@ -5,9 +5,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { handleApi } from './index'
 
-function send(body: string, origin = 'https://pharmacy.stellaxafe.com') {
+function send(body: string, origin = 'https://amaramed.stellaxafe.com') {
   return handleApi(
-    new Request('https://pharmacy.stellaxafe.com/api/errors', {
+    new Request('https://amaramed.stellaxafe.com/api/errors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: origin },
       body,

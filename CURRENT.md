@@ -31,6 +31,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    a link works once. Copying it, or Safari loading it early, used it up, and
    the page did not say so. Now it says so, and carries on if the first
    opening worked. `scripts/sign-in-trouble.sh` (By hand job) reads the log.
+   The code worked for him the same day: he reached "You and your place".
+   New addresses, his request (2026-12-29): amaramed.stellaxafe.com for live
+   and amaramed-testing.stellaxafe.com for testing. pharmacy-testing still
+   opens testing until he says to close it.
    Then: moving pictures behind the sign in page, as in Rhema but different
    ones (his request, 2026-12-29).
    The Cloudflare key, like the Supabase one, expires on 27 January 2027.

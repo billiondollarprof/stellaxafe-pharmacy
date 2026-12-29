@@ -7,7 +7,7 @@ const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_KEY: 'public', APP_SERVE
 const GOOD = { code: ' sx-aaaa-bbbb ', email: ' Chioma@Example.com ' }
 
 function ask(body: unknown, route = 'open') {
-  return new Request(`https://pharmacy.stellaxafe.com/api/setup/${route}`, {
+  return new Request(`https://amaramed.stellaxafe.com/api/setup/${route}`, {
     method: 'POST',
     headers: { 'CF-Connecting-IP': '192.0.2.1' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
