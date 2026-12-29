@@ -72,6 +72,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **The tagline is "One system. Every department."** (2026-12-29), in place
+  of "Stock, orders and sales". On the lock screen the red line sits halfway
+  between it and the name: `scripts/lock-spacing-audit.cjs` measures it.
+
 - **The bar always has 4 or 5 buttons**, and the admin's button says Admin,
   not Staff (2026-12-29). A part not built yet stays in the bar and says
   "opens here soon". A laboratory's bar gets its buttons when it is built.
