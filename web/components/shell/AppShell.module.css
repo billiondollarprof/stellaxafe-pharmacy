@@ -187,8 +187,31 @@
   z-index: 4;
 }
 
+/* "Sell opens here soon.", floating just above the bar. */
+.soon {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #0a2a5e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+}
+
 .navItem {
   flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  line-height: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -232,6 +255,13 @@
   .navItem {
     flex: 0 0 auto;
     padding: 12px 2px;
+  }
+
+  /* On a computer the bar is on the left, so it floats beside it. */
+  .soon {
+    bottom: 16px;
+    left: calc(100% + 16px);
+    transform: none;
   }
 
   .main {

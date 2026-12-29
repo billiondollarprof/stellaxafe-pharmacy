@@ -331,7 +331,7 @@ async function theMenu(browser) {
     await mockSupabase(page)
     await page.goto(`${APP}/`)
     const menu = page.getByRole('navigation', { name: 'Main menu' })
-    await menu.getByText('Staff').waitFor()
+    await menu.getByText('Admin').waitFor()
     check(
       (await menu.getByText('Medicines').count()) > 0 === wanted,
       `a ${kind}: Medicines ${wanted ? 'is' : 'is not'} in the menu`,
