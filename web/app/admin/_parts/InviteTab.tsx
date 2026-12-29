@@ -141,7 +141,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
       ) : null}
 
       <button
-        className={`${styles.button} ${styles.primary}`}
+        className={`${styles.button} ${styles.primary} ${styles.send}`}
         onClick={send}
         disabled={!ready || busy}
       >
