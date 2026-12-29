@@ -4,6 +4,7 @@
 #   sign-in-address  sets the site's own address in Supabase's sign in settings,
 #                    so the link in a sign in email opens amaraMED.
 #   setup-code       makes one setup code for a new place.
+#   email-code       Supabase sends a 6 digit code through Resend.
 #   sign-in-trouble  reads what happened to the last sign in emails. Changes
 #                    nothing, and shows no email or address.
 #
@@ -19,7 +20,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [sign-in-address, setup-code, sign-in-trouble]
+        options: [sign-in-address, setup-code, sign-in-trouble, email-code]
         required: true
       label:
         description: Who the setup code is for (never a person's name)
@@ -50,3 +51,8 @@ jobs:
       - name: What happened to the last sign ins
         if: inputs.job == 'sign-in-trouble'
         run: scripts/sign-in-trouble.sh "$SITE"
+      - name: Send a 6 digit code through Resend
+        if: inputs.job == 'email-code'
+        env:
+          RESEND_API_KEY: ${{ github.ref_name == 'main' && secrets.RESEND_KEY_LIVE || secrets.RESEND_KEY_TESTING }}
+        run: scripts/email-code.sh "$SITE"
