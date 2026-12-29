@@ -118,10 +118,13 @@ export default function IdleScreen({ footer, behind }: IdleScreenProps) {
 
         {/* ===== 4. The name, with the shimmer passing across it ===== */}
         {/* As he spells it: small amara, big MED. */}
-        <h1 className={styles.name}>{BRAND.name}</h1>
-        {/* A thin line in the hospital's red, as on its letterhead. */}
-        <span className={styles.redLine} aria-hidden="true" />
-        <p className={styles.subtitle}>STOCK, ORDERS AND SALES</p>
+        {/* One group: the red line sits exactly halfway between the name and
+            the tagline (request 378). */}
+        <div className={styles.words}>
+          <h1 className={styles.name}>{BRAND.name}</h1>
+          <span className={styles.redLine} aria-hidden="true" />
+          <p className={styles.subtitle}>One system. Every department.</p>
+        </div>
       </div>
 
       {/* ===== 5. Optional footer line ===== */}

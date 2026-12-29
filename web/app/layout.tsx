@@ -20,7 +20,7 @@ import { THEME_FIRST } from '@/lib/theme/theme'
 
 export const metadata: Metadata = {
   title: BRAND.name,
-  description: `${BRAND.name}: stock, orders and sales`,
+  description: `${BRAND.name}. One system. Every department.`,
   // Staff only. Search engines must not list it.
   robots: { index: false, follow: false },
   // So the app can be added to a phone's home screen. An iPhone only shows

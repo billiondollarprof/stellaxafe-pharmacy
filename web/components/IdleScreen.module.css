@@ -117,22 +117,35 @@
 }
 
 /* ===== 4. The name and the shimmer ===== */
-/* The hospital's red, as on its letterhead: a short line under the name. */
+/* The name, the red line and the tagline are one group (Anthony, 2026-12-29:
+   "very planned and intentional"). Every size here is in em of the name, so
+   the two gaps stay equal on every screen. The margins look uneven because a
+   line of text carries empty space of its own; what the eye sees is equal,
+   and scripts/lock-spacing-audit.cjs measures it. */
+.words {
+  display: grid;
+  justify-items: center;
+  margin-top: 10px;
+  font-size: clamp(30px, 5.6vw, 58px);
+}
+
 .redLine {
   display: block;
-  width: 72px;
-  height: 3px;
+  width: 2em;
+  height: max(2px, 0.07em);
   border-radius: 2px;
-  margin: 12px auto 0;
+  margin: 0.27em 0 0.37em;
   background: var(--brand-red);
 }
 
 .name {
-  margin: 10px 0 0;
-  font-size: clamp(26px, 5.6vw, 58px);
+  margin: 0;
+  font-size: 1em;
   font-weight: 500;
   letter-spacing: 0.08em;
-  line-height: 1.1;
+  /* The space after the last letter would push the name off the middle. */
+  padding-left: 0.08em;
+  line-height: 1;
   /* A band of light slides across the white letters. */
   background: linear-gradient(
     110deg,
@@ -151,10 +164,14 @@
 
 .subtitle {
   margin: 0;
-  font-size: clamp(11px, 1.7vw, 20px);
+  font-size: clamp(11px, 0.34em, 20px);
   font-weight: 500;
-  letter-spacing: 0.24em;
-  color: #8fd0ff;
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  /* Nearly white: pale blue was lost over a white coat in the photo. */
+  color: #e6f4ff;
 }
 
 @keyframes shimmer {
