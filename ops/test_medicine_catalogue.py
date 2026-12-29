@@ -2,7 +2,7 @@
 
 import unittest
 
-from medicine_catalogue import build, card_and_pack, clean_name, clean_strength, count_marks, starter_marks
+from medicine_catalogue import build, card_and_pack, clean_name, clean_strength, starter_marks
 
 
 def product(**over):
@@ -74,35 +74,22 @@ class TestCatalogue(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertEqual(lines[0]["per_pack"], "")
 
-    def test_prescription_only_follows_the_majority(self):
-        """One odd mark does not turn paracetamol into a prescription."""
-        many = [
-            product(product_id=n, product_name=f"Brand{n} Tablet", form_name="Tablet", ingredient_name="Paracetamol")
-            for n in range(6)
-        ]
-        for one in many:
-            one["marketing_category_id"] = 2
-        many[0]["marketing_category_id"] = 1
-        self.assertFalse(any(line["prescription_only"] for line in build(many)))
+    def test_only_controlled_medicines_are_marked(self):
+        """Tramadol is; amoxicillin is not, whatever the register says."""
+        tramadol = product(product_name="Zed Capsule", ingredient_name="Tramadol Hydrochloride")
+        amoxicillin = product(product_name="Amoxil Capsule", ingredient_name="Amoxicillin", marketing_category_id=1)
+        self.assertTrue(build([tramadol])[0]["prescription_only"])
+        self.assertFalse(build([amoxicillin])[0]["prescription_only"])
 
-    def test_a_single_product_keeps_its_own_mark(self):
-        """With nothing to compare to, the register's own mark is used."""
-        self.assertTrue(build([product(marketing_category_id=1)])[0]["prescription_only"])
-        self.assertFalse(build([product(marketing_category_id=2)])[0]["prescription_only"])
-
-    def test_everyday_things_are_not_marked(self):
-        """Vitamins and iron are not, but a vitamin injection is."""
-        iron = product(ingredient_name="Ferrous Sulphate; Folic Acid", marketing_category_id=1)
-        self.assertFalse(build([iron])[0]["prescription_only"])
-        shot = product(ingredient_name="Vitamin B12", form_name="Injection", pack_size="2 mL", marketing_category_id=1)
-        self.assertTrue(all(line["prescription_only"] for line in build([shot])))
+    def test_it_stops_when_the_register_disagrees(self):
+        """A controlled medicine marked over the counter needs a person to look."""
+        with self.assertRaises(ValueError):
+            build([product(ingredient_name="Codeine Phosphate", marketing_category_id=2)])
 
     def test_our_starter_list_gets_the_mark(self):
-        """By the medicine, whatever its salt, or by our own short list."""
-        two = [product(product_id=n, ingredient_name="Tramadol Hydrochloride", marketing_category_id=1) for n in (1, 2)]
-        sql = "('Tramadol', '50 mg', 'capsule', 'medicine'), ('Morphine', null, 'ampoule', 'medicine'),"
-        sql += "('Honey', null, 'bottle', 'medicine')"
-        self.assertEqual(starter_marks(sql, count_marks(two)), [("morphine", "ampoule"), ("tramadol", "capsule")])
+        """By name, in lower case, medicines only."""
+        sql = "('Tramadol', '50 mg', 'capsule', 'medicine'), ('Honey', null, 'bottle', 'medicine')"
+        self.assertEqual(starter_marks(sql), ["tramadol"])
 
 
 if __name__ == "__main__":

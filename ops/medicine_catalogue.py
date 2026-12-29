@@ -348,107 +348,28 @@ def lines_of(product):
 
 
 # ===== 5b. Prescription only =====
-# The register marks each product: 1 is "Prescription-only Medicine (POM)",
-# 2 is "Over-the-counter (OTC)" (read on its product pages, 2026-12-29). It is
-# not always the same for one medicine: 28 paracetamol tablets are 2 and 6
-# are 1. So a medicine follows what most of its products say.
-
-# Words for the salt of a medicine. "Tramadol Hydrochloride" is tramadol.
-SALTS = re.compile(
-    r"\b(hydrochloride|hcl|sul(f|ph)ate|sodium|potassium|maleate|phosphate|fumarate|trihydrate|dihydrate"
-    r"|citrate|tartrate|mesylate|besylate|besilate|acetate|nitrate|succinate|gluconate|hydrobromide|axetil"
-    r"|dipropionate|propionate|calcium|magnesium|monohydrate|anhydrous|acid|disodium)\b"
-)
-
-# Bought every day without a prescription, although the register marks some
-# products of them 1. Not marked, unless it is an injection.
-EVERYDAY = re.compile(
-    r"^(multi)?vitamins?\b|^(ferrous|ferric|iron)\b|^(folic|ascorbic)\b|^zinc\b|^calcium\b|^magnesium$"
-    r"|^(paracetamol|caffeine|chlorphen(ir)?amine|cod liver oil|multivitamins?)$"
-    r"|^(chole|ergo)?calciferol$|^colecalciferol$|^(cyano|hydroxo)cobalamin$|^(d.alpha.)?tocopher"
-    r"|^(thiamine|riboflavine?|pyridoxine|nicotinamide|niacinamide|biotin)\b"
+# Only the medicines nobody doubts: the strictly controlled ones, such as
+# tramadol and codeine. Anthony, 2026-12-29: "if you are not certain... just
+# leave it like that. The pharmacy always knows which is which." So an
+# antibiotic carries no mark, although the register calls it prescription only.
+# build() stops if the register itself does not agree with one of these.
+CONTROLLED = re.compile(
+    r"codeine|tramadol|tapentadol|morphine|pethidine|fentanyl|oxycodone|buprenorphine|pentazocine"
+    r"|(di|brom|lor|clon|nitr|flunitr)azepam|alprazolam|midazolam|ketamine|phenobarbit|thiopental|methylphenidate"
+    r"|rohypnol|lexotan|valium",
+    re.IGNORECASE,
 )
 
 
-def is_everyday(medicine, unit):
-    """True when everything in it is an everyday thing, and it is not injected."""
-    return unit not in ("ampoule", "vial") and bool(medicine) and all(EVERYDAY.search(one) for one in medicine)
+def is_controlled(name, ingredient):
+    """True when the name, or what is in it, is a strictly controlled medicine."""
+    return bool(CONTROLLED.search(f"{name} {ingredient}"))
 
 
-# On our own starter list but not in the register by that name. Each is a
-# medicine everybody knows needs a prescription.
-KNOWN_PRESCRIPTION = {
-    "alprazolam", "ampicillin and sulbactam", "baclofen", "benylin with codeine", "betnovate", "betnovate-n",
-    "bupivacaine heavy (spinal)", "carbimazole", "ciprotab", "clonazepam", "clonidine", "cloxacillin", "codeine",
-    "cotrimoxazole", "daonil", "dihydrocodeine", "efavirenz", "epilim", "ethambutol", "exforge", "flagyl",
-    "galvus met", "insulin, isophane (intermediate acting)", "insulin, premixed 30/70", "insulin, soluble",
-    "insulin, soluble (short acting)", "isosorbide dinitrate", "isosorbide mononitrate", "janumet", "lamotrigine",
-    "lantus", "lidocaine with adrenaline", "linezolid", "lorazepam", "mixtard 30/70", "moduretic", "morphine",
-    "naloxone", "normoretic", "novorapid", "perindopril", "pethidine", "prazosin", "primolut-n",
-    "propylthiouracil", "rifampicin", "septrin", "seretide", "sertraline", "sumatriptan", "symbicort", "tenofovir",
-    "tenofovir and lamivudine", "tenofovir, lamivudine and dolutegravir", "thiopental",
-}  # fmt: skip
-
-
-def same_medicine(text):
-    """The medicines in a name, without their salts, in A to Z order."""
-    parts = re.split(r"\s*(?:\+|,|;|\band\b|\bwith\b|/)\s*", text.lower())
-    names = []
-    for part in parts:
-        bare = re.sub(r"\s+", " ", SALTS.sub("", part)).strip()
-        # "Folic acid" keeps its name: only a salt was found, or too little is left.
-        names.append(bare or part.strip())
-    return tuple(sorted(name for name in names if name))
-
-
-def count_marks(products):
-    """For each medicine and form: how many products carry mark 1 and mark 2."""
-    marks = {}
-    for product in products:
-        mark = str(product.get("marketing_category_id", ""))
-        if mark not in ("1", "2"):
-            continue
-        for line in lines_of(product)[:1]:
-            if line["kind"] == "medicine":
-                medicine = same_medicine(line["ingredient"])
-                # Counted three ways: in this form, in any form, and by brand.
-                for key in ((medicine, line["unit"]), (medicine, "any"), (line["name"].lower(), "brand")):
-                    counts = marks.setdefault(key, {"1": 0, "2": 0})
-                    counts[mark] += 1
-    return marks
-
-
-def most_say(counts):
-    """True: prescription only. False: anybody. None: too few, or no clear answer."""
-    total = counts["1"] + counts["2"] if counts else 0
-    if total < 2:
-        return None
-    if counts["1"] * 3 >= total * 2:
-        return True
-    if counts["2"] * 3 >= total * 2:
-        return False
-    return None
-
-
-def starter_marks(starter_sql, marks):
-    """Which lines of our own starter list are prescription only: (name, unit)."""
-    row = re.compile(r"\('((?:[^']|'')*)', (?:'(?:[^']|'')*'|null), '(\w+)', 'medicine'\)")
-    found = set()
-    for name, unit in row.findall(starter_sql):
-        name = name.replace("''", "'").lower()
-        medicine = same_medicine(name)
-        said = most_say(marks.get((medicine, unit)))
-        if said is None:
-            # Not in the register in this form (a diazepam tube). Marked when
-            # no product of it, in any form, or of this brand, says otherwise.
-            for key in ((medicine, "any"), (name, "brand")):
-                counts = marks.get(key, {"1": 0, "2": 0})
-                said = said or (counts["1"] > 0 and counts["2"] == 0)
-        if is_everyday(medicine, unit):
-            continue
-        if said or name in KNOWN_PRESCRIPTION:
-            found.add((name, unit))
-    return sorted(found)
+def starter_marks(starter_sql):
+    """Which lines of our own starter list are prescription only: their names."""
+    names = re.findall(r"\('((?:[^']|'')*)', (?:'(?:[^']|'')*'|null), '\w+', 'medicine'\)", starter_sql)
+    return sorted({name.replace("''", "'").lower() for name in names if CONTROLLED.search(name)})
 
 
 # ===== 6. All of them: joined, without repeats, A to Z =====
@@ -456,20 +377,17 @@ def starter_marks(starter_sql, marks):
 
 def build(products):
     """Join the products into one list, one line for each name and strength."""
-    products = list(products)
-    marks = count_marks(products)
     kept = {}
     for product in products:
         # Only what may be sold today.
         if product["status"] not in ("Active", "Ongoing Renewal"):
             continue
         for line in lines_of(product):
-            said = most_say(marks.get((same_medicine(line["ingredient"]), line["unit"])))
-            if said is None:
-                said = str(product.get("marketing_category_id", "")) == "1"
-            if is_everyday(same_medicine(line["ingredient"]), line["unit"]):
-                said = False
-            line["prescription_only"] = said and line["kind"] == "medicine"
+            controlled = line["kind"] == "medicine" and is_controlled(line["name"], line["ingredient"])
+            # Mark 2 in the register means "Over-the-counter (OTC)".
+            if controlled and str(product.get("marketing_category_id")) == "2":
+                raise ValueError(f"The register calls {line['name']} over the counter: look at CONTROLLED again")
+            line["prescription_only"] = controlled
             key = (line["name"].lower(), line["strength"].lower())
             # A tablet and a capsule of one name and strength: say which.
             if key in kept and kept[key]["unit"] != line["unit"]:
@@ -522,13 +440,9 @@ def sql_file(lines, file_name, starters):
         rows = ["  (" + ", ".join(sql_value(line[field]) for field in FIELDS) + ")" for line in lines[start : start + 500]]
         text.append(",\n".join(rows))
         text.append("on conflict do nothing;\n")
-    pairs = ",\n".join(f"  ({sql_value(name)}, {sql_value(unit)})" for name, unit in starters)
     text.append("-- Our own starter lines that are prescription only.")
     text.append("update private.medicine_catalogue c set prescription_only = true")
-    text.append("from private.starter_medicines s, (values\n" + pairs + "\n) as marked (name, unit)")
-    text.append("where lower(s.name) = marked.name and s.unit::text = marked.unit")
-    text.append("  and lower(trim(c.name)) = lower(trim(s.name))")
-    text.append("  and lower(trim(coalesce(c.strength, ''))) = lower(trim(coalesce(s.strength, '')));\n")
+    text.append("where lower(c.name) in (" + ", ".join(sql_value(name) for name in starters) + ");\n")
     text.append("-- The lines already on a pharmacy's list. Nobody did this by hand, so it")
     text.append("-- does not go in anybody's activity log.")
     text.append("alter table public.medicines disable trigger medicines_activity;")
@@ -550,7 +464,7 @@ def main():
     with open(out, "w", newline="", encoding="utf-8") as sheet:
         if out.endswith(".sql"):
             with open(STARTER_LIST, encoding="utf-8") as starter:
-                starters = starter_marks(starter.read(), count_marks(products.values()))
+                starters = starter_marks(starter.read())
             sheet.write(sql_file(lines, out.split("/")[-1], starters))
         else:
             writer = csv.DictWriter(sheet, FIELDS, lineterminator="\n")

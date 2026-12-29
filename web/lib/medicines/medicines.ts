@@ -42,7 +42,7 @@ export type Medicine = {
   name: string
   // What is in it, so "paracetamol" finds Panadol too.
   ingredient?: string | null
-  // NAFDAC's mark, a reminder only: it never stops a sale.
+  // Strictly controlled, such as tramadol. A reminder only: it never stops a sale.
   prescription_only?: boolean
   strength: string | null
   unit: MedicineUnit

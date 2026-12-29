@@ -16,8 +16,9 @@
 --     "Not checked" until the admin or pharmacist confirms it, like a starter.
 --   - The lines come in the next file, from NAFDAC's public register.
 --
---   - "Prescription only" is a small reminder (Anthony, 2026-12-29: a shop
---     already knows). It never stops anything.
+--   - "Prescription only" is a small reminder, on the strictly controlled
+--     medicines alone (Anthony, 2026-12-29: "if you are not certain... just
+--     leave it like that"). It never stops anything.
 --
 -- Never: let a pharmacy change the big list, or read it except by searching.
 -- =============================================================================
@@ -35,7 +36,7 @@ create table private.medicine_catalogue (
   kind        text not null default 'medicine' check (kind in ('medicine', 'supply')),
   per_card    integer check (per_card is null or per_card between 1 and 1000),
   per_pack    integer check (per_pack is null or per_pack between 1 and 100000),
-  -- What NAFDAC says for most products of this medicine. A reminder only.
+  -- Only the strictly controlled ones, such as tramadol. A reminder only.
   prescription_only boolean not null default false
 );
 

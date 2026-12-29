@@ -74,7 +74,7 @@ const BIG_LIST = [
   big(903, 'Panadol Extra', 'Paracetamol + Caffeine', '500/65 mg', 'tablet', 10, 100),
 ]
 const MEDICINES = [
-  line(1, 'Amoxicillin', '250 mg', 'capsule', { prescription_only: true }),
+  line(1, 'Amoxicillin', '250 mg', 'capsule'),
   line(2, 'Amoxicillin', '500 mg', 'capsule', {
     prescription_only: true,
     barcodes: [{ code: '6151100012345' }],

@@ -165,10 +165,10 @@ begin
   select string_agg(m.name || ' ' || m.unit, ', ') into wrong from public.medicines m
   where m.place_id = place
     and (
-      (m.name in ('Tramadol', 'Codeine', 'Diazepam', 'Morphine', 'Amoxicillin', 'Benylin with codeine')
+      (m.name in ('Tramadol', 'Codeine', 'Diazepam', 'Morphine', 'Benylin with codeine')
         and not m.prescription_only)
-      or (m.name in ('Paracetamol', 'Vitamin C', 'Panadol', 'Oral rehydration salts', 'Honey')
-        and m.unit not in ('ampoule', 'vial') and m.prescription_only)
+      or (m.name in ('Amoxicillin', 'Paracetamol', 'Vitamin C', 'Augmentin', 'Metronidazole')
+        and m.prescription_only)
       or (m.kind = 'supply' and m.prescription_only)
     );
   if wrong is not null then raise exception 'FAIL 6: wrong mark on %', wrong; end if;
