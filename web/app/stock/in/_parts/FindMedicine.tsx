@@ -10,6 +10,8 @@
  * who is new" sees at once that it is full of medicines to pick from. What was
  * typed is kept by the page, so Back from a medicine comes back to it.
  *
+ * Scan and Speak are beside the search (request 305).
+ *
  * Never: put the big list's thousands here before a letter is typed.
  */
 'use client'
@@ -18,6 +20,7 @@ import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import styles from '../../_parts/stock.module.css'
+import FindBar from '@/components/find/FindBar'
 import Icon from '@/components/shell/Icon'
 import {
   findGroups,
@@ -46,19 +49,23 @@ export default function FindMedicine({
   looking,
   onLook,
   onPick,
+  onCode,
 }: {
   client: SupabaseClient
   lines: Medicine[]
   looking: Looking
   onLook: (looking: Looking) => void
   onPick: (medicine: Picked) => void
+  onCode: (code: string) => void
 }) {
   const router = useRouter()
   const { kind, typed, all } = looking
   const big = useBigList(client, typed, kind)
+  // Speaking finds both, medicines and supplies.
+  const active = useMemo(() => lines.filter((line) => line.is_active), [lines])
   const groups = useMemo(
-    () => groupMedicines(lines.filter((line) => line.is_active && line.kind === kind)),
-    [lines, kind],
+    () => groupMedicines(active.filter((line) => line.kind === kind)),
+    [active, kind],
   )
   const letters = typed.trim()
   const own = findGroups(groups, letters).flatMap((group) => group.lines)
@@ -88,17 +95,18 @@ export default function FindMedicine({
           </button>
         ))}
       </div>
-      <input
-        className={styles.input}
-        type="search"
-        aria-label="Find what came in"
+      <FindBar
+        label="Find what came in"
         placeholder={
           kind === 'supply'
             ? 'Find a supply: type the first letters'
             : 'Find a medicine: type the first letters'
         }
-        value={typed}
-        onChange={(event) => onLook({ ...looking, typed: event.target.value })}
+        typed={typed}
+        onType={(words) => onLook({ ...looking, typed: words })}
+        lines={active}
+        onSaid={(line) => onPick({ ...line, fromBigList: false })}
+        onCode={onCode}
       />
       {big.problem ? <p className={styles.error}>{big.problem}</p> : null}
 

@@ -305,6 +305,13 @@ module.exports.SCREENS = [
     extra: { 'rest/v1/medicines': MEDICINES, 'rpc/search_catalogue': BIG_LIST },
     mustSee: ['Panadol Extra', 'Add a new medicine'],
   },
+  // A scanned barcode no medicine has yet (request 305).
+  {
+    path: '/stock/in/?code=4006381333931',
+    waitFor: 'New barcode',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['New barcode 4006381333931', 'Leave it', 'Scan', 'Speak'],
+  },
   {
     path: '/stock/in/?medicine=2',
     waitFor: 'How did it come?',

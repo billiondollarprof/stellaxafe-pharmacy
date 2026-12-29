@@ -1,0 +1,169 @@
+/* components/find/find.module.css: the search box, Scan and Speak, and the
+   two windows they open. */
+
+/* ===== 1. The box, with the two buttons under it (beside it when wide) ===== */
+.bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.box {
+  grid-column: 1 / -1;
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.box:focus {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.way {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.way:hover {
+  border-color: #8fb4f0;
+}
+
+@media (min-width: 760px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) 120px 120px;
+  }
+
+  .box {
+    grid-column: auto;
+  }
+}
+
+/* ===== 2. The camera ===== */
+.camera {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-height: calc(calc(100dvh / var(--grow)) - 230px);
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0a2a5e;
+}
+
+.camera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.frame {
+  position: absolute;
+  inset: 22% 10%;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 0 0 999px rgba(6, 31, 99, 0.35);
+}
+
+/* ===== 3. Listening, and what was found ===== */
+.listening {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mic {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #1f5fd0;
+  color: #fff;
+  animation: listening 1.4s ease-in-out infinite;
+}
+
+@keyframes listening {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(31, 95, 208, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(31, 95, 208, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic {
+    animation: none;
+  }
+}
+
+.found {
+  display: grid;
+  gap: 8px;
+}
+
+.found button {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.found button:hover {
+  border-color: #8fb4f0;
+}
+
+.found b {
+  min-width: 0;
+}
+
+.found small {
+  color: var(--mut);
+  font-size: 13px;
+  text-align: right;
+}
+
+@media (max-height: 560px) {
+  .listening {
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .mic {
+    width: 52px;
+    height: 52px;
+  }
+
+  .found button {
+    min-height: 44px;
+  }
+}

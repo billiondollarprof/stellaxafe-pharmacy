@@ -58,7 +58,10 @@ async function fit(page, label, vw, vh) {
   return inside
 }
 ;(async () => {
-  const b = await chromium.launch()
+  // The browser's own made up camera, for Scan.
+  const b = await chromium.launch({
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  })
   let bad = 0
   for (const [vw, vh] of SIZES) {
     // 1. Cancel an invitation
@@ -131,6 +134,37 @@ async function fit(page, label, vw, vh) {
     await page.getByRole('button', { name: 'Take expired off' }).click()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Take expired off', vw, vh))) bad++
+    await ctx.close()
+    // 7, 8 and 9. Scan, listening, and what was heard (request 305)
+    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
+    await signIn(ctx, { role: 'admin' })
+    await ctx.addInitScript(() => {
+      window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() {
+          window.__say = () =>
+            this.onresult({
+              results: [Object.assign([{ transcript: 'amoxicillin' }], { isFinal: true })],
+            })
+        }
+        abort() {}
+      }
+    })
+    page = await ctx.newPage()
+    await mockSupabase(page, { 'rest/v1/medicines': MEDICINES })
+    await page.goto('http://127.0.0.1:3100/stock/in/')
+    await page.getByRole('button', { name: 'Scan' }).click({ timeout: 15000 })
+    await page.waitForTimeout(600)
+    if (!(await fit(page, 'Scan', vw, vh))) bad++
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/scan-${vw}.png` })
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Speak' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Speak, listening', vw, vh))) bad++
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/speak-${vw}.png` })
+    await page.evaluate(() => window.__say())
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Speak, which one', vw, vh))) bad++
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/which-${vw}.png` })
     await ctx.close()
   }
   await b.close()

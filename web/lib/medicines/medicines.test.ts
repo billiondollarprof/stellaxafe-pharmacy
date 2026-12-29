@@ -1,19 +1,16 @@
 /*
  * lib/medicines/medicines.test.ts: the medicine list's own rules, checked
- * without a database: grouping strengths under one name, search, barcodes,
- * and the nearest names that voice offers.
+ * without a database: grouping strengths under one name, search, barcodes.
  */
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  distance,
   findByBarcode,
   findGroups,
   groupMedicines,
   lineState,
   lineWords,
   loadMedicines,
-  nearestNames,
   type Medicine,
 } from './medicines'
 
@@ -117,23 +114,5 @@ describe('words on a line', () => {
     expect(lineState(line({ status: 'pending' }))).toBe('pending')
     expect(lineState(line({ source: 'starter' }))).toBe(null)
     expect(lineState(line({ source: 'starter', confirmed_at: '2026-12-08' }))).toBeNull()
-  })
-})
-
-describe('nearestNames (voice)', () => {
-  const names = ['Amoxicillin', 'Ampicillin and cloxacillin', 'Paracetamol', 'Metronidazole']
-  it('gives one name when it was heard clearly', () => {
-    expect(nearestNames(names, 'paracetamol')).toEqual(['Paracetamol'])
-  })
-  it('gives up to 3 close names when it was heard badly', () => {
-    const found = nearestNames(names, 'amoxycilin')
-    expect(found[0]).toBe('Amoxicillin')
-    expect(found.length).toBeLessThanOrEqual(3)
-  })
-  it('gives nothing when nothing is close', () => {
-    expect(nearestNames(names, 'zzzz')).toEqual([])
-  })
-  it('counts letter changes', () => {
-    expect(distance('kitten', 'sitting')).toBe(3)
   })
 })

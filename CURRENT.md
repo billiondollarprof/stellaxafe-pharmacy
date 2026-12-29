@@ -72,6 +72,18 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **Scan and Speak** (request 305, built 2026-12-29) are beside the search on
+  Medicines, Stock and Receive stock: `web/components/find/FindBar.tsx`, the
+  same one for selling. The barcode reader is `zxing-wasm` (free, MIT), brought
+  down only at the first scan, because an iPhone's browser has none. Speaking
+  uses the phone's own listening; the voice goes to the phone's maker, so it is
+  only for medicine names. A new barcode is kept at Confirm in Receive stock.
+  One name is spoken at a time, because each needs its expiry date and number.
+  Check: `node scripts/find-audit.cjs`. No SQL was needed.
+- **A barcode put on the wrong medicine cannot be taken off yet.** It needs a
+  database function: put it in the next SQL batch.
+- **A supply may have no expiry date** (request 383): the tick "It has no expiry
+  date" in Receive stock. A medicine always has one. Nobody types a made up date.
 - **The logo has two colours** (2026-12-29, request 381): the blue one on a white
   place, the white one on a blue place. `<Logo on="white">` says what it sits on.
 
@@ -169,9 +181,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Next
 
-Request 357 step 2, the pharmacy shop, starting with step 2b: finding a medicine by scan (phone camera or plugged in scanner,
-a new barcode taught once) and by voice (2 to 3 nearest names, 1 when
-clear), request 305. Then step 3, stock batches.
+Selling and the customer's screen (request 374), then returns and closing the
+day per seller. The SQL is shown to Anthony first.
 
 ## Not done yet in this repo
 

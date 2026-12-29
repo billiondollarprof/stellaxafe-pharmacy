@@ -5,13 +5,13 @@
  *
  * Why: plan step 2 (docs/PLAN.md) and Anthony's words: request 286, each
  * medicine opens its own menu of strengths; request 305, a medicine is found
- * by search, scan or voice. The "nearest" words below are what voice uses to
- * show the 2 or 3 medicines closest to what it heard.
+ * by search, scan or voice (voice is in lib/find/heard.ts).
  *
  * Never: decide who may change the list. The database decides that, for
  * every line, every time. This file only asks.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { cleanCode } from '../find/barcode'
 
 // ===== 1. Shapes =====
 export type MedicineUnit =
@@ -210,44 +210,16 @@ export function findGroups(groups: MedicineGroup[], typed: string): MedicineGrou
 }
 
 // A barcode: the line it was taught to, if any.
-export function findByBarcode(lines: Medicine[], code: string): Medicine | null {
-  const clean = code.trim()
-  return lines.find((line) => line.barcodes.some((barcode) => barcode.code === clean)) ?? null
-}
-
-// How many single letter changes turn one word into the other.
-export function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, index) => index)
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0]
-    row[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const above = row[j]
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
-      diagonal = above
-    }
-  }
-  return row[b.length]
-}
-
-// Voice: the names closest to what was heard, best first. One name when it
-// was heard clearly; otherwise up to 3 for the person to choose from.
-export function nearestNames(names: string[], heard: string): string[] {
-  const said = heard.trim().toLowerCase()
-  if (!said) return []
-  const scored = names.map((name) => {
-    const lower = name.toLowerCase()
-    // Compare with the start of the name as long as what was said, so
-    // "amoxicillin" finds "Amoxicillin and clavulanic acid" too.
-    const front = lower.slice(0, Math.max(said.length, 3))
-    const score = Math.min(distance(said, lower), distance(said, front)) / Math.max(said.length, 1)
-    return { name, score }
-  })
-  scored.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name))
-  const close = scored.filter((entry) => entry.score <= 0.5)
-  if (close.length === 0) return []
-  if (close[0].score === 0 && (close.length === 1 || close[1].score > 0)) return [close[0].name]
-  return close.slice(0, 3).map((entry) => entry.name)
+export function findByBarcode<T extends { barcodes?: { code: string }[] }>(
+  lines: T[],
+  code: string,
+): T | null {
+  const clean = cleanCode(code)
+  if (!clean) return null
+  return (
+    lines.find((line) => line.barcodes?.some((barcode) => cleanCode(barcode.code) === clean)) ??
+    null
+  )
 }
 
 // ===== 5. Changes, each through the database's function =====

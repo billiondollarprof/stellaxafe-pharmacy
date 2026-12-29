@@ -26,6 +26,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import BigList from './_parts/BigList'
 import MedicineForm from './_parts/MedicineForm'
 import styles from './_parts/medicines.module.css'
+import NewBarcode from './_parts/NewBarcode'
+import FindBar from '@/components/find/FindBar'
 import AppShell from '@/components/shell/AppShell'
 import Icon from '@/components/shell/Icon'
 import { onChange } from '@/lib/live/changes'
@@ -36,6 +38,7 @@ import { canStockIn } from '@/lib/stock/stock'
 import {
   canManage,
   confirmMedicine,
+  findByBarcode,
   findGroups,
   groupMedicines,
   lineState,
@@ -102,6 +105,8 @@ function Medicines() {
     openedHere.current = false
   }
   const [message, setMessage] = useState<string | null>(null)
+  // A scanned barcode that no medicine has yet.
+  const [newCode, setNewCode] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
   // ===== 2. Load the list once, and again after each change =====
@@ -152,6 +157,14 @@ function Medicines() {
     setMessage(words)
     await reload()
     setOpen(name.trim().toLowerCase())
+  }
+
+  // Scanned or spoken (request 305): that medicine, with its strengths open.
+  function show(line: Medicine) {
+    setMessage(null)
+    if (line.kind !== tab) setTab(line.kind)
+    setTyped(line.name)
+    setOpen(line.name.trim().toLowerCase())
   }
 
   async function confirm(line: Medicine) {
@@ -286,17 +299,22 @@ function Medicines() {
           ))}
         </div>
 
-        <input
-          className={styles.input}
-          type="search"
-          aria-label={supplies ? 'Find a supply' : 'Find a medicine'}
+        <FindBar
+          label={supplies ? 'Find a supply' : 'Find a medicine'}
           placeholder={
             supplies
               ? 'Find a supply: type the first letters'
               : 'Find a medicine: type the first letters'
           }
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
+          typed={typed}
+          onType={setTyped}
+          lines={lines ?? []}
+          onSaid={show}
+          onCode={(code) => {
+            const known = findByBarcode(lines ?? [], code)
+            if (known) show(known)
+            else setNewCode(code)
+          }}
         />
 
         {failed ? (
@@ -377,6 +395,9 @@ function Medicines() {
                 : void saved(name, `${name} is on your list.`, tab)
             }
           />
+        ) : null}
+        {newCode ? (
+          <NewBarcode code={newCode} receiver={receiver} onClose={() => setNewCode(null)} />
         ) : null}
       </div>
     </AppShell>

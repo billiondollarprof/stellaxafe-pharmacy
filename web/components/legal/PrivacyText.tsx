@@ -23,7 +23,7 @@
 
 // The dates shown at the top of both documents.
 export const LEGAL_EFFECTIVE = '8 December 2026'
-export const LEGAL_UPDATED = '8 December 2026'
+export const LEGAL_UPDATED = '29 December 2026'
 // Saved with each staff agreement, so we know which words they agreed to.
 export const LEGAL_VERSION = '2026-12-08'
 
@@ -59,6 +59,12 @@ export default function PrivacyText() {
         </li>
         <li>
           <b>About the pharmacy:</b> its name and the contact details the admin types in.
+        </li>
+        <li>
+          <b>The camera and the microphone:</b> only when you tap Scan or Speak. No picture and no
+          recording is kept. The camera&apos;s picture is read on the device. Your voice goes to the
+          maker of your phone or browser, who turns it into words, so say only a medicine&apos;s
+          name.
         </li>
         <li>
           <b>About customers:</b> nothing. The app does not ask for or keep a customer&apos;s

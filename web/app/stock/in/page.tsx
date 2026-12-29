@@ -12,6 +12,10 @@
  * pharmacy's own list (Medicines opens this too), ?big=<number> for one from
  * the big list. So Back goes to the list, one step (request 380).
  *
+ * A barcode the list knows opens its medicine. A new one is asked about once:
+ * the person finds the medicine, and the barcode is kept with it at Confirm
+ * (request 305). Medicines sends a new one here as ?code=<barcode>.
+ *
  * Never: put anything in the store before Confirm.
  */
 'use client'
@@ -19,13 +23,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import FindMedicine, { START_LOOKING, type Picked } from './_parts/FindMedicine'
+import NewCode from './_parts/NewCode'
 import StockInForm from './_parts/StockInForm'
 import styles from '../_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
 import { noteMove } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
-import { loadMedicines, type Medicine } from '@/lib/medicines/medicines'
+import { cleanCode } from '@/lib/find/barcode'
+import { findByBarcode, loadMedicines, type Medicine } from '@/lib/medicines/medicines'
 import { canStockIn } from '@/lib/stock/stock'
 
 function StockIn() {
@@ -45,6 +51,8 @@ function StockIn() {
   // Picked from the list here, not sent by Medicines.
   const pickedHere = useRef(false)
   const [message, setMessage] = useState<string | null>(null)
+  // A barcode nobody has taught yet.
+  const [scanned, setScanned] = useState(() => cleanCode(params.get('code') ?? ''))
 
   // ===== 1. The pharmacy's own list, once =====
   const load = useCallback(async () => {
@@ -71,6 +79,8 @@ function StockIn() {
       ? fromBig
       : null
 
+  const newCode = scanned && lines && !findByBarcode(lines, scanned) ? scanned : null
+
   // ===== 2. Picking one, leaving it, and saving it =====
   function pick(one: Picked) {
     setMessage(null)
@@ -79,9 +89,21 @@ function StockIn() {
     pickedHere.current = true
     router.push(`/stock/in/?${one.fromBigList ? 'big' : 'medicine'}=${one.id}`)
   }
+  function read(code: string) {
+    setMessage(null)
+    const known = findByBarcode(lines ?? [], code)
+    if (known?.is_active) {
+      setScanned(null)
+      pick({ ...known, fromBigList: false })
+    } else if (known) {
+      setScanned(null)
+      setMessage(`${known.name} ${known.strength ?? ''} is off your list.`)
+    } else setScanned(code)
+  }
   // Saved: the search is empty and ready for the next one.
   function saved(words: string) {
     setMessage(words)
+    setScanned(null)
     setLooking({ ...START_LOOKING, kind: looking.kind })
     // Back to the list it was picked from, so Back is never pressed twice.
     if (pickedHere.current) router.back()
@@ -113,6 +135,7 @@ function StockIn() {
             key={`${medicine.fromBigList}:${medicine.id}`}
             client={client}
             medicine={medicine}
+            barcode={newCode}
             onSaved={saved}
           />
         ) : lines === null ? (
@@ -120,13 +143,17 @@ function StockIn() {
             <p className={styles.muted}>Loading…</p>
           )
         ) : (
-          <FindMedicine
-            client={client}
-            lines={lines}
-            looking={looking}
-            onLook={setLooking}
-            onPick={pick}
-          />
+          <>
+            {newCode ? <NewCode code={newCode} onLeave={() => setScanned(null)} /> : null}
+            <FindMedicine
+              client={client}
+              lines={lines}
+              looking={looking}
+              onLook={setLooking}
+              onPick={pick}
+              onCode={read}
+            />
+          </>
         )}
       </div>
     </AppShell>

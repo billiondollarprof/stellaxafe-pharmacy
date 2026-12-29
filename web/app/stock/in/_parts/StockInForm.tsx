@@ -26,7 +26,7 @@ import styles from '../../_parts/stock.module.css'
 import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { addFromBigList } from '@/lib/medicines/big-list'
-import { unitWord } from '@/lib/medicines/medicines'
+import { teachBarcode, unitWord } from '@/lib/medicines/medicines'
 import {
   countWords,
   daysLeft,
@@ -40,10 +40,13 @@ import {
 export default function StockInForm({
   client,
   medicine,
+  barcode,
   onSaved,
 }: {
   client: SupabaseClient
   medicine: Picked
+  // A new barcode to keep with it, or null.
+  barcode: string | null
   onSaved: (words: string) => void
 }) {
   // undefined: still being read. null: it could not be read.
@@ -107,10 +110,19 @@ export default function StockInForm({
       id,
       coming.map((one) => ({ expires_on: one.expires_on, count: one.remaining })),
     )
-    if (!failed) await remember(client, id)
+    if (failed) {
+      setBusy(false)
+      setProblem(failed)
+      return
+    }
+    await remember(client, id)
+    // The stock is in. A barcode that was not kept is only scanned again.
+    const taught = barcode ? await teachBarcode(client, id, barcode) : null
     setBusy(false)
-    if (failed) setProblem(failed)
-    else onSaved(`${title}: ${countWords(total, medicine)} added to the store.`)
+    onSaved(
+      `${title}: ${countWords(total, medicine)} added to the store.` +
+        (taught && typeof taught !== 'string' ? ' The barcode was not kept. Scan it again.' : ''),
+    )
   }
 
   // ===== 4. The screen =====
@@ -221,6 +233,11 @@ export default function StockInForm({
                 {before.total === 0
                   ? 'None left before.'
                   : `Left before: ${countWords(before.total, medicine)}. In the store after: ${countWords(before.total + total, medicine)}, with ${after.length} expiry ${after.length === 1 ? 'date' : 'dates'}.`}
+              </p>
+            ) : null}
+            {barcode ? (
+              <p className={styles.muted}>
+                Barcode {barcode} will open {title} from now on.
               </p>
             ) : null}
           </div>

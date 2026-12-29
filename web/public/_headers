@@ -19,18 +19,23 @@
 #     address and every address under it (includeSubDomains).
 #   X-Content-Type-Options: a file is only ever treated as what it says.
 #   Referrer-Policy: other sites never see which screen a link came from.
-#   Permissions-Policy: no microphone or location; camera only for this app.
+#   Permissions-Policy: no location; camera and microphone only for this app.
+#     Request 305 (2026-12-29): the camera scans a barcode and the microphone
+#     hears a medicine's name. Each phone still asks the person first.
+#   'wasm-unsafe-eval' in script-src (request 305): the barcode reader is a
+#     small ready made program (WebAssembly) that comes from this site only.
+#     It does not allow text to run as code.
 #   Cloudflare adds its own visitor counter script (Web Analytics) to the
 #   page; the policy blocks it on purpose, because it would send screen
 #   addresses (which carry patient numbers) out of the app. Harmless.
 # Never: loosen these to make a new feature work without saying why here.
 /*
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob: https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob: https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
 
 # Request 230a (2026-11-20, his yes): the app's own code and styles. Each file
 # name carries a fingerprint of its contents, so a new version always gets a

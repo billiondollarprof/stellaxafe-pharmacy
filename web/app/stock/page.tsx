@@ -17,11 +17,13 @@ import AlertDays from './_parts/AlertDays'
 import TakeOff from './_parts/TakeOff'
 import styles from './_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
+import FindBar from '@/components/find/FindBar'
 import Icon from '@/components/shell/Icon'
 import { noteMove } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
+import { findByBarcode } from '@/lib/medicines/medicines'
 import {
   canStockIn,
   countWords,
@@ -32,6 +34,7 @@ import {
   readAlertDays,
   USUAL_ALERT,
   type InStore,
+  type StockMedicine,
 } from '@/lib/stock/stock'
 
 function Stock() {
@@ -83,6 +86,7 @@ function Stock() {
         ),
     [store, alertDays],
   )
+  const medicines = useMemo(() => (store ?? []).map((one) => one.medicine), [store])
   const letters = typed.trim().toLowerCase()
   const shown = (closeTab ? close : (store ?? [])).filter((one) =>
     one.medicine.name
@@ -97,6 +101,15 @@ function Stock() {
 
   if (auth.status !== 'ready' || !client || !staff) return null
   const mayChange = canStockIn(staff.role, staff.can_admin)
+
+  // Scanned or spoken (request 305): that one, opened, with its dates.
+  function show(medicine: StockMedicine | null) {
+    setMessage(medicine ? null : 'Nothing in the store has that barcode.')
+    if (!medicine) return
+    if (closeTab) router.replace('/stock/')
+    setTyped(medicine.name)
+    setOpen(medicine.id)
+  }
 
   // "Expired", or "42 days left".
   function dateTag(date: string | null) {
@@ -165,13 +178,14 @@ function Stock() {
           />
         ) : null}
 
-        <input
-          className={styles.input}
-          type="search"
-          aria-label="Find in the store"
+        <FindBar
+          label="Find in the store"
           placeholder="Find in the store: type the first letters"
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
+          typed={typed}
+          onType={setTyped}
+          lines={medicines}
+          onSaid={(medicine) => show(medicine)}
+          onCode={(code) => show(findByBarcode(medicines, code))}
         />
 
         {failed ? (

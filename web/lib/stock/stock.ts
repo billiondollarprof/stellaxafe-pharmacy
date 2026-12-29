@@ -27,6 +27,8 @@ export type StockMedicine = {
   per_pack: number | null
   per_carton?: number | null
   prescription_only?: boolean
+  ingredient?: string | null
+  barcodes?: { code: string }[]
 }
 // One expiry date of one medicine. No date: a supply with none on it.
 export type Batch = { expires_on: string | null; remaining: number }
@@ -136,7 +138,7 @@ export async function loadStock(client: SupabaseClient, medicineId?: number): Pr
     let asked = client
       .from('stock_batches')
       .select(
-        'medicine_id, expires_on, remaining, medicine:medicines(id, name, strength, unit, kind, per_card, per_pack, per_carton, prescription_only)',
+        'medicine_id, expires_on, remaining, medicine:medicines(id, name, strength, unit, kind, per_card, per_pack, per_carton, prescription_only, ingredient, barcodes:medicine_barcodes(code))',
       )
       .gt('remaining', 0)
     if (medicineId) asked = asked.eq('medicine_id', medicineId)

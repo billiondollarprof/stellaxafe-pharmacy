@@ -1,0 +1,26 @@
+/* app/stock/in/_parts/newCode.module.css: a scanned barcode nobody has taught yet (request 305). */
+.newCode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--bl);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.newCode span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.newCode small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.newCode button {
+  flex-shrink: 0;
+}
