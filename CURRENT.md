@@ -190,7 +190,9 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 Selling and the customer's screen (request 374), then returns and closing the
 day per seller. The selling SQL is written and tested on the local database
-(`20261229222424_selling.sql`), and waits for Anthony's yes before it is pushed.
+(`20261229222424_selling.sql`), and waits for Anthony's yes. It is on the
+feature branch only: do NOT push that branch to `testing` before his yes,
+because that runs it on the testing database.
 
 ## Not done yet in this repo
 
