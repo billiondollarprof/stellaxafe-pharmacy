@@ -65,8 +65,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    Rhema's `docs/REQUESTS.md`). Search, tap, expiry date and number, a window
    to check it, Confirm. Two dates are two lines. Stock shows what is in the
    store and what is close to expiry; Home alerts. "Not checked" and its
-   Confirm are gone. **Built on the feature branch; the SQL
-   (`20261229170251_stock_in.sql`) waits for his yes before testing.** Next
+   Confirm are gone. **On testing since 2026-12-29, SQL
+   included, with his yes; no new security warning.** Next
    after it: counting (put a wrong number right, take expired stock off),
    then selling, which takes the nearest date first.
 
