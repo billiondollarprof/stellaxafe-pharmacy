@@ -72,6 +72,10 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **The bar always has 4 or 5 buttons**, and the admin's button says Admin,
+  not Staff (2026-12-29). A part not built yet stays in the bar and says
+  "opens here soon". A laboratory's bar gets its buttons when it is built.
+
 - 2026-12-29 (request 374): returns up to 24 hours, by the seller or the
   admin, and a place may choose shorter. The customer's screen has its own
   address. Finding the medicines is our job, not the shop's (plan part 4).
