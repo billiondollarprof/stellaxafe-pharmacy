@@ -3,7 +3,8 @@
  *
  * Why: the same shape as the Rhema app's Home. Top to bottom:
  *   1. the greeting, with the person's role and their pharmacy;
- *   2. the four big buttons for this role.
+ *   2. the four big buttons for this role;
+ *   3. the count tiles.
  * The day's sales, low stock and medicines close to expiry join it as each
  * part of the app is built (docs/PLAN.md, section 4).
  *
@@ -14,11 +15,15 @@
 'use client'
 
 import AppShell from '@/components/shell/AppShell'
+import { quickFor } from '@/components/shell/buttons'
+import CountTiles from './_home/CountTiles'
 import QuickActions from './_home/QuickActions'
 import styles from './_home/home.module.css'
 import { roleLabel } from '@/lib/auth/roles'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
+import { canManage } from '@/lib/medicines/medicines'
+import { hasPart } from '@/lib/setup/kinds'
 
 // ===== 1. Good morning, afternoon or evening =====
 function greetingWord() {
@@ -46,7 +51,14 @@ export default function HomePage() {
             {staff.place ? ` · ${staff.place.name}` : ''}
           </span>
         </div>
-        <QuickActions role={staff.role} kind={staff.place?.kind} />
+        <QuickActions buttons={quickFor(staff)} />
+        {hasPart(staff.place?.kind, 'medicines') ? (
+          <CountTiles
+            client={client}
+            staffId={staff.id}
+            manager={canManage(staff.role, staff.can_admin)}
+          />
+        ) : null}
       </div>
     </AppShell>
   )

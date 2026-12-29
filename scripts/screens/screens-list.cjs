@@ -94,9 +94,9 @@ const MEDICINES = [
 
 module.exports.SCREENS = [
   // Home is different for every role.
-  { path: '/', waitFor: 'Made Up Pharmacy', mustSee: ['Invite staff'] },
+  { path: '/', waitFor: 'Made Up Pharmacy', mustSee: ['Sell', 'Reports', 'Not checked yet'] },
   { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Stock in'] },
-  { path: '/', waitFor: 'Made Up Pharmacy', role: 'sales', mustSee: ['Sell', 'Stock'] },
+  { path: '/', waitFor: 'Made Up Pharmacy', role: 'sales', mustSee: ['Sell', 'Returns'] },
   {
     path: '/',
     waitFor: 'Made Up Pharmacy',
