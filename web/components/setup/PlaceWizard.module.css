@@ -9,38 +9,7 @@
  * (the last section).
  */
 
-/* ===== 1. Soft lights drifting behind the card ===== */
-.glow {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.glow::before,
-.glow::after {
-  content: '';
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-}
-
-.glow::before {
-  top: -90px;
-  left: -140px;
-  background: radial-gradient(circle, rgba(96, 200, 255, 0.55), rgba(96, 200, 255, 0) 70%);
-  animation: drift 14s ease-in-out infinite alternate;
-}
-
-.glow::after {
-  right: -140px;
-  bottom: -90px;
-  background: radial-gradient(circle, rgba(120, 235, 205, 0.45), rgba(120, 235, 205, 0) 70%);
-  animation: drift 18s ease-in-out infinite alternate-reverse;
-}
-
-/* ===== 2. The raised card ===== */
+/* ===== 1. The raised card ===== */
 .card {
   position: relative;
   z-index: 1;
@@ -65,7 +34,7 @@
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
 }
 
-/* ===== 3. The top line and the four bars ===== */
+/* ===== 2. The top line and the four bars ===== */
 .top {
   display: flex;
   align-items: center;
@@ -125,7 +94,7 @@
   transform: none;
 }
 
-/* ===== 4. One step ===== */
+/* ===== 3. One step ===== */
 .step {
   flex: 1;
   display: grid;
@@ -195,7 +164,7 @@
   font-size: 17px;
 }
 
-/* ===== 5. The kinds of place ===== */
+/* ===== 4. The kinds of place ===== */
 .kinds {
   display: grid;
   gap: 10px;
@@ -317,7 +286,7 @@
   color: #fff;
 }
 
-/* ===== 6. The answers to look over ===== */
+/* ===== 5. The answers to look over ===== */
 .answers {
   margin: 0;
   display: grid;
@@ -360,7 +329,7 @@
   color: var(--grn-2);
 }
 
-/* ===== 7. The buttons ===== */
+/* ===== 6. The buttons ===== */
 /* They stay in sight at the bottom of a small phone, over a long step. */
 .moves {
   position: sticky;
@@ -405,7 +374,7 @@
   cursor: pointer;
 }
 
-/* ===== 8. The movements ===== */
+/* ===== 7. The movements ===== */
 @keyframes rise {
   from {
     opacity: 0;
@@ -433,15 +402,7 @@
   }
 }
 
-@keyframes drift {
-  to {
-    transform: translate(60px, 70px) scale(1.15);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .glow::before,
-  .glow::after,
   .card,
   .step,
   .kind[aria-checked='true'] .tile {

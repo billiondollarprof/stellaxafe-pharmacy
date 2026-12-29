@@ -46,6 +46,13 @@
   opacity: 1;
 }
 
+/* On a phone the pharmacist stands to the right of the first picture. */
+@media (orientation: portrait) {
+  .move1 img {
+    object-position: 72% 50%;
+  }
+}
+
 /* ===== 3. The float: a slow zoom and drift, a different way for each photo =====
    It lasts the whole time the photo is on show, plus its fade out (7 + 2.5
    seconds), so the photo never stops moving. Each photo names its own
@@ -58,9 +65,7 @@
   animation: float-in-right 9.5s ease-in-out forwards;
 }
 .move2.showing img,
-.move2.leaving img,
-.move5.showing img,
-.move5.leaving img {
+.move2.leaving img {
   animation: float-out-left 9.5s ease-in-out forwards;
 }
 .move3.showing img,
@@ -68,9 +73,11 @@
   animation: float-up 9.5s ease-in-out forwards;
 }
 
+/* Never below 1.07: a photo that slides 3% must be at least that much bigger
+   than the screen, or a strip of plain blue shows at its edge. */
 @keyframes float-in-right {
   from {
-    transform: scale(1.02) translate(-3%, 1%);
+    transform: scale(1.07) translate(-3%, 1%);
   }
   to {
     transform: scale(1.2) translate(3%, -2%);
@@ -82,13 +89,13 @@
     transform: scale(1.2) translate(3%, 2%);
   }
   to {
-    transform: scale(1.02) translate(-3%, -1%);
+    transform: scale(1.07) translate(-3%, -1%);
   }
 }
 
 @keyframes float-up {
   from {
-    transform: scale(1.05) translate(0, 3%);
+    transform: scale(1.07) translate(0, 3%);
   }
   to {
     transform: scale(1.2) translate(0, -3%);

@@ -49,10 +49,8 @@ export default function AuthCard({
           (request 301, lib/auth/robot-check.ts). */}
       <section className={`${styles.card} ${styles.overPhotos}`} data-robot-cover>
         <Logo size={72} className={styles.logo} />
-        {/* A pitched hospital's mark is only its letters, so its name shows
-            under them (Anthony, 2026-11-24: "something is off"). Rhema's
-            logo already carries the name. */}
-        {BRAND.initials ? <p className={styles.brandName}>{BRAND.name}</p> : null}
+        {/* The mark has no words in it, so the name sits under it. */}
+        <p className={styles.brandName}>{BRAND.name}</p>
         <h2>{title}</h2>
         {lead ? <p className={styles.lead}>{lead}</p> : null}
         {children}

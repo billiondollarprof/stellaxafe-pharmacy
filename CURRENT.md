@@ -76,7 +76,7 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 - **Request 357 step 1, his changes** (2026-12-28): everything in the "later"
   decision above is built. 17 of 17 deliberate breaks caught. Walked for real
   by `scripts/e2e-signin.sh` (all 26 steps), with made up answers by
-  `scripts/screens/setup.cjs`. The logo is still the "Rx" mark.
+  `scripts/screens/setup.cjs`. The logo is option A (2026-12-29), drawn by `scripts/brand-icons.cjs`; the sign in pictures are his own.
 - **The place, in 4 small steps** (Anthony, 2026-12-29: "a floating wizard"):
   `web/components/setup/PlaceWizard.tsx`, checked by `scripts/screens/setup.cjs`.
   It also asks for the local government, street and business phone, and the

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   // So the app can be added to a phone's home screen. An iPhone only shows
   // Call attention alerts for an app added this way.
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  icons: { icon: '/icon-192.png?v=2', apple: '/apple-touch-icon.png?v=2' },
   appleWebApp: { capable: true, title: BRAND.short, statusBarStyle: 'black-translucent' },
 }
 

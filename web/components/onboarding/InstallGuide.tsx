@@ -149,15 +149,8 @@ const ShareIcon = ({ x, y }: { x: number; y: number }) => (
 
 const AppIcon = ({ x, y, size = 30 }: { x: number; y: number; size?: number }) => (
   <g>
-    {/* The app icon as it looks once installed: the pharmacy logo on white. */}
-    <rect x={x} y={y} width={size} height={size} rx={size * 0.24} fill="#fff" stroke="#d5dde8" />
-    <image
-      href="/logo.webp"
-      x={x + size * 0.07}
-      y={y + size * 0.07}
-      width={size * 0.86}
-      height={size * 0.86}
-    />
+    {/* The app icon as it looks once installed: the mark on navy. */}
+    <image href="/icon-192.png?v=2" x={x} y={y} width={size} height={size} />
   </g>
 )
 

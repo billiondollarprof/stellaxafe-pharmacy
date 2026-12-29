@@ -117,7 +117,8 @@ export default function IdleScreen({ footer, behind }: IdleScreenProps) {
         </div>
 
         {/* ===== 4. The name, with the shimmer passing across it ===== */}
-        <h1 className={styles.name}>{BRAND.name.toUpperCase()}</h1>
+        {/* As he spells it: small amara, big MED. */}
+        <h1 className={styles.name}>{BRAND.name}</h1>
         {/* A thin line in the hospital's red, as on its letterhead. */}
         <span className={styles.redLine} aria-hidden="true" />
         <p className={styles.subtitle}>STOCK, ORDERS AND SALES</p>

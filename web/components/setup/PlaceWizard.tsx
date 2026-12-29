@@ -127,7 +127,6 @@ export default function PlaceWizard() {
   // ===== 4. The card =====
   return (
     <AuthPage>
-      <div className={styles.glow} aria-hidden="true" />
       <form className={styles.card} onSubmit={next} data-robot-cover>
         <header className={styles.top}>
           <Logo size={44} />
