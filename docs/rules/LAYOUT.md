@@ -46,8 +46,7 @@ calls neat, and from his alignment fixes here (`docs/DONE.md`, items 101,
     as what it holds. The way every StellaXafe app does it:
     - quick buttons and number tiles: 2 across on a phone, 4 across from 760px;
     - tabs: share the width on a phone, 180px each from 760px;
-    - the fields of a form: under each other on a phone, 2 side by side from
-      760px, 3 from 900px. A form with something to keep an eye on puts it in its own
+    - the fields of a form: under each other on a phone, 3 side by side from 900px. A form with something to keep an eye on puts it in its own
       column on the left from 1000px;
     - the page stops at 1280px (`--page-width`), and above laptop size the
       whole app grows with the screen instead (`web/app/grow.css`).
