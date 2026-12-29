@@ -19,6 +19,7 @@
  *   6. Lock screen: a wrong PIN, then the right one; a refresh while locked
  *      stays locked; two people on one device switch by tapping a name; sign
  *      out; five wrong PINs go to Confirm it is you, and a new PIN works.
+ *   7. Stock in, in scripts/e2e-stock.mjs.
  * Screenshots of each screen, at a phone width and a desktop width, go to
  * e2e-screens/ for a person to look at.
  *
@@ -32,6 +33,7 @@
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { openSetup } from '../worker/src/setup.ts'
+import { useStock } from './e2e-stock.mjs'
 
 // ===== 1. Settings from CI =====
 const APP = process.env.APP_URL ?? 'http://127.0.0.1:3000'
@@ -477,17 +479,7 @@ try {
     throw new Error('The supply shows on the Medicines tab')
   }
 
-  step('Admin A confirms a starter medicine; it stays confirmed after a refresh')
-  await paracetamol.click()
-  const before = await page.getByText('Not checked', { exact: true }).count()
-  await page.getByRole('button', { name: 'Confirm', exact: true }).first().click()
-  await page.getByText('Paracetamol confirmed.').waitFor()
-  await page.reload()
-  await paracetamol.click()
-  if ((await page.getByText('Not checked', { exact: true }).count()) !== before - 1) {
-    throw new Error('Paracetamol should have one line fewer to check after one confirm')
-  }
-  await shot(page, 'medicines')
+  await useStock({ page, app: APP, step, shot })
 
   step('Admin A signs out; the pharmacist is still remembered')
   await openMenuItem(page, 'Sign out')
