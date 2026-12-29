@@ -68,10 +68,17 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    Confirm are gone. **On testing since 2026-12-29, SQL
    included, with his yes; no new security warning.** Next
    after it: counting (put a wrong number right, take expired stock off),
-   then selling, which takes the nearest date first.
+   then selling: the nearest date is picked first, and the seller may change it.
 
 ## Decided
 
+- **The seller chooses the expiry date** (request 384, Anthony, 2026-12-29):
+  the nearest is shown first and already ticked, every other good date is
+  listed with what is left of it, and one tap changes it. An expired date
+  cannot be sold. GoFrugal shows the list of batches at the till and strikes
+  out the expired ones; QuickBooks lets the seller pick the lot.
+- **Prices** (request 374): for a pack, a card and a single, entered once when
+  stock is received, changed later only by the admin or the pharmacist.
 - **Scan and Speak** (request 305, built 2026-12-29) are beside the search on
   Medicines, Stock and Receive stock: `web/components/find/FindBar.tsx`, the
   same one for selling. The barcode reader is `zxing-wasm` (free, MIT), brought
@@ -182,7 +189,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 ## Next
 
 Selling and the customer's screen (request 374), then returns and closing the
-day per seller. The SQL is shown to Anthony first.
+day per seller. The selling SQL is written and tested on the local database
+(`20261229222424_selling.sql`), and waits for Anthony's yes before it is pushed.
 
 ## Not done yet in this repo
 

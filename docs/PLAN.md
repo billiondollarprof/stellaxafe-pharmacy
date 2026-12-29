@@ -135,7 +135,7 @@ Built in this order:
    what is on the shelf before adding. Pick the medicine, the best before
    date, the number; the app keeps the entry date itself. A delivery is
    50 to 100 different items.
-3. **Selling, with the customer's screen.** The nearest expiry goes first.
+3. **Selling, with the customer's screen.** The nearest expiry is ticked first, and the seller may choose another.
    The customer's screen has its own address, installs by itself, and shows
    the sale as it is typed. It clears after payment; the sale stays in history.
 4. **Returns.** From the history, by the medicine sold, by the person who sold
