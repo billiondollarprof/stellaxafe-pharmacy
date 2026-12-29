@@ -54,5 +54,5 @@ jobs:
       - name: Send a 6 digit code through Resend
         if: inputs.job == 'email-code'
         env:
-          RESEND_API_KEY: ${{ github.ref_name == 'main' && secrets.RESEND_KEY_LIVE || secrets.RESEND_KEY_TESTING }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: scripts/email-code.sh "$SITE"

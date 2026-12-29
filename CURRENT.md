@@ -32,7 +32,8 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
    the page did not say so. Now it says so, and carries on if the first
    opening worked. `scripts/sign-in-trouble.sh` (By hand job) reads the log.
    Then he chose the 6 digit code by Resend (2026-12-29). He makes the key and
-   adds it to GitHub as `RESEND_KEY_TESTING`; then run the By hand job
+   adds it to GitHub as `RESEND_API_KEY` (one key for
+   testing and live, 2026-12-29); then run the By hand job
    `email-code` on testing (`scripts/email-code.sh`).
    Then: moving pictures behind the sign in page, as in Rhema but different
    ones (his request, 2026-12-29).

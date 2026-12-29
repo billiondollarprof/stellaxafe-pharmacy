@@ -127,14 +127,13 @@ jobs:
           echo "The Worker has the shared secret."
 
       # Invitation emails (2026-11-07): the Worker needs a Resend key that
-      # may only send. Testing and live each have their own key, like the
-      # Supabase email keys, so one can be cancelled without touching the
-      # other: GitHub secrets RESEND_KEY_TESTING and RESEND_KEY_LIVE. Until
-      # Anthony adds them, this says so and the invite screen offers Copy link.
+      # may only send. One key for testing and live, as with the Supabase key
+      # (Anthony, 2026-12-29): the GitHub secret RESEND_API_KEY. Until
+      # Anthony adds it, this says so and the invite screen offers Copy link.
       - name: Give the Worker its email key
         if: steps.gate.outputs.ready == 'yes'
         env:
-          RESEND_API_KEY: ${{ github.ref_name == 'main' && secrets.RESEND_KEY_LIVE || secrets.RESEND_KEY_TESTING }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           if [ -z "$RESEND_API_KEY" ]; then
             echo "::notice::This site's Resend key is not set yet, so invitations are not emailed."
