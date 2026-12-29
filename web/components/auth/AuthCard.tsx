@@ -3,7 +3,8 @@
  * logo, a title and one line, shared by sign in and setup.
  *
  * Why: opening a new place (request 357) looks the same as signing in, so
- * both use one card.
+ * both use one card. The page round it (AuthPage) is also used on its own by
+ * the setup wizard (components/setup/PlaceWizard.tsx), which has its own card.
  *
  * Never: put anything on it that belongs to one place or one person.
  */
@@ -13,7 +14,26 @@ import SignInPhotos from '@/components/auth/SignInPhotos'
 import styles from '@/components/auth/Auth.module.css'
 import { BRAND } from '@/lib/brand/brand'
 
+// ===== 1. The page round the card =====
 // The background is the photo slideshow under a blue wash (request 110).
+export function AuthPage({ children }: { children: React.ReactNode }) {
+  return (
+    <main className={styles.page}>
+      <SignInPhotos />
+      {children}
+      {/* Request 156 (2026-11-08): the two documents, open without signing
+          in. Top left on a phone, bottom left on a computer, so the
+          developer line keeps the bottom middle. */}
+      <nav className={styles.legalLinks} aria-label="Privacy and terms">
+        <Link href="/privacy/">Privacy Policy</Link>
+        <Link href="/terms/">Terms of Use</Link>
+      </nav>
+      <p className={styles.credit}>Developed by StellaXafe Technologies Limited</p>
+    </main>
+  )
+}
+
+// ===== 2. The card itself =====
 export default function AuthCard({
   title,
   lead,
@@ -24,8 +44,7 @@ export default function AuthCard({
   children: React.ReactNode
 }) {
   return (
-    <main className={styles.page}>
-      <SignInPhotos />
+    <AuthPage>
       {/* data-robot-cover: the "One quick check" card covers this box
           (request 301, lib/auth/robot-check.ts). */}
       <section className={`${styles.card} ${styles.overPhotos}`} data-robot-cover>
@@ -38,14 +57,6 @@ export default function AuthCard({
         {lead ? <p className={styles.lead}>{lead}</p> : null}
         {children}
       </section>
-      {/* Request 156 (2026-11-08): the two documents, open without signing
-          in. Top left on a phone, bottom left on a computer, so the
-          developer line keeps the bottom middle. */}
-      <nav className={styles.legalLinks} aria-label="Privacy and terms">
-        <Link href="/privacy/">Privacy Policy</Link>
-        <Link href="/terms/">Terms of Use</Link>
-      </nav>
-      <p className={styles.credit}>Developed by StellaXafe Technologies Limited</p>
-    </main>
+    </AuthPage>
   )
 }

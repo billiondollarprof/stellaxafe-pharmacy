@@ -198,11 +198,15 @@ async function useEmail(tab, email) {
 
 // Part 4: the person, and what the place is.
 async function fillPlace(tab, person, name) {
-  await tab.getByLabel('Your full name').fill(person)
+  const next = tab.getByRole('button', { name: 'Next' })
   await tab.getByRole('radio', { name: /^Pharmacy shop/ }).click()
+  await next.click()
   await tab.getByLabel('Name of the place').fill(name)
+  await tab.getByLabel('Your full name').fill(person)
+  await next.click()
   await tab.getByLabel('State').click()
   await tab.getByRole('option', { name: 'Delta', exact: true }).click()
+  await next.click()
   await tab.getByRole('button', { name: 'Open my place' }).click()
 }
 

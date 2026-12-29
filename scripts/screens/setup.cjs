@@ -206,25 +206,68 @@ async function thePlace(browser) {
   const setup = { only_kind: null, open_kinds: ['pharmacy'] }
   const { page, sent, open } = await halfWay(browser, setup)
   const button = page.getByRole('button', { name: 'Open my place' })
+  const next = page.getByRole('button', { name: 'Next' })
+  const back = page.getByRole('button', { name: 'Back' })
+  const at = (n) => page.getByText(`Step ${n} of 4`).waitFor()
+  const stepLayout = async (n) => {
+    await page.waitForTimeout(600) // the slide is over
+    problems.push(...(await layout(page, `/setup/ step ${n}`)))
+    await shot(page, `5-place-${n}`)
+  }
+
+  // Step 1: what it is.
+  await at(1)
   check((await page.getByRole('radio').count()) === 5, 'five kinds of place show')
   check(
     (await page.getByRole('radio', { disabled: true }).count()) === 4,
     'the four not built yet cannot be chosen',
   )
-  check(await button.isDisabled(), 'Open waits for the person, kind, name and state')
-  problems.push(...(await layout(page, '/setup/ place')))
+  check((await next.isDisabled()) && (await back.count()) === 0, 'step 1: Next waits, no Back')
   await page.getByRole('radio', { name: /^Pharmacy shop/ }).click()
+  await stepLayout(1)
+  // A phone's browser bars leave about 660 px. Next is still in sight.
+  await page.setViewportSize({ width: 390, height: 660 })
+  const box = await next.boundingBox()
+  check(box.y + box.height <= 660, 'step 1: Next is in sight without scrolling')
+  await page.screenshot({ path: `${SHOTS}/5-place-1-short.png` })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await next.click()
+
+  // Step 2: both names. Enter goes on, as Next does.
+  await at(2)
   await page.getByLabel('Name of the place').fill('Made Up Pharmacy')
+  check(await next.isDisabled(), 'step 2: Next still waits for the person')
+  await page.getByLabel('Your full name').fill('Chioma Eze')
+  await stepLayout(2)
+  await page.getByLabel('Your full name').press('Enter')
+
+  // Step 3: where. Back and forward again keeps the answers.
+  await at(3)
+  check(await next.isDisabled(), 'step 3: Next waits for the state')
   await page.getByLabel('State').click()
   await page.getByLabel('Type to find').fill('De')
   await page.getByRole('option', { name: 'Delta' }).click()
-  check(await button.isDisabled(), 'Open still waits for the person')
-  await page.getByLabel('Your full name').fill('Chioma Eze')
+  await stepLayout(3)
+  await back.click()
+  await at(2)
+  check(
+    (await page.getByLabel('Name of the place').inputValue()) === 'Made Up Pharmacy',
+    'Back keeps the answers',
+  )
+  await next.click()
+  await at(3)
+  check(await page.getByText('Delta').isVisible(), 'the state is still chosen')
+  await next.click()
+
+  // Step 4: the phone, and the answers to look over.
+  await at(4)
+  check(await page.getByText('Made Up Pharmacy, Delta').isVisible(), 'step 4 shows the answers')
+  await page.getByText('Checked').waitFor()
   await page.getByLabel('Phone number of the place').fill('0800')
   await button.click()
   await page.getByText('A phone number has 11 digits').waitFor()
   check(sent.length === 0, 'a short phone number is stopped, nothing sent')
-  await shot(page, '5-place')
+  await stepLayout(4)
   await page.getByLabel('Phone number of the place').fill('+234 800 000 0000')
   await button.click()
   await page.getByText('That did not work. Try again').waitFor()

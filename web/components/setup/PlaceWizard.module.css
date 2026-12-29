@@ -1,0 +1,455 @@
+/*
+ * components/setup/PlaceWizard.module.css: the raised card, its four bars,
+ * the kinds of place, and the small movements between steps.
+ *
+ * Why: Anthony, 2026-12-29: "let the text be readable... a subtle liveness
+ * should be there, and the form should look like a little bumped up."
+ *
+ * Never: move anything for somebody whose phone asks for less movement
+ * (the last section).
+ */
+
+/* ===== 1. Soft lights drifting behind the card ===== */
+.glow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow::before,
+.glow::after {
+  content: '';
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+}
+
+.glow::before {
+  top: -90px;
+  left: -140px;
+  background: radial-gradient(circle, rgba(96, 200, 255, 0.55), rgba(96, 200, 255, 0) 70%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.glow::after {
+  right: -140px;
+  bottom: -90px;
+  background: radial-gradient(circle, rgba(120, 235, 205, 0.45), rgba(120, 235, 205, 0) 70%);
+  animation: drift 18s ease-in-out infinite alternate-reverse;
+}
+
+/* ===== 2. The raised card ===== */
+.card {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(6, 24, 60, 0.16),
+    0 18px 36px -12px rgba(6, 24, 60, 0.45),
+    0 48px 80px -28px rgba(6, 24, 60, 0.6);
+  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+:global(:root[data-theme='dark']) .card {
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+}
+
+/* ===== 3. The top line and the four bars ===== */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.where {
+  margin: 0;
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+
+.where b {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.count {
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tint-4);
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.bars i {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bars i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2a74e6, #35b6e8);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s ease-out;
+}
+
+.bars .barOn::before {
+  transform: none;
+}
+
+/* ===== 4. One step ===== */
+.step {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  animation: from-right 0.35s ease-out both;
+}
+
+.back {
+  animation-name: from-left;
+}
+
+.step h2 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  outline: 0;
+}
+
+.lead {
+  margin: -8px 0 2px;
+  font-size: 15px;
+  color: var(--ink2);
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.field label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.field input {
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--tint-1);
+  color: var(--ink);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.field input:focus {
+  outline: 0;
+  border-color: #4a86ee;
+  background: var(--card);
+  box-shadow: 0 0 0 4px rgba(31, 95, 208, 0.14);
+}
+
+/* The state's drop down, as tall as the boxes. */
+.field button[aria-haspopup] {
+  min-height: 52px;
+  padding: 12px 14px;
+  border-width: 1.5px;
+  border-radius: 14px;
+  background: var(--tint-1);
+  font-size: 17px;
+}
+
+/* ===== 5. The kinds of place ===== */
+.kinds {
+  display: grid;
+  gap: 10px;
+}
+
+.kind {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 14px -10px rgba(10, 42, 94, 0.5);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease-out,
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+
+.kind:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.kind[aria-checked='true'] {
+  border-color: var(--link);
+  background: var(--tint-3);
+  box-shadow: 0 12px 22px -12px rgba(31, 95, 208, 0.65);
+}
+
+.kind:disabled {
+  background: var(--tint-1);
+  box-shadow: none;
+  cursor: default;
+}
+
+.tile {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(145deg, #3f8cff, #1f5fd0);
+}
+
+.tile[data-kind='clinic_pharmacy'] {
+  background: linear-gradient(145deg, #22b8a6, #0f7f74);
+}
+
+.tile[data-kind='laboratory'] {
+  background: linear-gradient(145deg, #9a7bff, #6440d6);
+}
+
+.tile[data-kind='clinic_laboratory'] {
+  background: linear-gradient(145deg, #f0a03c, #b8630a);
+}
+
+.tile[data-kind='hospital'] {
+  background: linear-gradient(145deg, #f2708c, #c22d50);
+}
+
+.kind[aria-checked='true'] .tile {
+  animation: pop 0.35s ease-out;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.words b {
+  font-size: 16px;
+}
+
+.words small {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+
+.soon {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tint-4);
+  color: var(--ink2);
+}
+
+.tick {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--field-line);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.kind[aria-checked='true'] .tick {
+  border-color: #1f5fd0;
+  background: #1f5fd0;
+  color: #fff;
+}
+
+/* ===== 6. The answers to look over ===== */
+.answers {
+  margin: 0;
+  display: grid;
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: var(--tint-2);
+}
+
+.answers div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+}
+
+.answers div + div {
+  border-top: 1px solid var(--line);
+}
+
+.answers dt {
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+.answers dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.checked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--grn-2);
+}
+
+/* ===== 7. The buttons ===== */
+/* They stay in sight at the bottom of a small phone, over a long step. */
+.moves {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  margin: -6px -8px;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+  background: var(--card);
+}
+
+.moves button {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 16px;
+  font-size: 17px;
+  transition:
+    transform 0.15s,
+    opacity 0.25s;
+}
+
+.moves button[type='submit'] {
+  flex: 2;
+}
+
+.moves button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.leave {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  align-self: center;
+  min-height: 40px;
+  margin: -6px 0 -8px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  cursor: pointer;
+}
+
+/* ===== 8. The movements ===== */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.97);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.14) rotate(-4deg);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate(60px, 70px) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow::before,
+  .glow::after,
+  .card,
+  .step,
+  .kind[aria-checked='true'] .tile {
+    animation: none;
+  }
+  .bars i::before,
+  .kind,
+  .moves button {
+    transition: none;
+  }
+}
