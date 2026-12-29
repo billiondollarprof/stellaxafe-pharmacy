@@ -17,7 +17,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import MainMenu from './MainMenu'
 import { barFor, menuFor } from './buttons'
@@ -117,13 +117,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (movedInApp) router.back()
     else router.push('/')
   }
+  // A part that is not built yet says so for a moment, above the bar.
+  const [soon, setSoon] = useState<string | null>(null)
+  const soonTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(soonTimer.current), [])
+  function sayingSoon(label: string) {
+    setSoon(label)
+    window.clearTimeout(soonTimer.current)
+    soonTimer.current = window.setTimeout(() => setSoon(null), 3000)
+  }
   const staff = auth.staff
   const client = auth.client
   if (!staff || !client) return null
 
   const roleWords = roleLabel(staff.role, staff.can_admin)
 
-  const lit = hereIn(path, barFor(staff))
+  const bar = barFor(staff)
+  const lit = hereIn(path, bar)
 
   return (
     <>
@@ -165,17 +175,34 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className={styles.body}>
           {/* ===== 3. Menu ===== */}
           <nav className={styles.nav} aria-label="Main menu">
-            {barFor(staff).map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${styles.navItem} ${lit === item.href ? styles.on : ''}`}
-                aria-current={lit === item.href ? 'page' : undefined}
-              >
-                <Icon name={item.icon} size={22} />
-                {item.label}
-              </Link>
-            ))}
+            {bar.map((item) =>
+              item.ready ? (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`${styles.navItem} ${lit === item.href ? styles.on : ''}`}
+                  aria-current={lit === item.href ? 'page' : undefined}
+                >
+                  <Icon name={item.icon} size={22} />
+                  {item.label}
+                </Link>
+              ) : (
+                <button
+                  key={item.href}
+                  type="button"
+                  className={styles.navItem}
+                  onClick={() => sayingSoon(item.label)}
+                >
+                  <Icon name={item.icon} size={22} />
+                  {item.label}
+                </button>
+              ),
+            )}
+            {soon ? (
+              <p className={styles.soon} role="status">
+                {soon} opens here soon.
+              </p>
+            ) : null}
             {/* Refresh, bottom of the menu on a computer, the only blue
                 button there (Anthony, 2026-11-10). Not on a phone. */}
             <button

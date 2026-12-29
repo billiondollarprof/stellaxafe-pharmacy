@@ -6,16 +6,20 @@ const pharmacy = { kind: 'pharmacy' }
 const labels = (list: { label: string }[]) => list.map((one) => one.label)
 
 describe('the bar', () => {
-  it('never has more than 5 buttons, for any role, even when all is built', () => {
-    for (const bar of Object.values(BAR)) {
-      expect(bar.length).toBeLessThanOrEqual(5)
-      expect(bar[0].label).toBe('Home')
-      expect(new Set(bar).size).toBe(bar.length)
+  it('has 4 or 5 different buttons for every role in a pharmacy, Home first', () => {
+    for (const role of Object.keys(BAR)) {
+      for (const can_admin of [role === 'admin', true]) {
+        const bar = barFor({ role, can_admin, place: pharmacy })
+        expect(bar.length).toBeGreaterThanOrEqual(4)
+        expect(bar.length).toBeLessThanOrEqual(5)
+        expect(bar[0].label).toBe('Home')
+        expect(new Set(bar).size).toBe(bar.length)
+      }
     }
   })
-  it('holds only buttons that work today', () => {
+  it('keeps what is not built yet out of the menu', () => {
     for (const role of Object.keys(BAR)) {
-      expect(barFor({ role, can_admin: true, place: pharmacy }).every((one) => one.ready)).toBe(
+      expect(menuFor({ role, can_admin: true, place: pharmacy }).every((one) => one.ready)).toBe(
         true,
       )
     }
@@ -40,15 +44,15 @@ describe('Home', () => {
   it('gives a place with no medicines only Invite staff', () => {
     const admin = { role: 'admin', can_admin: true, place: { kind: 'laboratory' } }
     expect(labels(quickFor(admin))).toEqual(['Invite staff'])
-    expect(labels(barFor(admin))).toEqual(['Home', 'Staff'])
+    expect(labels(barFor(admin))).toEqual(['Home', 'Admin'])
   })
 })
 
 describe('the menu', () => {
-  it('holds Staff for a pharmacist with admin access, and not without it', () => {
+  it('holds Admin for a pharmacist with admin access, and not without it', () => {
     const pharmacist = { role: 'pharmacist', can_admin: true, place: pharmacy }
-    expect(labels(menuFor(pharmacist))).toEqual(['Stock in', 'Staff'])
-    expect(labels(barFor(pharmacist))).not.toContain('Staff')
+    expect(labels(menuFor(pharmacist))).toEqual(['Stock in', 'Admin'])
+    expect(labels(barFor(pharmacist))).not.toContain('Admin')
     expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual(['Stock in'])
   })
   it('gives sales the stock to look at, and never Stock in', () => {

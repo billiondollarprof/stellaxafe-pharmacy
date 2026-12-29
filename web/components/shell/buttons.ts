@@ -11,14 +11,18 @@
  * A person is their role first: a pharmacist with admin access gets the
  * pharmacist's buttons, and Staff waits in the menu.
  *
- * Never: more than 5 in a bar, Home included, or a button in a bar or the
- * menu that does not work yet. buttons.test.ts checks both.
+ * And the same day: the bar "does not have anything less than four... so that
+ * bottom doesn't look empty". So the bar shows the role's whole list. A part
+ * that is not built yet says so when it is tapped.
+ *
+ * Never: fewer than 4 or more than 5 in a pharmacy's bar, Home included, or a
+ * button in the menu that does not work yet. buttons.test.ts checks both.
  */
 import { hasPart, type Part } from '../../lib/setup/kinds'
 
 // ===== 1. Every button of the app =====
-// `ready` turns true when that part is built: the button then joins the bar
-// and the menu by itself, and loses its "Soon" on Home.
+// `ready` turns true when that part is built: the button then opens it, joins
+// the menu by itself, and loses its "Soon" on Home.
 export type Button = {
   href: string
   icon: string
@@ -97,7 +101,7 @@ const REPORTS: Button = {
 const STAFF: Button = {
   href: '/admin/',
   icon: 'shield',
-  label: 'Staff',
+  label: 'Admin',
   colour: '#546e7a',
   ready: true,
   adminOnly: true,
@@ -112,7 +116,7 @@ const INVITE: Button = {
 // Everything a person can reach. What is not in their bar goes in the menu.
 const ALL = [SELL, MEDICINES, STOCK, STOCK_IN, ORDERS, HISTORY, RETURNS, REPORTS, STAFF]
 
-// ===== 2. The bar for each role, 5 at most =====
+// ===== 2. The bar for each role: 4 or 5 =====
 export const BAR: Record<string, Button[]> = {
   admin: [HOME, SELL, STOCK, MEDICINES, STAFF],
   pharmacist: [HOME, SELL, MEDICINES, STOCK, ORDERS],
@@ -139,7 +143,7 @@ const NOT_FOR: Record<string, Button[]> = {
 type Person = { role: string; can_admin: boolean; place?: { kind: string } | null }
 
 // A place without medicines (a laboratory) has no selling or stock, and only
-// somebody with admin access has Staff. The database refuses the rest too.
+// somebody with admin access has Admin. The database refuses the rest too.
 function allowed(person: Person, button: Button): boolean {
   if (button.part && !hasPart(person.place?.kind, button.part)) return false
   if (button.adminOnly && !person.can_admin) return false
@@ -149,7 +153,7 @@ function allowed(person: Person, button: Button): boolean {
 }
 
 export function barFor(person: Person): Button[] {
-  return (BAR[person.role] ?? BAR.sales).filter((one) => one.ready && allowed(person, one))
+  return (BAR[person.role] ?? BAR.sales).filter((one) => allowed(person, one))
 }
 
 export function menuFor(person: Person): Button[] {

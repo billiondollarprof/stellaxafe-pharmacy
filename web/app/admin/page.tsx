@@ -73,7 +73,7 @@ function Admin() {
   return (
     <AppShell>
       <div className={styles.page}>
-        <h2>Staff</h2>
+        <h2>Admin</h2>
         {!me.can_admin ? (
           <p className={styles.muted}>Only the admin can open this page.</p>
         ) : (
