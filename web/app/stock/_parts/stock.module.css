@@ -79,6 +79,19 @@
   color: #fff;
 }
 
+/* On a wide screen a tab is as wide as a tab, not as the page (request 379). */
+@media (min-width: 760px) {
+  .tabs {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .tabs button {
+    flex: 0 1 180px;
+    width: 180px;
+  }
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -344,7 +357,7 @@
 .check {
   display: grid;
   gap: 8px;
-  max-height: 45vh;
+  max-height: calc(45vh / var(--grow));
   overflow-y: auto;
 }
 
@@ -372,4 +385,37 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Stock in: the medicine, then the expiry dates. */
+.stockIn,
+.entries {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 760px) {
+  .two {
+    max-width: 440px;
+  }
+
+  .wide {
+    width: auto;
+    justify-self: start;
+  }
+}
+
+/* On a computer what is left stays in view on the left, beside the dates
+   being typed (request 379). */
+@media (min-width: 1000px) {
+  .stockIn {
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .stockIn > .card {
+    position: sticky;
+    top: 76px;
+  }
 }

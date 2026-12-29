@@ -14,13 +14,20 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 100vh;
-  height: 100lvh;
+  height: calc(100vh / var(--grow));
   overflow: hidden;
   display: grid;
   place-items: center;
   background: radial-gradient(120% 90% at 50% 20%, #1b5fd6 0%, #0d3a9a 45%, #061f63 100%);
   color: #fff;
+}
+
+/* Asked first: a browser that does not know lvh would take a second height
+   line with var() in it, and then have no height at all. */
+@supports (height: 100lvh) {
+  .screen {
+    height: calc(100lvh / var(--grow));
+  }
 }
 
 /* The layer behind everything: under the waves, the mark and the name. */
@@ -82,11 +89,11 @@
   padding: 0 16px;
   text-align: center;
   /* Lift the group a little above the middle, as in the design. */
-  margin-top: -6vh;
+  margin-top: calc(-6vh / var(--grow));
 }
 
 .ring {
-  width: clamp(110px, 22vw, 190px);
+  width: clamp(110px, calc(22vw / var(--grow)), 190px);
   aspect-ratio: 1;
   border-radius: 50%;
   display: grid;
@@ -126,7 +133,7 @@
   display: grid;
   justify-items: center;
   margin-top: 10px;
-  font-size: clamp(30px, 5.6vw, 58px);
+  font-size: clamp(30px, calc(5.6vw / var(--grow)), 58px);
 }
 
 .redLine {

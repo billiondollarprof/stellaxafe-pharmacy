@@ -111,7 +111,7 @@ export default function StockInForm({
 
   // ===== 4. The screen =====
   return (
-    <>
+    <div className={styles.stockIn}>
       <div className={styles.card}>
         <h3>{title}</h3>
         <p className={styles.muted}>
@@ -150,52 +150,54 @@ export default function StockInForm({
         ) : null}
       </div>
 
-      {entries.map((entry, index) => (
-        <ExpiryEntry
-          key={entry.key}
-          entry={entry}
-          medicine={medicine}
-          number={entries.length > 1 ? index + 1 : null}
-          onChange={(changed) =>
-            setEntries(entries.map((one) => (one.key === entry.key ? changed : one)))
-          }
-          onRemove={
-            entries.length > 1
-              ? () => setEntries(entries.filter((one) => one.key !== entry.key))
-              : undefined
-          }
-        />
-      ))}
+      <div className={styles.entries}>
+        {entries.map((entry, index) => (
+          <ExpiryEntry
+            key={entry.key}
+            entry={entry}
+            medicine={medicine}
+            number={entries.length > 1 ? index + 1 : null}
+            onChange={(changed) =>
+              setEntries(entries.map((one) => (one.key === entry.key ? changed : one)))
+            }
+            onRemove={
+              entries.length > 1
+                ? () => setEntries(entries.filter((one) => one.key !== entry.key))
+                : undefined
+            }
+          />
+        ))}
 
-      <button
-        type="button"
-        className={`${styles.button} ${styles.wide}`}
-        disabled={entries.length >= 20}
-        onClick={() =>
-          setEntries([
-            ...entries,
-            emptyEntry(Math.max(...entries.map((one) => one.key)) + 1, medicine),
-          ])
-        }
-      >
-        Add another expiry date
-      </button>
-
-      <div className={styles.buttons}>
-        <button type="button" className={styles.button} onClick={onCancel}>
-          Cancel
-        </button>
         <button
           type="button"
-          className={`${styles.button} ${styles.primary}`}
-          disabled={!whole || expired}
-          onClick={() => {
-            setProblem(null)
-            setChecking(true)
-          }}
+          className={`${styles.button} ${styles.wide}`}
+          disabled={entries.length >= 20}
+          onClick={() =>
+            setEntries([
+              ...entries,
+              emptyEntry(Math.max(...entries.map((one) => one.key)) + 1, medicine),
+            ])
+          }
         >
-          Check and confirm
+          Add another expiry date
         </button>
+
+        <div className={styles.buttons}>
+          <button type="button" className={styles.button} onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.primary}`}
+            disabled={!whole || expired}
+            onClick={() => {
+              setProblem(null)
+              setChecking(true)
+            }}
+          >
+            Check and confirm
+          </button>
+        </div>
       </div>
 
       {checking ? (
@@ -243,6 +245,6 @@ export default function StockInForm({
           </div>
         </FloatingWindow>
       ) : null}
-    </>
+    </div>
   )
 }

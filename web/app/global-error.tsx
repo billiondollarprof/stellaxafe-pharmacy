@@ -21,7 +21,7 @@ export default function AppError({ error, reset }: { error: Error; reset: () => 
       <body
         style={{
           margin: 0,
-          minHeight: '100vh',
+          minHeight: 'calc(100vh / var(--grow, 1))',
           display: 'grid',
           placeItems: 'center',
           fontFamily: 'system-ui, sans-serif',

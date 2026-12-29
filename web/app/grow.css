@@ -1,0 +1,270 @@
+/*
+ * app/grow.css: on a screen bigger than a laptop's, the whole app grows with
+ * the screen: words, buttons, cards and the spaces between them, together.
+ *
+ * Why: Anthony, 2026-12-26 (request 369): "is there a way where the sizes of
+ * the button, the appearance of the dashboard, and all sections actually adapt
+ * to the screen size, no matter how big it is?" The page stops at 1280 px, so a
+ * big screen showed it small in the middle.
+ *
+ * How: each step makes the app 5% bigger. A step is taken only when the window
+ * is wide enough AND tall enough for it: 1422 by 680, times the step. So a very
+ * wide window does not make everything too tall to use. Below 1494 px wide
+ * nothing changes: phones, tablets and small laptops.
+ *
+ * A size measured by the window (100dvh, 100vw) is divided by --grow, because
+ * the growing multiplies it again: calc(100dvh / var(--grow)).
+ *
+ * Never: grow what is printed ("screen" on every step), or write 100dvh or
+ * 100vw in another file without dividing it (scripts/grow-units.mjs checks).
+ */
+:root {
+  --grow: 1;
+}
+
+html {
+  zoom: var(--grow);
+}
+
+/* A browser too old to grow a page keeps --grow at 1, so nothing is divided. */
+@supports (zoom: 1) {
+  @media screen and (min-width: 1494px) and (min-height: 714px) {
+    :root {
+      --grow: 1.05;
+    }
+  }
+
+  @media screen and (min-width: 1565px) and (min-height: 748px) {
+    :root {
+      --grow: 1.1;
+    }
+  }
+
+  @media screen and (min-width: 1636px) and (min-height: 782px) {
+    :root {
+      --grow: 1.15;
+    }
+  }
+
+  @media screen and (min-width: 1707px) and (min-height: 816px) {
+    :root {
+      --grow: 1.2;
+    }
+  }
+
+  @media screen and (min-width: 1778px) and (min-height: 850px) {
+    :root {
+      --grow: 1.25;
+    }
+  }
+
+  @media screen and (min-width: 1849px) and (min-height: 884px) {
+    :root {
+      --grow: 1.3;
+    }
+  }
+
+  @media screen and (min-width: 1920px) and (min-height: 918px) {
+    :root {
+      --grow: 1.35;
+    }
+  }
+
+  @media screen and (min-width: 1991px) and (min-height: 952px) {
+    :root {
+      --grow: 1.4;
+    }
+  }
+
+  @media screen and (min-width: 2062px) and (min-height: 986px) {
+    :root {
+      --grow: 1.45;
+    }
+  }
+
+  @media screen and (min-width: 2133px) and (min-height: 1020px) {
+    :root {
+      --grow: 1.5;
+    }
+  }
+
+  @media screen and (min-width: 2205px) and (min-height: 1054px) {
+    :root {
+      --grow: 1.55;
+    }
+  }
+
+  @media screen and (min-width: 2276px) and (min-height: 1088px) {
+    :root {
+      --grow: 1.6;
+    }
+  }
+
+  @media screen and (min-width: 2347px) and (min-height: 1122px) {
+    :root {
+      --grow: 1.65;
+    }
+  }
+
+  @media screen and (min-width: 2418px) and (min-height: 1156px) {
+    :root {
+      --grow: 1.7;
+    }
+  }
+
+  @media screen and (min-width: 2489px) and (min-height: 1190px) {
+    :root {
+      --grow: 1.75;
+    }
+  }
+
+  @media screen and (min-width: 2560px) and (min-height: 1224px) {
+    :root {
+      --grow: 1.8;
+    }
+  }
+
+  @media screen and (min-width: 2631px) and (min-height: 1258px) {
+    :root {
+      --grow: 1.85;
+    }
+  }
+
+  @media screen and (min-width: 2702px) and (min-height: 1292px) {
+    :root {
+      --grow: 1.9;
+    }
+  }
+
+  @media screen and (min-width: 2773px) and (min-height: 1326px) {
+    :root {
+      --grow: 1.95;
+    }
+  }
+
+  @media screen and (min-width: 2844px) and (min-height: 1360px) {
+    :root {
+      --grow: 2;
+    }
+  }
+
+  @media screen and (min-width: 2916px) and (min-height: 1394px) {
+    :root {
+      --grow: 2.05;
+    }
+  }
+
+  @media screen and (min-width: 2987px) and (min-height: 1428px) {
+    :root {
+      --grow: 2.1;
+    }
+  }
+
+  @media screen and (min-width: 3058px) and (min-height: 1462px) {
+    :root {
+      --grow: 2.15;
+    }
+  }
+
+  @media screen and (min-width: 3129px) and (min-height: 1496px) {
+    :root {
+      --grow: 2.2;
+    }
+  }
+
+  @media screen and (min-width: 3200px) and (min-height: 1530px) {
+    :root {
+      --grow: 2.25;
+    }
+  }
+
+  @media screen and (min-width: 3271px) and (min-height: 1564px) {
+    :root {
+      --grow: 2.3;
+    }
+  }
+
+  @media screen and (min-width: 3342px) and (min-height: 1598px) {
+    :root {
+      --grow: 2.35;
+    }
+  }
+
+  @media screen and (min-width: 3413px) and (min-height: 1632px) {
+    :root {
+      --grow: 2.4;
+    }
+  }
+
+  @media screen and (min-width: 3484px) and (min-height: 1666px) {
+    :root {
+      --grow: 2.45;
+    }
+  }
+
+  @media screen and (min-width: 3555px) and (min-height: 1700px) {
+    :root {
+      --grow: 2.5;
+    }
+  }
+
+  @media screen and (min-width: 3627px) and (min-height: 1734px) {
+    :root {
+      --grow: 2.55;
+    }
+  }
+
+  @media screen and (min-width: 3698px) and (min-height: 1768px) {
+    :root {
+      --grow: 2.6;
+    }
+  }
+
+  @media screen and (min-width: 3769px) and (min-height: 1802px) {
+    :root {
+      --grow: 2.65;
+    }
+  }
+
+  @media screen and (min-width: 3840px) and (min-height: 1836px) {
+    :root {
+      --grow: 2.7;
+    }
+  }
+
+  @media screen and (min-width: 3911px) and (min-height: 1870px) {
+    :root {
+      --grow: 2.75;
+    }
+  }
+
+  @media screen and (min-width: 3982px) and (min-height: 1904px) {
+    :root {
+      --grow: 2.8;
+    }
+  }
+
+  @media screen and (min-width: 4053px) and (min-height: 1938px) {
+    :root {
+      --grow: 2.85;
+    }
+  }
+
+  @media screen and (min-width: 4124px) and (min-height: 1972px) {
+    :root {
+      --grow: 2.9;
+    }
+  }
+
+  @media screen and (min-width: 4195px) and (min-height: 2006px) {
+    :root {
+      --grow: 2.95;
+    }
+  }
+
+  @media screen and (min-width: 4266px) and (min-height: 2040px) {
+    :root {
+      --grow: 3;
+    }
+  }
+}

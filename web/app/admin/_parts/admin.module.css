@@ -45,6 +45,19 @@
   color: #fff;
 }
 
+/* On a wide screen a tab is as wide as a tab, not as the page (request 379). */
+@media (min-width: 760px) {
+  .tabs {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .tabs button {
+    flex: 0 1 180px;
+    width: 180px;
+  }
+}
+
 /* Two columns on a wide screen: list beside the chosen person. */
 .split {
   display: grid;
@@ -55,7 +68,11 @@
 @media (min-width: 900px) {
   .split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+  }
+
+  /* Both cards end together; what is in the shorter one stays at its top. */
+  .split > * {
+    align-content: start;
   }
 }
 

@@ -72,6 +72,11 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **A wide screen gets more side by side, not wider things** (2026-12-29,
+  request 379). The rules are in `docs/rules/LAYOUT.md`, numbers 10 and 11, and
+  `node scripts/align-audit.cjs` measures them. The app grows on big screens
+  (`web/app/grow.css`), as Rhema does.
+
 - **The tagline is "One system. Every department."** (2026-12-29), in place
   of "Stock, orders and sales". On the lock screen the red line sits halfway
   between it and the name: `scripts/lock-spacing-audit.cjs` measures it.

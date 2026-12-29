@@ -255,7 +255,7 @@
 /* 96px is the menu down the left, 24px the page's own side gap. */
 @media (min-width: 760px) {
   :root {
-    --panel-right: max(24px, calc((100vw - 96px - var(--page-width)) / 2));
+    --panel-right: max(24px, calc((calc(100vw / var(--grow)) - 96px - var(--page-width)) / 2));
   }
 }
 
