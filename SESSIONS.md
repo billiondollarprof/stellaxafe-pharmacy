@@ -76,3 +76,11 @@ in Receive stock and in Medicines, and taking a wrong barcode off. Found on the
 way: two icons did not exist and drew nothing, so no check saw them (the audit
 now looks for the tick); and a sale whose answer was lost could not be finished
 once the stock was gone, so what was sent is now kept and sent again as it was.
+
+Request 387, the same day: the store owner. Who sells and who receives stock
+is now a rule on the tables (`20261230060100_who_sells.sql`), and the screens
+ask the database (`my_rights`, `web/lib/auth/rights.ts`) in place of guessing
+from the role. A pharmacist receives stock with admin access, or when the
+place has no store owner. Nobody changes their own role, except somebody
+alone in a place, or on testing, where a switch is on. Setup asks what the
+person is there. 10 sample medicines: By hand job `testing-samples`.

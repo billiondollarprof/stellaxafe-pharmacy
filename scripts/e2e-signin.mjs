@@ -33,6 +33,7 @@
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { openSetup } from '../worker/src/setup.ts'
+import { useSell } from './e2e-sell.mjs'
 import { useStock } from './e2e-stock.mjs'
 
 // ===== 1. Settings from CI =====
@@ -199,12 +200,13 @@ async function useEmail(tab, email) {
 }
 
 // Part 4: the person, and what the place is.
-async function fillPlace(tab, person, name) {
+async function fillPlace(tab, person, name, role) {
   const next = tab.getByRole('button', { name: 'Next' })
   await tab.getByRole('radio', { name: /^Pharmacy shop/ }).click()
   await next.click()
   await tab.getByLabel('Name of the place').fill(name)
   await tab.getByLabel('Your full name').fill(person)
+  await tab.getByRole('radio', { name: new RegExp(`^${role}`) }).click()
   await next.click()
   await tab.getByLabel('State').click()
   await tab.getByRole('option', { name: 'Delta', exact: true }).click()
@@ -300,7 +302,7 @@ try {
   if (await page.getByRole('radio', { name: /^Hospital or clinic/ }).isEnabled()) {
     throw new Error('A hospital can be chosen before it is built')
   }
-  await fillPlace(page, 'Test Admin A', 'Made Up Pharmacy A')
+  await fillPlace(page, 'Test Admin A', 'Made Up Pharmacy A', 'Store owner')
 
   step('The PIN does not go on until the agreement is ticked')
   await page.getByText('Choose your PIN').waitFor()
@@ -320,7 +322,7 @@ try {
 
   step('Home shows Admin A, the role and the pharmacy')
   await expectHome(page, 'Test Admin A')
-  await page.getByText('Admin · Made Up Pharmacy A').waitFor()
+  await page.getByText('Store owner · Made Up Pharmacy A').waitFor()
   await shot(page, 'home-admin')
 
   step('A refresh keeps her signed in and unlocked')
@@ -364,7 +366,7 @@ try {
   await other.goto(`${APP}/setup/`)
   await typeSetupCode(other, CODES.b)
   await useEmail(other, 'admin.b@test.pharmacy')
-  await fillPlace(other, 'Test Admin B', 'Made Up Pharmacy B')
+  await fillPlace(other, 'Test Admin B', 'Made Up Pharmacy B', 'Admin')
   await choosePin(other, '1357')
   await expectHome(other, 'Test Admin B')
   await other.getByText('Admin · Made Up Pharmacy B').waitFor()
@@ -480,6 +482,7 @@ try {
   }
 
   await useStock({ page, app: APP, step, shot })
+  await useSell({ page, app: APP, step, shot })
 
   step('Admin A signs out; the pharmacist is still remembered')
   await openMenuItem(page, 'Sign out')

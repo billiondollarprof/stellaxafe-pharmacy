@@ -99,6 +99,11 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   Check: `node scripts/find-audit.cjs`. No SQL was needed.
 - **A barcode put on the wrong medicine** is taken off in Medicines, Change, by
   the admin or the pharmacist (2026-12-30).
+- **Who sells, who receives stock** (request 387, 2026-12-30): the store owner
+  does both; the pharmacist sells, and receives stock with admin access or when
+  there is no store owner; sales only sell; the admin and the store keeper
+  never sell. Prices follow stock. The live database must never get the
+  `change_own_role` switch.
 - **Selling** (requests 374 and 384, built 2026-12-30): `web/app/sell/`,
   `web/lib/sell/`. A sale is kept on the device until it is paid. When no answer
   comes back, exactly what was sent is sent again with the same key, so it is
