@@ -4,7 +4,7 @@
  *
  * Why: Anthony, 2026-12-29 (request 374): "when the medicine is about
  * expiring, the system usually alerts that the expiry date is close." Real
- * counts from the database. Today's sales join it when selling is built.
+ * counts from the database. The sales have their own chart (SalesCharts.tsx).
  *
  * Never: show a made up number. A count that is not known yet is a dot.
  */

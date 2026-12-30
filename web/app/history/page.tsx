@@ -19,16 +19,11 @@ import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
 import { canManage } from '@/lib/medicines/medicines'
-import { loadSales, PAGE, type Sale } from '@/lib/sell/history'
+import { loadSales, PAGE, saleNote, saleTime, saleTitle, type Sale } from '@/lib/sell/history'
 import { naira } from '@/lib/sell/prices'
 import { soldWords } from '@/lib/sell/receipt'
-import { PAID_WORDS } from '@/lib/sell/sell'
-import { HOSPITAL_TIME_ZONE, hospitalDay } from '@/lib/time/zone'
+import { hospitalDay } from '@/lib/time/zone'
 
-const timeWords = (when: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: HOSPITAL_TIME_ZONE, timeStyle: 'short' }).format(
-    new Date(when),
-  )
 function dayWords(day: string): string {
   if (day === hospitalDay(new Date())) return 'Today'
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'full' }).format(
@@ -53,6 +48,12 @@ export default function HistoryPage() {
       setSales(fresh)
       setMore(fresh.length === PAGE)
       setFailed(false)
+      // From "Sold recently" on Home: that receipt opens, once.
+      const asked = Number(new URLSearchParams(window.location.search).get('sale'))
+      if (asked) {
+        setOpen(fresh.find((sale) => sale.id === asked) ?? null)
+        window.history.replaceState(window.history.state, '', '/history/')
+      }
     } catch {
       setFailed(true)
     }
@@ -105,20 +106,8 @@ export default function HistoryPage() {
                   onClick={() => setOpen(sale)}
                 >
                   <span className={styles.what}>
-                    <b>
-                      {sale.lines[0]?.medicine?.name ?? 'A medicine'}
-                      {sale.lines.length > 1 ? ` and ${sale.lines.length - 1} more` : ''}
-                    </b>
-                    <small>
-                      {[
-                        timeWords(sale.created_at),
-                        `Receipt ${sale.number}`,
-                        PAID_WORDS[sale.paid_by],
-                        everybody && sale.seller?.full_name,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
+                    <b>{saleTitle(sale)}</b>
+                    <small>{saleNote(sale, saleTime(sale.created_at), everybody)}</small>
                   </span>
                   <b>{naira(sale.total)}</b>
                 </button>

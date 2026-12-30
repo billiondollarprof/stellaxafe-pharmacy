@@ -28,6 +28,7 @@ import { onChange } from '@/lib/live/changes'
 import { rightsOf } from '@/lib/auth/rights'
 import { findByBarcode, hasWord } from '@/lib/medicines/medicines'
 import { noteMove } from '@/lib/nav/back'
+import { useShowOnScreen } from '@/lib/screen/till'
 import { priceWords } from '@/lib/sell/prices'
 import { soldWords, type ReceiptOf } from '@/lib/sell/receipt'
 import {
@@ -97,6 +98,28 @@ export default function SellDesk({
   const priced = basket.lines.map((line) => priceLine(line, store ?? []))
   const good = priced.filter((one) => one !== null)
 
+  // The sale as people read it: for the receipt, and for the customer's screen.
+  const readable = good.map(({ line, one, price, amount }) => ({
+    key: line.key,
+    name: `${one.medicine.name} ${one.medicine.strength ?? ''}`.trim(),
+    what: soldWords({ way: line.way, count: line.count, price }, one.medicine),
+    amount,
+  }))
+  // The customer sees the same sale, "Paid" after it, then the welcome.
+  const waiting = basket.sent?.receipt
+  const selling = waiting ?? { lines: readable, total: totalOf(good) }
+  useShowOnScreen(
+    client,
+    staff.place_id,
+    receipt
+      ? { state: 'paid', lines: [], total: receipt.total }
+      : store === null
+        ? undefined
+        : selling.lines.length
+          ? { state: 'selling', lines: selling.lines, total: selling.total }
+          : null,
+  )
+
   // ===== 2. Picking one, and adding it =====
   function pick(medicine: StockMedicine) {
     setMessage(null)
@@ -128,12 +151,7 @@ export default function SellDesk({
         seller: staff.full_name,
         paidBy,
         total: totalOf(good),
-        lines: good.map(({ line, one, price, amount }) => ({
-          key: line.key,
-          name: `${one.medicine.name} ${one.medicine.strength ?? ''}`.trim(),
-          what: soldWords({ way: line.way, count: line.count, price }, one.medicine),
-          amount,
-        })),
+        lines: readable,
       },
     }
     // Kept before it goes, so a refresh half way still knows it was sent.

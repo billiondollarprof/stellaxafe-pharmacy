@@ -1,0 +1,167 @@
+/*
+ * screen.module.css: the customer's screen. Navy like the app's start screen,
+ * white words, big enough to read from the other side of the counter. The sizes
+ * follow the screen, from a phone to a TV.
+ */
+
+/* ===== 1. The whole screen ===== */
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  height: calc(100vh / var(--grow));
+  background: #0a2a5e;
+  color: #fff;
+  --big: clamp(22px, calc(4vmin / var(--grow) + 6px), 44px);
+  --word: clamp(17px, calc(2.6vmin / var(--grow) + 5px), 30px);
+}
+
+@supports (height: 100dvh) {
+  .page {
+    height: calc(100dvh / var(--grow));
+  }
+}
+
+.offline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 8px;
+  text-align: center;
+  background: #fff7e6;
+  color: #7a4f00;
+}
+
+/* ===== 2. The code, the welcome, and thank you ===== */
+.middle {
+  height: 100%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.middle h1 {
+  margin: 0;
+  font-size: var(--big);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.middle p {
+  margin: 0;
+  max-width: 30em;
+  font-size: var(--word);
+  color: #dbe7fb;
+}
+
+.code {
+  padding: 14px 18px 14px calc(18px + 0.18em);
+  border-radius: 18px;
+  background: #fff;
+  color: #0a2a5e;
+  font-size: clamp(38px, calc(9vmin / var(--grow)), 96px);
+  line-height: 1.1;
+  letter-spacing: 0.18em;
+}
+
+.tick {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #2e7d5b;
+  display: grid;
+  place-items: center;
+}
+
+.tick svg {
+  width: 56px;
+  height: 56px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paid {
+  font-size: calc(var(--big) * 1.4);
+}
+
+/* ===== 3. The sale ===== */
+.sale {
+  height: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+
+.sale header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--word);
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: #fff;
+  color: #0f2238;
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e5eaf2;
+  font-size: var(--word);
+}
+
+.lines li:last-child {
+  border-bottom: 0;
+}
+
+.lines li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines li > b {
+  white-space: nowrap;
+}
+
+.lines small {
+  display: block;
+  color: #64748b;
+  font-size: 0.75em;
+}
+
+.total {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--big);
+}
+
+.total b {
+  font-size: calc(var(--big) * 1.4);
+  line-height: 1.1;
+  white-space: nowrap;
+}

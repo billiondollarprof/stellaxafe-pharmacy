@@ -157,9 +157,29 @@ const CHANGES = [
 }))
 module.exports.CHANGES = CHANGES
 module.exports.MEDICINES = MEDICINES
+// The charts on Home (388): a week with a quiet Sunday, and what sold most.
+const INSIGHT = {
+  steps: [18500, 24750.5, 21300, 0, 32400, 27900, 41250].map((total, index) => ({
+    day: daysOn(index - 6),
+    sales: total ? 4 + index : 0,
+    total,
+  })),
+  best: [
+    ['Artemether and lumefantrine', '80/480 mg', 57500],
+    ['Amoxicillin', '500 mg', 40500],
+    ['Paracetamol', '500 mg', 28400],
+    ['Vitamin C', '100 mg', 21200],
+    ['Crepe bandage', '10 cm', 18500.5],
+  ].map(([name, strength, total]) => ({ name, strength, total })),
+}
+module.exports.INSIGHT = INSIGHT
 const HOME = {
   'rest/v1/stock_batches': STORE,
   'rest/v1/places': [{ id: 1, expiry_alert_days: 90 }],
+  'rpc/sales_insight': INSIGHT,
+  get 'rest/v1/sales'() {
+    return SALES
+  },
 }
 const ONE = {
   'rest/v1/medicines': MEDICINES,
@@ -193,13 +213,37 @@ const SALES = [
 ]
 module.exports.SALES = SALES
 
+const SHOWING = {
+  number: 1,
+  place: 'Made Up Pharmacy',
+  showing: {
+    state: 'selling',
+    lines: [
+      ['Artemether and lumefantrine 80/480 mg', '1 pack, ₦2,500 each', 2500],
+      ['Amoxicillin 500 mg', '1 card of 10 capsules, ₦500 each', 500],
+      ['Paracetamol 125 mg/5 ml', '1 bottle, ₦1,250.50 each', 1250.5],
+      ['Examination gloves 100', '2 boxes, ₦4,000 each', 8000],
+    ].map(([name, what, amount], index) => ({ key: index, name, what, amount })),
+    total: 12250.5,
+  },
+}
+
 module.exports.SCREENS = [
   // Home is different for every role.
   {
     path: '/',
     waitFor: 'Made Up Pharmacy',
     extra: HOME,
-    mustSee: ['Receive stock', 'Invite staff', 'In the store', 'close to expiry.'],
+    mustSee: [
+      'Receive stock',
+      'Invite staff',
+      'close to expiry.',
+      'Sales this week',
+      '₦166,100.50',
+      'Sells most this week',
+      'Sold recently',
+      'See all sales',
+    ],
   },
   {
     path: '/',
@@ -213,7 +257,13 @@ module.exports.SCREENS = [
     path: '/',
     waitFor: 'Made Up Pharmacy',
     role: 'sales',
-    mustSee: ['Sell', 'Returns', 'Medicines on the list'],
+    extra: HOME,
+    mustSee: [
+      'Returns',
+      'Medicines on the list',
+      'Your sales this week',
+      'You sell most this week',
+    ],
   },
   {
     path: '/',
@@ -428,6 +478,30 @@ module.exports.SCREENS = [
     waitFor: 'Change Amoxicillin',
     extra: { 'rest/v1/medicines': MEDICINES },
     mustSee: ['Selling price', 'Barcodes', '6151100012345', 'Take off'],
+  },
+  // The customer's screen (374): its code, the welcome, a sale, and paid.
+  { path: '/screen/', waitFor: 'type this:', extra: { 'rpc/look_at_screen': null } },
+  {
+    path: '/screen/',
+    waitFor: 'Welcome to',
+    extra: { 'rpc/look_at_screen': { number: 1, place: 'Made Up Pharmacy', showing: null } },
+  },
+  {
+    path: '/screen/',
+    waitFor: 'Total',
+    extra: { 'rpc/look_at_screen': SHOWING },
+    mustSee: ['Made Up Pharmacy', 'Artemether and lumefantrine', '₦12,250.50'],
+  },
+  {
+    path: '/screen/',
+    waitFor: 'Paid. Thank you',
+    extra: {
+      'rpc/look_at_screen': {
+        ...SHOWING,
+        showing: { state: 'paid', lines: [], total: 12250.5 },
+      },
+    },
+    mustSee: ['₦12,250.50'],
   },
   { path: '/install/', waitFor: 'Get amaraMED on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.

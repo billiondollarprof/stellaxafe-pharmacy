@@ -103,6 +103,9 @@ const SHARED_SAVES = new Set([
   'add_patient_file',
   'add_from_catalogue',
   'stock_in',
+  'set_stock',
+  'set_prices',
+  'make_sale',
 ])
 
 let waiting: number | null = null

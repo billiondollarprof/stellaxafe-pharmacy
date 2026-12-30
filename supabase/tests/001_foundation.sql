@@ -345,12 +345,13 @@ begin
 end $$;
 reset role;
 -- And no public function can be run by anon, except the two the Worker calls
--- with its own secret (tested in 004_place_setup.sql).
+-- with its own secret (tested in 004_place_setup.sql), and the customer's
+-- screen, which needs its own key (tested in 014_customer_screens.sql).
 do $$
 begin
   if exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname not in ('open_setup_code', 'check_setup_code')
+    where n.nspname = 'public' and p.proname not in ('open_setup_code', 'check_setup_code', 'look_at_screen')
       and has_function_privilege('anon', p.oid, 'execute')
   ) then
     raise exception 'FAIL 9: anon can run a public function';

@@ -101,10 +101,14 @@ export const PHONE_WRONG = 'A phone number has 11 digits and starts with 0.'
 
 // What the person opening it is there (request 387). They have admin access
 // whichever they pick.
-export const OPENERS: [string, string, string][] = [
+export const openersFor = (kind: Kind | null): [string, string, string][] => [
   ['owner', 'Store owner', 'It is my place. I sell, receive stock and add people'],
   ['pharmacist', 'Pharmacist', 'I run it as the pharmacist, and do the same'],
-  ['admin', 'Admin', 'I set it up for somebody else. I do not sell'],
+  [
+    'admin',
+    kind === 'hospital' ? 'Admin of the hospital' : 'Admin of the pharmacy',
+    'I set it up for somebody else. I do not sell',
+  ],
 ]
 
 export type NewPlace = {

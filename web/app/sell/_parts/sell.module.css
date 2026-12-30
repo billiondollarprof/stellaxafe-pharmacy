@@ -331,3 +331,60 @@
   font-size: 30px;
   font-weight: 800;
 }
+
+/* ===== The customer's screen (request 374) ===== */
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.screenButton {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--link);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.codeLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.code {
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.25em;
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Room between what went wrong and the buttons under it. */
+.screenProblem {
+  margin: 10px 0 14px;
+}

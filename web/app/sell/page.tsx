@@ -10,6 +10,7 @@
 
 import { Suspense } from 'react'
 import styles from './_parts/sell.module.css'
+import ScreenButton from './_parts/ScreenButton'
 import SellDesk from './_parts/SellDesk'
 import AppShell from '@/components/shell/AppShell'
 import { useRightPage } from '@/lib/auth/routes'
@@ -24,7 +25,10 @@ function Sell() {
   return (
     <AppShell>
       <div className={styles.page}>
-        <h2>Sell</h2>
+        <div className={styles.titleRow}>
+          <h2>Sell</h2>
+          {rightsOf(staff).sell ? <ScreenButton client={client} placeId={staff.place_id} /> : null}
+        </div>
         {rightsOf(staff).sell ? (
           <SellDesk key={staff.id} client={client} staff={staff} />
         ) : (

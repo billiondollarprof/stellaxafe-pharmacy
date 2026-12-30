@@ -208,8 +208,14 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Next
 
-The customer's screen (request 374), then returns and closing the day per
-seller. Selling is on testing since 2026-12-30, SQL included, with his yes.
+**Waiting for his yes on the SQL** (request 388, 2026-12-30): the charts on
+Home (`sales_insight`), the customer's screen (`screens` and its four
+functions), and made up sales on testing (`ops/testing/sample-sales.sql`). All
+built and checked on the feature branch. Do not push it to `testing` before his
+yes: a migration there runs by itself.
+
+After it: returns, and closing the day per seller. "Waiting to dispense" goes
+under the charts with the hospital pharmacy.
 Later: from January 2027 NAFDAC wants a square code on packs with the batch and
 the expiry date in it. The scan could then fill in the expiry date by itself.
 Offer it; do not start it.

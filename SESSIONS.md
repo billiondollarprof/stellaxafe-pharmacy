@@ -84,3 +84,13 @@ from the role. A pharmacist receives stock with admin access, or when the
 place has no store owner. Nobody changes their own role, except somebody
 alone in a place, or on testing, where a switch is on. Setup asks what the
 person is there. 10 sample medicines: By hand job `testing-samples`.
+
+Request 388, the same day: the charts, and the customer's screen. Home shows
+sales for a week, a month, a year or 5 years, what sells most, and the last 3
+sales. A seller sees their own; who manages medicines sees everybody's. The
+customer's screen is `/screen/`, with nobody signed in: it makes its own secret
+key and shows 6 letters and numbers, which the seller types on Sell once. The
+sale goes through the database (`show_on_screen`); the live signal only says
+"look again". `look_at_screen` is the third door open to somebody not signed
+in, named in test 001 on purpose. `scripts/customer-screen-audit.cjs` runs a
+till and a screen side by side.

@@ -143,8 +143,21 @@ async function fit(page, label, vw, vh) {
       'rest/v1/medicines': MEDICINES,
       'rest/v1/stock_batches': STORE,
       'rpc/make_sale': 17,
+      'rpc/show_on_screen': true,
+      'rest/v1/screens': [
+        { id: 1, number: 1, code: 'ABCDEF' },
+        { id: 2, number: 2, code: 'ABCDEG' },
+      ],
     })
     await page.goto('http://127.0.0.1:3100/sell/')
+    // Connecting the customer's screen, and the window when it is connected
+    await page.getByRole('button', { name: 'Customer’s screen' }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Screen 2' }).waitFor()
+    if (!(await fit(page, 'Connect the screen', vw, vh))) bad++
+    await page.getByRole('button', { name: 'Screen 2' }).click()
+    await page.getByText('Screen 2 is connected').waitFor()
+    if (!(await fit(page, 'Screen connected', vw, vh))) bad++
+    await page.getByRole('button', { name: 'Close' }).last().click()
     for (let n = 1; n <= 12; n++) {
       await page.getByRole('button', { name: /^Paracetamol 125/ }).click({ timeout: 15000 })
       await page.getByRole('button', { name: 'Add to the sale' }).click()

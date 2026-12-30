@@ -26,7 +26,7 @@ import AddressFields from '@/components/setup/AddressFields'
 import { useAuth } from '@/lib/auth/session'
 import { BRAND } from '@/lib/brand/brand'
 import { hasPart, KINDS, type Kind } from '@/lib/setup/kinds'
-import { addressWhole, NO_ADDRESS, OPENERS, PHONE_WRONG, phoneDigits } from '@/lib/setup/setup'
+import { addressWhole, NO_ADDRESS, openersFor, PHONE_WRONG, phoneDigits } from '@/lib/setup/setup'
 import styles from './PlaceWizard.module.css'
 
 // ===== 1. The steps, and the picture beside each kind of place =====
@@ -214,7 +214,7 @@ export default function PlaceWizard() {
               {asksRole ? (
                 <div className={styles.kinds} role="radiogroup" aria-label="What are you there?">
                   <b className={styles.ask}>What are you there?</b>
-                  {OPENERS.map(([key, words, does]) => (
+                  {openersFor(kind).map(([key, words, does]) => (
                     <button
                       key={key}
                       type="button"
@@ -274,7 +274,7 @@ export default function PlaceWizard() {
                   </dd>
                 </div>
                 <div>
-                  <dt>{OPENERS.find(([key]) => key === role)?.[1] ?? 'Admin'}</dt>
+                  <dt>{openersFor(kind).find(([key]) => key === role)?.[1] ?? 'Admin'}</dt>
                   <dd>{person.trim()}</dd>
                 </div>
               </dl>

@@ -31,10 +31,19 @@ export const NOT_FETCHED_AHEAD: Record<string, string> = {
   '/install/': 'the installation guide, opened from a card once',
   '/privacy/': 'a public page, read rarely',
   '/terms/': 'a public page, read rarely',
+  '/screen/': "the customer's screen, on a device of its own",
 }
 
 // ===== 3. Drawn without the app's menu (AppShell) =====
 // AppFreshness must know them: it reloads any other screen that has not
 // drawn itself 2.5 seconds after a tap. Found 2026-12-22: the setup page
 // was missing here, so it reloaded and wiped what was being typed.
-export const WITHOUT_SHELL = ['/install/', '/lock/', '/sign-in/', '/setup/', '/terms/', '/privacy/']
+export const WITHOUT_SHELL = [
+  '/install/',
+  '/lock/',
+  '/sign-in/',
+  '/setup/',
+  '/terms/',
+  '/privacy/',
+  '/screen/',
+]
