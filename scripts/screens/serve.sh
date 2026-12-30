@@ -7,15 +7,19 @@
 # real database, so no patient data can ever end up in a picture.
 #
 # Usage: scripts/screens/serve.sh   (builds, then serves in the background)
+#        scripts/screens/serve.sh offline-audit   (a build that works offline)
 #        NEXT_PUBLIC_BRAND=mascap scripts/screens/serve.sh   (a pitch brand)
 # =============================================================================
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$HERE/web"
+# A name for the build (offline-audit): it then keeps itself on the device.
+if [ -n "${1:-}" ]; then export GITHUB_SHA="$1"; else unset GITHUB_SHA; fi
 NEXT_PUBLIC_SUPABASE_URL=http://fake-supabase.local \
 NEXT_PUBLIC_TURNSTILE_SITE_KEY="${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}" \
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fake \
   npx next build > /dev/null
+node "$HERE/scripts/offline-files.mjs"
 # Stop an old server on 3100, by its process id. Only a process whose own
 # command is exactly "python3 -m http.server 3100 ..." is matched, so this
 # script can never stop itself (pkill and grep on the text both did).

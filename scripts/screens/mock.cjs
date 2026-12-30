@@ -79,10 +79,26 @@ async function signIn(
   }
 }
 
+const late = (saleKey, total, refused) => ({
+  saleKey,
+  paidBy: 'cash',
+  lines: [],
+  receipt: { when: '2026-12-30T18:05:00Z', total, lines: [], number: null },
+  holdUntil: 0,
+  refused,
+})
+const WAITING = [late('a', 12500.5), late('b', 1000000, 'Amoxicillin had expired')]
+
 // ===== 3. The fake Supabase =====
 // `extra` maps part of a URL to the rows to send back. Writes are answered
 // with success and recorded, so a script can check what a button sent.
 async function mockSupabase(page, extra = {}) {
+  // Two sales made with no internet, one of them refused (request 389).
+  if (extra.__waiting)
+    await page.addInitScript(
+      ([id, sales]) => localStorage.setItem(`pharmacy-sales-waiting-${id}`, sales),
+      [STAFF_ID, JSON.stringify(WAITING)],
+    )
   const writes = []
   const staff = page.context().__staff
   await page.route('http://fake-supabase.local/**', (route) => {

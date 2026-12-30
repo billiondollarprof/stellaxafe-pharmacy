@@ -19,7 +19,7 @@
  * Never: point it at the live or testing site. It uses made up data.
  */
 const { chromium } = require('playwright')
-const { signIn, mockSupabase, layout, pressFirst } = require('./screens/mock.cjs')
+const { signIn, mockSupabase, layout, showScreen } = require('./screens/mock.cjs')
 
 const APP = process.env.APP_URL || 'http://127.0.0.1:3100'
 
@@ -41,13 +41,10 @@ const { SCREENS } = require('./screens/screens-list.cjs')
     })
     const page = await context.newPage()
     await mockSupabase(page, screen.extra ?? {})
-    await page.goto(APP + screen.path)
     try {
-      await page.getByText(screen.waitFor).first().waitFor({ timeout: 10000 })
-      // What the screen's press opens is checked too (mock.cjs).
-      await pressFirst(page, screen)
-    } catch {
-      problems.push(`${screen.path}: did not load ("${screen.waitFor}" never showed)`)
+      await showScreen(page, screen, APP + screen.path)
+    } catch (error) {
+      problems.push(`${screen.path}: ${error.message}`)
       await context.close()
       continue
     }

@@ -17,6 +17,7 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import { noteSave } from '../live/changes'
+import { noInternet, within } from '../offline/within'
 
 // ===== 1. Each person's own connection, made once and reused =====
 const clients = new Map<string, SupabaseClient>()
@@ -63,6 +64,25 @@ export function dropClient(id: string) {
   } catch {
     // Storage blocked: nothing was saved anyway.
   }
+}
+
+// Is this person's pass (their signed in session) on this device? It is made
+// fresh every hour over the internet, and with no internet it cannot be. It is
+// still theirs then: 'offline' (request 389).
+export async function passHere(id: string): Promise<'good' | 'offline' | 'none'> {
+  const kept = () => {
+    try {
+      return localStorage.getItem(storageKeyFor(id)) !== null
+    } catch {
+      return false
+    }
+  }
+  if (noInternet()) return kept() ? 'offline' : 'none'
+  const answer = await within(clientFor(id).auth.getSession(), 5000)
+  if (answer !== 'slow' && answer.data.session) return 'good'
+  // Refused for good, Supabase takes it off this device. A lost connection
+  // leaves it there.
+  return kept() ? 'offline' : 'none'
 }
 
 // ===== 2. The pending connection used while signing in =====

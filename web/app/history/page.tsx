@@ -80,7 +80,9 @@ export default function HistoryPage() {
 
   if (auth.status !== 'ready' || !client || !staff) return null
   const everybody = canManage(staff.role, staff.can_admin)
-  const days = [...new Set((sales ?? []).map((sale) => hospitalDay(sale.created_at)))]
+  // By when it was sold: one sold with no internet gets its number later (389).
+  const byTime = [...(sales ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const days = [...new Set(byTime.map((sale) => hospitalDay(sale.created_at)))]
 
   // ===== 2. The page =====
   return (
@@ -96,7 +98,7 @@ export default function HistoryPage() {
         {days.map((day) => (
           <section key={day}>
             <h3>{dayWords(day)}</h3>
-            {(sales ?? [])
+            {byTime
               .filter((sale) => hospitalDay(sale.created_at) === day)
               .map((sale) => (
                 <button

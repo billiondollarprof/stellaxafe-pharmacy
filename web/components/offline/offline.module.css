@@ -86,3 +86,9 @@
   padding: 4px 10px;
   cursor: pointer;
 }
+
+/* Many sales in one evening: the list scrolls, and the pill stays in view. */
+.sales {
+  max-height: calc(50vh / var(--grow));
+  overflow-y: auto;
+}

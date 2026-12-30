@@ -8,6 +8,7 @@
  * Never: answer with half the counts. If one fails, the old ones stay.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadShort } from '../stock/short'
 import { expiryState, loadStock, readAlertDays, type InStore } from '../stock/stock'
 
 export type HomeCounts = {
@@ -16,6 +17,8 @@ export type HomeCounts = {
   expired: number
   listed: number
   waiting: number
+  // Sold with no internet and not there: to be counted (request 389).
+  short: number
 }
 
 // Each medicine counts once, by its nearest date.
@@ -33,15 +36,21 @@ export async function countHome(client: SupabaseClient): Promise<HomeCounts | nu
   const active = () =>
     client.from('medicines').select('id', { count: 'exact', head: true }).eq('is_active', true)
   try {
-    const [store, alertDays, listed, waiting] = await Promise.all([
+    const [store, alertDays, listed, waiting, short] = await Promise.all([
       loadStock(client),
       readAlertDays(client),
       active(),
       active().eq('status', 'pending'),
+      loadShort(client),
     ])
     if (listed.error || waiting.error || listed.count === null || waiting.count === null)
       return null
-    return { ...countStore(store, alertDays), listed: listed.count, waiting: waiting.count }
+    return {
+      ...countStore(store, alertDays),
+      listed: listed.count,
+      waiting: waiting.count,
+      short: short?.length ?? 0,
+    }
   } catch {
     return null
   }

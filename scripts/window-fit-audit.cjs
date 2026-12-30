@@ -134,6 +134,14 @@ async function fit(page, label, vw, vh) {
     await page.getByRole('button', { name: 'Take expired off' }).click()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Take expired off', vw, vh))) bad++
+    await mockSupabase(page, {
+      'rest/v1/stock_batches': STORE,
+      'rest/v1/stock_short': [{ units: 20, expires_on: '2027-06-30', medicine: STORE[0].medicine }],
+    })
+    await page.goto('http://127.0.0.1:3100/stock/')
+    await page.getByRole('button', { name: 'Checked' }).click({ timeout: 15000 })
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Is it checked?', vw, vh))) bad++
     await ctx.close()
     // Paying, the receipt of 12 lines, and taking a barcode off (request 374)
     ctx = await b.newContext({ viewport: { width: vw, height: vh } })
@@ -168,11 +176,24 @@ async function fit(page, label, vw, vh) {
     await page.waitForTimeout(300)
     if (!(await fit(page, 'How did they pay?', vw, vh))) bad++
     await page.getByRole('button', { name: 'Cash' }).click()
+    const unsold = await page.evaluate(() => ({ ...sessionStorage }))
     await page.getByRole('button', { name: 'Confirm' }).click()
     await page.getByRole('button', { name: 'Next customer' }).waitFor()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Receipt', vw, vh))) bad++
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/receipt-${vw}.png` })
+    // The same sale with no answer: more words above the receipt (request 389)
+    await page.evaluate((kept) => Object.assign(sessionStorage, kept), unsold)
+    await page.route('**/rpc/make_sale', (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.fallback(),
+    )
+    await page.goto('http://127.0.0.1:3100/sell/')
+    await page.getByRole('button', { name: 'Take the money' }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Cash' }).click()
+    await page.getByRole('button', { name: 'Confirm' }).click()
+    await page.getByText('The receipt number comes then').waitFor()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Receipt with no number yet', vw, vh))) bad++
     await page.goto('http://127.0.0.1:3100/medicines/?change=2')
     await page.getByRole('button', { name: /^Take barcode/ }).click({ timeout: 15000 })
     await page.waitForTimeout(300)

@@ -63,6 +63,15 @@ export default function CountTiles({
 
   return (
     <>
+      {counts?.short ? (
+        <Link href="/stock/" className={styles.banner} role="status">
+          <b>
+            {counts.short === 1
+              ? '1 medicine is short. Count it.'
+              : `${counts.short} medicines are short. Count them.`}
+          </b>
+        </Link>
+      ) : null}
       {alerts.length > 0 ? (
         <Link href="/stock/?tab=expiry" className={styles.banner} role="status">
           <b>{alerts.join(' ')}</b>

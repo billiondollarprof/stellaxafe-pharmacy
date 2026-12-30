@@ -125,7 +125,9 @@ export async function makeSale(
   const words = error?.message ?? ''
   // The database's own refusals have a code. A lost connection has none, and
   // PGRST0 means the database itself could not be reached.
-  const sure = /^(22|23|42|P0|PGRST[1-9])/.test(error?.code ?? '')
+  // PGRST3, and "permission denied", are about the seller's pass, not the sale.
+  const sure =
+    /^(22|23|42|P0|PGRST[12])/.test(error?.code ?? '') && !words.startsWith('permission denied')
   if (!sure)
     return { problem: 'No answer came back. Press Try again: it is never sold twice.', sure }
   if (words.includes('has changed'))

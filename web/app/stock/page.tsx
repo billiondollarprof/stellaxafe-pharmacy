@@ -14,6 +14,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AlertDays from './_parts/AlertDays'
+import ShortList from './_parts/ShortList'
 import TakeOff from './_parts/TakeOff'
 import styles from './_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
@@ -149,6 +150,9 @@ function Stock() {
             {message}
           </p>
         ) : null}
+
+        {/* More sold with no internet than there was (request 389). */}
+        {mayChange ? <ShortList client={client} /> : null}
 
         <div className={styles.tabs} role="tablist">
           <button

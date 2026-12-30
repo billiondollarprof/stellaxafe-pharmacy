@@ -17,6 +17,7 @@ import Icon from './Icon'
 import styles from './AppShell.module.css'
 import { useAuth } from '@/lib/auth/session'
 import { readOutbox } from '@/lib/offline/outbox'
+import { readWaiting } from '@/lib/sell/waiting'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme/theme'
 
 export default function MainMenu({ buttonClass, items }: { buttonClass: string; items: Button[] }) {
@@ -112,7 +113,9 @@ export default function MainMenu({ buttonClass, items }: { buttonClass: string; 
             onClick={() => {
               // Things still waiting to send are kept on this device and sent
               // when this person signs in here again (request 224): say so.
-              const waiting = auth.staff ? readOutbox(auth.staff.id).length : 0
+              const waiting = auth.staff
+                ? readOutbox(auth.staff.id).length + readWaiting(auth.staff.id).length
+                : 0
               if (
                 waiting > 0 &&
                 !window.confirm(

@@ -103,6 +103,9 @@ function PinCard() {
     if (result === 'wrong') {
       setError('That PIN is not right. Try again.')
       setPin('')
+    } else if (result === 'needs-internet') {
+      setError('Connect to the internet, then type your PIN.')
+      setPin('')
     }
   }
 

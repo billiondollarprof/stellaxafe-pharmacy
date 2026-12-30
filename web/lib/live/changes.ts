@@ -80,6 +80,8 @@ export function onChange(client: SupabaseClient, kind: ChangeKind, run: () => vo
 // have read), are left out, so one person reading can never make every
 // other app fetch again, round and round.
 const SHARED_SAVES = new Set([
+  'send_late_sale',
+  'short_checked',
   'take_payment',
   'start_family',
   'send_prescription_also',

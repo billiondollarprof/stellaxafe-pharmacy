@@ -8,7 +8,8 @@
  * What it proves: the nearest good date is ticked, another one can be chosen,
  * a second is added when the first has too few, an expired one cannot be
  * tapped; the total; a refresh keeps the sale; a lost answer is sent again
- * with the same key and the same lines, even after a refresh; a changed price
+ * with the same key and the same lines, by itself or after a refresh (with no
+ * internet at all: scripts/offline-audit.cjs); a changed price
  * is shown before confirming; the prices are asked when stock is received; a
  * wrong barcode comes off only after asking; the receipt says it all.
  * What it cannot prove: the database's own rules (011_selling.sql does).
@@ -46,7 +47,8 @@ const snap = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/sell-${n
 
   // ===== 1. A sale, with the answers of the database one after another =====
   const sent = []
-  const answers = ['lost', 'lost', 17]
+  const late = []
+  const answers = ['lost', 'never', 17]
   let store = STORE
   const shop = {
     'rest/v1/stock_batches': () => store,
@@ -54,14 +56,20 @@ const snap = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/sell-${n
       sent.push(JSON.parse(request.postData()))
       return 17
     },
+    'rpc/send_late_sale': (request) => {
+      if (request.method() === 'POST') late.push(JSON.parse(request.postData()))
+      return { number: 16, short: false }
+    },
   }
   const { context, page } = await open(browser, 'sales', shop, '/sell/')
   // A lost answer: the request goes out and nothing comes back.
   await page.route('**/rpc/make_sale', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
-    if (answers.shift() !== 'lost') return route.fallback()
+    const answer = answers.shift()
+    if (answer === 17) return route.fallback()
     sent.push(JSON.parse(route.request().postData()))
-    return route.abort()
+    // 'never': still waiting when the page is closed.
+    if (answer === 'lost') return route.abort()
   })
   await page.getByPlaceholder('Find it: type the first letters').fill('amox')
   await page.getByRole('button', { name: /^Amoxicillin 500 mg/ }).click()
@@ -107,18 +115,45 @@ const snap = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/sell-${n
   await button(page, 'Transfer').click()
   await snap(page, 'pay')
   await button(page, 'Confirm').click()
-  await page.getByText('No answer came back. Press Try again').waitFor()
-  check('the way to pay cannot change now', await button(page, 'Cash').isDisabled())
-  await button(page, 'Try again').click()
-  await page.waitForTimeout(500)
+  // No answer: it is sold, kept on the device, and sent by itself (request 389).
+  await page.getByRole('heading', { name: 'Sold' }).waitFor()
+  check(
+    'no answer: the receipt says the number comes later',
+    (await page.getByRole('dialog').innerText()).includes('The receipt number comes then'),
+  )
+  await button(page, 'Next customer').click()
+  await page.getByText('1 sale waiting to send').waitFor()
+  await page.getByText('1 sale waiting to send').waitFor({ state: 'detached', timeout: 40000 })
+  check('it goes by itself, once', late.length === 1, late)
+  check(
+    'with the same key and the same lines',
+    late[0].sale_key === sent[0].sale_key &&
+      late[0].paid_by === 'transfer' &&
+      JSON.stringify(late[0].lines) === JSON.stringify(sent[0].lines),
+    late[0],
+  )
+  // The page closed while it was being sent: finish it, never sold twice.
+  await page.getByRole('button', { name: /^Paracetamol 125/ }).click()
+  await button(page, 'Add to the sale').click()
+  await button(page, 'Take the money').click()
+  await button(page, 'POS').click()
+  await button(page, 'Confirm').click()
+  await page.waitForTimeout(700)
+  const halfWay = await page.evaluate(() => ({ ...sessionStorage }))
   store = STORE.filter((one) => one.medicine_id === 11)
   await page.reload()
+  await page.getByText('1 sale waiting to send').waitFor()
+  check('a refresh half way: it waits to be sent', true)
+  // The computer went off half way, so nothing could be tidied.
+  await page.evaluate((kept) => Object.assign(sessionStorage, kept), halfWay)
+  await page.reload()
   await button(page, 'Finish this sale').click()
+  check('the way to pay cannot change now', await button(page, 'Cash').isDisabled())
   await button(page, 'Try again').click()
   await page.getByRole('heading', { name: 'Sold' }).waitFor()
   check(
-    'sent 3 times with one key and the same lines',
-    sent.length === 3 && new Set(sent.map((one) => JSON.stringify(one))).size === 1,
+    'sent again with one key and the same lines',
+    sent.length === 3 && JSON.stringify(sent[1]) === JSON.stringify(sent[2]),
     sent,
   )
   check(
@@ -148,14 +183,7 @@ const snap = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/sell-${n
   const receipt = await page.getByRole('dialog').innerText()
   check(
     'the receipt has the number, the lines, the total and who sold it',
-    [
-      'Receipt 17',
-      '2 packs at ₦4,500',
-      '1 bottle at ₦1,250.50',
-      '₦10,250.50',
-      'Transfer',
-      'Sold by',
-    ].every((one) => receipt.includes(one)),
+    ['Receipt 17', '1 bottle at ₦1,250.50', 'POS', 'Sold by'].every((one) => receipt.includes(one)),
     receipt,
   )
   await snap(page, 'receipt')

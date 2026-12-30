@@ -6,12 +6,15 @@
  * that can be sold. The medicine picked is in the address (?medicine=2), so
  * Back goes to the list, one step (request 380).
  *
- * Never: take anything off the stock here. The database does, when it makes
- * the sale.
+ * With no internet the sale is kept on this device and sent later (request 389,
+ * lib/sell/finish.ts).
+ *
+ * Never: take anything off the stock here. The database does, when it has the
+ * sale.
  */
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import PayWindow from './PayWindow'
@@ -24,25 +27,19 @@ import FindBar from '@/components/find/FindBar'
 import Receipt from '@/components/receipt/Receipt'
 import Icon from '@/components/shell/Icon'
 import type { StaffMember } from '@/lib/auth/session'
-import { onChange } from '@/lib/live/changes'
 import { rightsOf } from '@/lib/auth/rights'
 import { findByBarcode, hasWord } from '@/lib/medicines/medicines'
 import { noteMove } from '@/lib/nav/back'
 import { useShowBeside } from '@/lib/screen/beside'
 import { useShowOnScreen } from '@/lib/screen/till'
 import { priceWords } from '@/lib/sell/prices'
-import { soldWords, type ReceiptOf } from '@/lib/sell/receipt'
-import {
-  leftAfter,
-  makeSale,
-  priceLine,
-  toSend,
-  totalOf,
-  type Line,
-  type PaidBy,
-} from '@/lib/sell/sell'
+import { soldWords, whenWords, type ReceiptOf } from '@/lib/sell/receipt'
+import { leftAfter, priceLine, toSend, totalOf, type Line, type PaidBy } from '@/lib/sell/sell'
+import { finishSale } from '@/lib/sell/finish'
 import { useBasket } from '@/lib/sell/useBasket'
-import { countWords, loadStock, type InStore, type StockMedicine } from '@/lib/stock/stock'
+import { serverNow } from '@/lib/time/serverTime'
+import { countWords, type StockMedicine } from '@/lib/stock/stock'
+import { useKeptStore } from '@/lib/stock/useKeptStore'
 
 // More lines than this and a person types a letter instead.
 const MOST = 40
@@ -56,8 +53,7 @@ export default function SellDesk({
 }) {
   const router = useRouter()
   const asked = Number(useSearchParams().get('medicine')) || null
-  const [store, setStore] = useState<InStore[] | null>(null)
-  const [failed, setFailed] = useState(false)
+  const { store, failed, oldFrom, load } = useKeptStore(client, staff.id)
   const [typed, setTyped] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const { basket, keep, clear } = useBasket(staff.id)
@@ -67,25 +63,7 @@ export default function SellDesk({
   const [receipt, setReceipt] = useState<ReceiptOf | null>(null)
   const pickedHere = useRef(false)
 
-  // ===== 1. What is in the store, and again after each change =====
-  const load = useCallback(async () => {
-    try {
-      const all = await loadStock(client)
-      setStore(all.filter((one) => one.medicine.is_active !== false))
-      setFailed(false)
-    } catch {
-      setFailed(true)
-    }
-  }, [client])
-  useEffect(() => {
-    const timer = window.setTimeout(load, 0)
-    const stop = onChange(client, 'records', () => void load())
-    return () => {
-      window.clearTimeout(timer)
-      stop()
-    }
-  }, [load, client])
-
+  // ===== 1. What is in the store: the kept list at once, then the fresh one =====
   const medicines = useMemo(() => (store ?? []).map((one) => one.medicine), [store])
   const letters = typed.trim().toLowerCase()
   const found = (store ?? []).filter(
@@ -147,7 +125,7 @@ export default function SellDesk({
       lines: toSend(good),
       receipt: {
         place: staff.place?.name ?? 'Pharmacy',
-        when: new Date().toISOString(),
+        when: serverNow().toISOString(),
         seller: staff.full_name,
         paidBy,
         total: totalOf(good),
@@ -156,7 +134,7 @@ export default function SellDesk({
     }
     // Kept before it goes, so a refresh half way still knows it was sent.
     keep({ ...basket, sent })
-    const answer = await makeSale(client, basket.saleKey, sent.paidBy, sent.lines)
+    const answer = await finishSale(client, staff.id, basket.saleKey, sent)
     setBusy(false)
     if ('problem' in answer) {
       if (answer.sure) keep({ ...basket, sent: null })
@@ -189,8 +167,10 @@ export default function SellDesk({
     )
   return (
     <>
-      {failed ? (
-        <p className={styles.error}>The store could not be read. Check the internet.</p>
+      {oldFrom ? (
+        <p className={styles.muted} role="status">
+          No internet. You can still sell. This list is from {whenWords(oldFrom)}.
+        </p>
       ) : null}
       {message ? (
         <p className={styles.muted} role="status">
@@ -274,7 +254,15 @@ export default function SellDesk({
         />
       ) : null}
       {receipt ? (
-        <FloatingWindow title="Sold" onClose={() => setReceipt(null)}>
+        <FloatingWindow
+          title="Sold"
+          why={
+            receipt.number === null
+              ? 'No internet. The sale is safe on this device and sends by itself. The receipt number comes then.'
+              : undefined
+          }
+          onClose={() => setReceipt(null)}
+        >
           <Receipt receipt={receipt} />
           <div className={windowStyles.buttons}>
             <button

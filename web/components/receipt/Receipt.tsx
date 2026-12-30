@@ -17,7 +17,7 @@ import { createPortal } from 'react-dom'
 import styles from './receipt.module.css'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { naira } from '@/lib/sell/prices'
-import { receiptText, whenWords, type ReceiptOf } from '@/lib/sell/receipt'
+import { receiptName, receiptText, whenWords, type ReceiptOf } from '@/lib/sell/receipt'
 import { PAID_WORDS } from '@/lib/sell/sell'
 
 // ===== 1. The paper =====
@@ -26,7 +26,7 @@ function Paper({ receipt }: { receipt: ReceiptOf }) {
     <div className={styles.paper}>
       <b className={styles.place}>{receipt.place}</b>
       <span>
-        Receipt {receipt.number} · {whenWords(receipt.when)}
+        {receiptName(receipt)} · {whenWords(receipt.when)}
       </span>
       <ul>
         {receipt.lines.map((line) => (

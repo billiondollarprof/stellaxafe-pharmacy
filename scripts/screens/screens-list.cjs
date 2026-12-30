@@ -181,6 +181,10 @@ const HOME = {
     return SALES
   },
 }
+const SHORT = [
+  { units: 20, expires_on: '2027-06-30', medicine: STORE[0].medicine },
+  { units: 3, expires_on: null, medicine: STORE[STORE.length - 1].medicine },
+]
 const ONE = {
   'rest/v1/medicines': MEDICINES,
   'rest/v1/stock_batches': STORE.filter((one) => one.medicine_id === 2),
@@ -364,6 +368,27 @@ module.exports.SCREENS = [
     mustSee: ['Alert how many days before', '40 days left'],
   },
   { path: '/stock/', waitFor: 'Paracetamol', role: 'sales', extra: HOME, mustSee: ['Expired'] },
+  // More sold with no internet than the store had (389).
+  {
+    path: '/stock/',
+    waitFor: 'Short: count them',
+    extra: { ...HOME, 'rest/v1/stock_short': SHORT },
+    mustSee: ['20 capsules short', 'Count it', 'Checked'],
+  },
+  {
+    path: '/',
+    waitFor: '2 medicines are short',
+    extra: { ...HOME, 'rest/v1/stock_short': SHORT },
+    mustSee: ['Count them.'],
+  },
+  {
+    path: '/sell/',
+    waitFor: 'This sale',
+    role: 'sales',
+    extra: { ...HOME, __waiting: true },
+    press: '1 sale not accepted',
+    mustSee: ['Kept on this device', 'Sends by itself', 'Show the store owner.'],
+  },
   // An expired one opened, then counting the shelf (374).
   {
     path: '/stock/',

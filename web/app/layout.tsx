@@ -14,6 +14,8 @@ import './globals.css'
 import './grow.css'
 import { AuthProvider } from '@/lib/auth/session'
 import LoadingGate from '@/components/shell/LoadingGate'
+import KeepOnDevice from '@/components/offline/KeepOnDevice'
+import SalesSender from '@/components/offline/SalesSender'
 import AppFreshness from '@/components/shell/AppFreshness'
 import ErrorReporter from '@/components/shell/ErrorReporter'
 import { BRAND } from '@/lib/brand/brand'
@@ -93,6 +95,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* The logo, breathing, while the app starts (request 157). */}
           <LoadingGate />
         </AuthProvider>
+        {/* Keeps the app on this device, and sends the sales made with no
+            internet (request 389). */}
+        <KeepOnDevice />
+        <SalesSender />
         {/* Reloads an open app when a newer version has gone live. */}
         <AppFreshness />
         {/* Sends a short, cleaned note when the app breaks (request 291). */}

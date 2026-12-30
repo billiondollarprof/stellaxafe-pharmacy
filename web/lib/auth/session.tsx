@@ -51,8 +51,11 @@ import {
   type OpenSetup,
 } from '@/lib/setup/setup'
 import { rememberEmail } from '@/lib/auth/known-emails'
+import { checkPinHere, forgetPin, rememberPin } from './offline-pin'
+import { noInternet, within } from '@/lib/offline/within'
+import { dropKept } from '@/lib/stock/kept'
 import { forgetAll } from '@/lib/cache/memory'
-import { adoptSession, clientFor, dropClient, pendingClient } from './clients'
+import { adoptSession, clientFor, dropClient, passHere, pendingClient } from './clients'
 import { LINK_FAILED, usedLinkWords } from './links'
 import {
   type DeviceAccount,
@@ -92,7 +95,7 @@ export type StaffMember = {
   rights?: Rights
 }
 
-export type UnlockResult = 'ok' | 'wrong' | 'locked-out'
+export type UnlockResult = 'ok' | 'wrong' | 'locked-out' | 'needs-internet'
 
 type AuthState = {
   status: AuthStatus
@@ -132,6 +135,10 @@ export function useAuth(): AuthState {
   if (!value) throw new Error('useAuth must be used inside <AuthProvider>')
   return value
 }
+
+// A weak signal: after this long the app carries on without an answer.
+const SLOW_MS = 5000
+const PIN_SLOW_MS = 8000
 
 // ===== 2. Small database questions =====
 // 'offline': the network failed, so nobody can say (request 224). null: the
@@ -223,6 +230,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // signs in here again, so nothing is lost.
     // Unsaved drafts go too (request 227j: "if they log out, it wipes").
     void wipeDrafts(id)
+    // The PIN's mark and the store's list (request 389). Sales not sent stay.
+    void forgetPin(id)
+    void dropKept(id)
     // And what the screens kept in memory (request 145).
     forgetAll(id)
     removeAccount(id)
@@ -242,18 +252,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (id: string, known?: StaffMember, fresh = false) => {
       const remembered = getAccount(id)
       const personClient = clientFor(id)
-      const { data } = await personClient.auth.getSession()
-      if (!remembered || !data.session) {
+      // 'offline': their pass is on this device, but it needs the internet to
+      // be made fresh. Nobody is signed out because of the network (389).
+      const pass = await passHere(id)
+      if (!remembered || pass === 'none') {
         await signOutHere(id, 'Please sign in again.')
         return
       }
 
       // The staff row and "has a PIN" are asked at the same time, not one
       // after the other: on a slow network each question costs a second.
-      const [asked, pinAsked] = await Promise.all([
-        known ?? loadStaff(personClient, id),
-        pinState(personClient),
-      ])
+      // Read here before: 5 seconds with no answer is the same as no network.
+      const asking = Promise.all([known ?? loadStaff(personClient, id), pinState(personClient)])
+      const answer =
+        pass === 'offline'
+          ? 'slow'
+          : remembered.member && !known
+            ? await within(asking, SLOW_MS)
+            : await asking
+      const [asked, pinAsked] = answer === 'slow' ? (['offline', 'offline'] as const) : answer
       // No network (request 224): carry on with what this device last read,
       // so nobody is signed out, and nothing is lost, because of the network.
       const member =
@@ -460,7 +477,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshStaff = useCallback(async () => {
     if (!client || !account) return
     const member = await loadStaff(client, account.id)
-    if (member && member !== 'offline') setStaff(member)
+    if (!member || member === 'offline') return
+    setStaff(member)
+    updateAccount(account.id, { member })
   }, [client, account])
 
   useEffect(() => {
@@ -469,7 +488,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState === 'visible') void refreshStaff()
     }
     document.addEventListener('visibilitychange', cameBack)
-    return () => document.removeEventListener('visibilitychange', cameBack)
+    window.addEventListener('online', cameBack)
+    return () => {
+      document.removeEventListener('visibilitychange', cameBack)
+      window.removeEventListener('online', cameBack)
+    }
   }, [status, refreshStaff])
 
   // ----- 3f. Signed in and signed out times, for the activity log -----
@@ -574,7 +597,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return null
       }
       if (error) return 'The PIN could not be saved. Try again.'
-      if (account) updateAccount(account.id, { locked: false, lastActive: Date.now() })
+      if (account) {
+        updateAccount(account.id, { locked: false, lastActive: Date.now() })
+        void rememberPin(account.id, pin)
+      }
       resetAsked.current = false
       setPinLocked(false)
       setStatus('ready')
@@ -586,14 +612,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const unlock = useCallback(
     async (pin: string): Promise<UnlockResult> => {
       if (!client || !account) return 'wrong'
-      const { data, error } = await client.rpc('check_my_pin', { pin })
-      if (error) return 'wrong'
-      if (data === 'ok') {
+      const answer = noInternet()
+        ? 'slow'
+        : await within(client.rpc('check_my_pin', { pin }), PIN_SLOW_MS)
+      // The database cannot be asked: this device checks it (request 389).
+      if (answer === 'slow' || isNetworkFailure(answer.error)) {
+        const here = await checkPinHere(account.id, pin)
+        if (here !== 'ok') return here
         updateAccount(account.id, { locked: false, lastActive: Date.now() })
         setStatus('ready')
         return 'ok'
       }
+      const { data, error } = answer
+      if (error) return 'wrong'
+      if (data === 'ok') {
+        updateAccount(account.id, { locked: false, lastActive: Date.now() })
+        void rememberPin(account.id, pin)
+        setStatus('ready')
+        return 'ok'
+      }
       if (data === 'locked') {
+        void forgetPin(account.id)
         // Not signed out any more (request 259): straight to the email code.
         setPinLocked(true)
         setNotice(LOCKED_WORDS)

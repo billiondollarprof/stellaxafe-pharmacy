@@ -23,6 +23,7 @@ import MainMenu from './MainMenu'
 import { barFor, menuFor } from './buttons'
 import { newVersionWaiting, screenShown } from './AppFreshness'
 import OutboxSender from '@/components/offline/OutboxSender'
+import SalesWaiting from '@/components/offline/SalesWaiting'
 import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { syncClock } from '@/lib/time/serverTime'
 import { refreshHere } from '@/lib/live/changes'
@@ -223,6 +224,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* ===== 5. Sends what waited while the network was down ===== */}
         <OutboxSender client={client} staffId={staff.id} />
+        <SalesWaiting staffId={staff.id} />
 
         {/* ===== 6. Agreeing to the Terms of Use and Privacy Policy, once per
             version of the words ===== */}

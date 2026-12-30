@@ -13,7 +13,8 @@ import { PAID_WORDS, type PaidBy } from './sell'
 
 export type ReceiptOf = {
   place: string
-  number: number
+  // Null: sold with no internet. The number comes when the sale is sent.
+  number: number | null
   when: string
   seller: string
   paidBy: PaidBy
@@ -36,10 +37,13 @@ export const whenWords = (when: string) =>
     timeStyle: 'short',
   }).format(new Date(when))
 
+export const receiptName = (receipt: Pick<ReceiptOf, 'number'>) =>
+  receipt.number === null ? 'Receipt' : `Receipt ${receipt.number}`
+
 export function receiptText(receipt: ReceiptOf): string {
   return [
     receipt.place,
-    `Receipt ${receipt.number}, ${whenWords(receipt.when)}`,
+    `${receiptName(receipt)}, ${whenWords(receipt.when)}`,
     '',
     ...receipt.lines.map((line) => `${line.name}: ${line.what} = ${naira(line.amount)}`),
     '',
