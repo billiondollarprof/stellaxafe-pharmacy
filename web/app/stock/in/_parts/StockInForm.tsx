@@ -164,6 +164,12 @@ export default function StockInForm({
         ) : null}
       </div>
 
+      {barcode ? (
+        <p className={styles.good} role="status">
+          New barcode {barcode}. It is kept with {title} when you confirm.
+        </p>
+      ) : null}
+
       <div className={styles.entries}>
         {entries.map((entry, index) => (
           <ExpiryEntry

@@ -308,9 +308,9 @@ module.exports.SCREENS = [
   // A scanned barcode no medicine has yet (request 305).
   {
     path: '/stock/in/?code=4006381333931',
-    waitFor: 'New barcode',
+    waitFor: 'Which medicine is this?',
     extra: { 'rest/v1/medicines': MEDICINES },
-    mustSee: ['New barcode 4006381333931', 'Leave it', 'Scan', 'Speak'],
+    mustSee: ['Barcode 4006381333931 is new', 'It is not on the list: add it', 'Scan', 'Speak'],
   },
   {
     path: '/stock/in/?medicine=2',

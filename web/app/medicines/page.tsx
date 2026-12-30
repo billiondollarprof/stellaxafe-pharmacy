@@ -27,6 +27,7 @@ import BigList from './_parts/BigList'
 import MedicineForm from './_parts/MedicineForm'
 import styles from './_parts/medicines.module.css'
 import NewBarcode from './_parts/NewBarcode'
+import { cleanCode } from '@/lib/find/barcode'
 import FindBar from '@/components/find/FindBar'
 import AppShell from '@/components/shell/AppShell'
 import Icon from '@/components/shell/Icon'
@@ -261,7 +262,13 @@ function Medicines() {
               fixedName={form.kind === 'strength' ? form.name : undefined}
               editing={form.kind === 'change' ? form.line : undefined}
               manager={manager}
-              onSaved={(name, words, kind) => void saved(name, words, kind)}
+              barcode={form.kind === 'new' ? cleanCode(params.get('code') ?? '') : null}
+              onSaved={(name, words, kind, id) =>
+                // Scanned in Receive stock: go back there with it open.
+                params.get('code') && id && receiver
+                  ? router.replace(`/stock/in/?medicine=${id}`)
+                  : void saved(name, words, kind)
+              }
               onCancel={closeForm}
             />
           </div>

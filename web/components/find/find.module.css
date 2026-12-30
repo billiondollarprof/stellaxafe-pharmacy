@@ -117,6 +117,19 @@
   }
 }
 
+.byKeyboard {
+  display: grid;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 13px;
+  text-align: center;
+}
+
+.byKeyboard input {
+  font-size: 16px;
+  text-align: left;
+}
+
 .found {
   display: grid;
   gap: 8px;

@@ -83,6 +83,20 @@ function fakes({ picture, says }) {
   window.SpeechRecognition = window.webkitSpeechRecognition = class {
     start() {
       window.__langs = [...(window.__langs ?? []), this.lang]
+      window.__starts = [...(window.__starts ?? []), Date.now()]
+      this.onstart?.()
+      // An iPhone: silent, or words that are never said to be finished.
+      if (says === 'silent') return
+      if (says?.unfinished) {
+        setTimeout(
+          () =>
+            this.onresult({
+              results: [Object.assign([{ transcript: says.unfinished }], { isFinal: false })],
+            }),
+          300,
+        )
+        return
+      }
       setTimeout(() => {
         if (says === 'refused') this.onerror({ error: 'not-allowed' })
         else if (says === 'other language' && this.lang === 'en-NG')
@@ -95,13 +109,15 @@ function fakes({ picture, says }) {
         this.onend()
       }, 300)
     }
-    abort() {}
+    abort() {
+      window.__stops = (window.__stops ?? 0) + 1
+    }
   }
 }
 
 // ===== 2. One screen, opened with them =====
-async function open(browser, path, given, role = 'admin', extra = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+async function open(browser, path, given, role = 'admin', extra = {}, phone = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...phone })
   await signIn(context, { role })
   await context.addInitScript(fakes, given)
   const page = await context.newPage()
@@ -196,7 +212,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
         '  it is kept once, with the right medicine',
         taught.length === 1 && taught[0].includes(NEW) && taught[0].includes('"med_id":6'),
       )
-      check('  and the line about it has gone', !(await seen(page, `New barcode ${NEW}`, 500)))
+      check('  and the line about it has gone', !(await seen(page, 'Which medicine is this?', 500)))
       await close()
     })(),
     (async () => {
@@ -218,6 +234,35 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
       check('A camera that is not allowed is explained', await seen(page, 'not allowed'))
       await button(page, 'Cancel').click()
       check('  Cancel closes it', (await page.getByRole('dialog').count()) === 0)
+      await close()
+    })(),
+    // A new barcode whose medicine is on no list (request 386).
+    (async () => {
+      const { page, writes, close } = await open(
+        browser,
+        '/stock/in/',
+        { picture: fresh },
+        'admin',
+        { 'rest/v1/rpc/add_medicine': 2 },
+      )
+      await button(page, 'Scan').click()
+      await button(page, 'It is not on the list: add it').click()
+      check(
+        'A new barcode on no list: the form says it',
+        await seen(page, `Barcode ${NEW} is kept`),
+      )
+      await page.locator('#medicine-name').click()
+      await page.getByRole('option').first().click()
+      await button(page, 'Save').click()
+      check(
+        '  and it opens in Receive stock',
+        await page
+          .waitForURL('**/stock/in/?medicine=2', { timeout: 8000 })
+          .then(() => true)
+          .catch(() => false),
+      )
+      const taught = writes.filter((one) => /rpc\/teach_barcode/.test(one))
+      check('  with its barcode kept once', taught.length === 1 && taught[0].includes(NEW))
       await close()
     })(),
     // ===== 4. A scanner plugged into the computer =====
@@ -277,6 +322,54 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
       check('Speak: British English when Nigerian is not known', await seen(page, 'Heard:'))
       check('  asked in that order', (await page.evaluate(() => __langs.join())) === 'en-NG,en-GB')
       await close()
+    })(),
+    // An iPhone (request 386).
+    (async () => {
+      const iphone = {
+        userAgent:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.0.0 Mobile/15E148 Safari/604.1',
+      }
+      const go = (says) => open(browser, '/stock/in/', { says }, 'admin', {}, iphone)
+      const one = await go({ unfinished: 'amoxicillin 500' })
+      await button(one.page, 'Speak').click()
+      check('iPhone: words never said to be finished', await seen(one.page, 'Heard:', 4000))
+      check(
+        '  British English straight away',
+        (await one.page.evaluate(() => __langs.join())) === 'en-GB',
+      )
+      await button(one.page, 'Say it again').click()
+      check('  a second turn hears again', await seen(one.page, 'Heard:', 4000))
+      check(
+        '  after a rest',
+        await one.page.evaluate(() => __starts.length === 2 && __starts[1] - __starts[0] > 1900),
+      )
+      await one.close()
+      const two = await go('silent')
+      await button(two.page, 'Speak').click()
+      check(
+        'iPhone: silence is said, not "Listening" for ever',
+        await seen(two.page, 'Nothing was heard', 10000),
+      )
+      await button(two.page, 'Say it again').click()
+      await two.page.getByLabel('Say or type the name').focus()
+      await two.page.getByText('Tap the microphone on your keyboard').waitFor()
+      const stops = await two.page.evaluate(() => __stops)
+      await two.page.keyboard.type('a moxie cillin')
+      check('  the keyboard finds the nearest', await seen(two.page, 'Which one?', 3000))
+      check('  with the page no longer listening', stops >= 1)
+      await two.page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^Amoxicillin/ })
+        .first()
+        .click()
+      check(
+        '  and the tap opens it',
+        await two.page
+          .waitForURL('**/stock/in/?medicine=*', { timeout: 5000 })
+          .then(() => true)
+          .catch(() => false),
+      )
+      await two.close()
     })(),
     (async () => {
       const { page, close } = await open(browser, '/medicines/', { says: 'refused' })

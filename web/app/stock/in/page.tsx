@@ -16,6 +16,9 @@
  * the person finds the medicine, and the barcode is kept with it at Confirm
  * (request 305). Medicines sends a new one here as ?code=<barcode>.
  *
+ * When that medicine is on no list, Medicines adds it with the barcode, then
+ * comes back here with it open (request 386).
+ *
  * Never: put anything in the store before Confirm.
  */
 'use client'
@@ -144,7 +147,18 @@ function StockIn() {
           )
         ) : (
           <>
-            {newCode ? <NewCode code={newCode} onLeave={() => setScanned(null)} /> : null}
+            {newCode ? (
+              <NewCode
+                code={newCode}
+                onAdd={() => {
+                  noteMove()
+                  router.push(
+                    `/medicines/?${looking.kind === 'supply' ? 'tab=supplies&' : ''}add=1&code=${encodeURIComponent(newCode)}`,
+                  )
+                }}
+                onLeave={() => setScanned(null)}
+              />
+            ) : null}
             <FindMedicine
               client={client}
               lines={lines}

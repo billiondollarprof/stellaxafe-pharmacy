@@ -72,6 +72,16 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Decided
 
+- **A barcode is only a number** (request 386, 2026-12-30). It stays the same
+  from one batch to the next, and changes with the pack size, the brand or the
+  maker (GS1 rules, section 2.2). One medicine may hold many barcodes. A new one is asked about once
+  in Receive stock: tap the medicine, or add it when it is on no list.
+- **Speaking on an iPhone** (request 386): British English, a short silence
+  ends it, 8 seconds of nothing says so, and a box for the keyboard's own
+  microphone is always in the window. Not yet proved on a real iPhone.
+- **Who sells** (request 385): Admin, pharmacist and sales sell. The store
+  keeper receives, counts and corrects, and does not sell. In a hospital
+  (step 3), anybody working in the pharmacy dispenses what the doctor sent.
 - **The seller chooses the expiry date** (request 384, Anthony, 2026-12-29):
   the nearest is shown first and already ticked, every other good date is
   listed with what is left of it, and one tap changes it. An expired date

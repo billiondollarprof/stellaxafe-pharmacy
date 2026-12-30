@@ -120,6 +120,15 @@
   color: #b42318;
 }
 
+/* The phone's keyboard covers the lower half, so a window with a list under
+   its box goes to the top once the box is used, and stays there: a window that
+   moves back when the cursor leaves makes the tap miss (request 386). */
+@media (max-width: 760px) {
+  .backdrop:has([data-keyboard='true']) {
+    place-items: start center;
+  }
+}
+
 /* A short screen (a phone on its side): tighter, so it still fits whole. */
 @media (max-height: 560px) {
   .window {

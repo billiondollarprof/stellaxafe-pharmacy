@@ -29,6 +29,7 @@ import {
   addMedicine,
   unitWord,
   editMedicine,
+  teachBarcode,
   type Medicine,
   type MedicineForm as Form,
   type MedicineKind,
@@ -46,7 +47,9 @@ type Props = {
   // Changing a line: its values to start from.
   editing?: Medicine
   manager: boolean
-  onSaved: (name: string, message: string, kind: MedicineKind) => void
+  // A new line with the barcode that was scanned (request 386).
+  barcode?: string | null
+  onSaved: (name: string, message: string, kind: MedicineKind, id?: number) => void
   onCancel: () => void
 }
 
@@ -58,6 +61,7 @@ export default function MedicineForm({
   fixedName,
   editing,
   manager,
+  barcode,
   onSaved,
   onCancel,
 }: Props) {
@@ -120,22 +124,30 @@ export default function MedicineForm({
       return
     }
     const result = await addMedicine(client, form)
+    if ('problem' in result) {
+      setBusy(false)
+      setProblem(result.problem)
+      return
+    }
+    // The medicine is on the list. A barcode that was not kept is scanned again.
+    const taught = barcode ? await teachBarcode(client, result.id, barcode) : null
     setBusy(false)
-    if ('problem' in result) setProblem(result.problem)
-    else
-      onSaved(
-        form.name,
-        manager
-          ? 'Added to the list.'
-          : 'Added. It waits for the admin or pharmacist to confirm it.',
-        kind,
-      )
+    onSaved(
+      form.name,
+      (manager
+        ? 'Added to the list.'
+        : 'Added. It waits for the admin or pharmacist to confirm it.') +
+        (taught && typeof taught !== 'string' ? ' The barcode was not kept. Scan it again.' : ''),
+      kind,
+      result.id,
+    )
   }
 
   // ===== 3. The boxes =====
   return (
     <div className={styles.form}>
       <h3>{title}</h3>
+      {barcode ? <p className={styles.muted}>Barcode {barcode} is kept with it.</p> : null}
 
       {fixedName ? null : (
         <div className={styles.pick} role="group" aria-label="Medicine or supply">
