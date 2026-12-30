@@ -1,0 +1,62 @@
+/* components/prices/prices.module.css: the price boxes, side by side. */
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 760px) {
+  .boxes {
+    grid-template-columns: repeat(3, minmax(0, 168px));
+  }
+}
+
+.one {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.one label {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.money {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.money:focus-within {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.money:has([aria-invalid='true']) {
+  border-color: var(--red);
+}
+
+.money i {
+  color: var(--mut);
+  font-style: normal;
+}
+
+.money input {
+  font: inherit;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+}

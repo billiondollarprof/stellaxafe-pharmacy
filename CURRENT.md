@@ -97,8 +97,13 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
   only for medicine names. A new barcode is kept at Confirm in Receive stock.
   One name is spoken at a time, because each needs its expiry date and number.
   Check: `node scripts/find-audit.cjs`. No SQL was needed.
-- **A barcode put on the wrong medicine cannot be taken off yet.** It needs a
-  database function: put it in the next SQL batch.
+- **A barcode put on the wrong medicine** is taken off in Medicines, Change, by
+  the admin or the pharmacist (2026-12-30).
+- **Selling** (requests 374 and 384, built 2026-12-30): `web/app/sell/`,
+  `web/lib/sell/`. A sale is kept on the device until it is paid. When no answer
+  comes back, exactly what was sent is sent again with the same key, so it is
+  never sold twice and can always be finished. The receipt prints or goes out
+  through the phone's own share list. Check: `node scripts/sell-audit.cjs`.
 - **A supply may have no expiry date** (request 383): the tick "It has no expiry
   date" in Receive stock. A medicine always has one. Nobody types a made up date.
 - **The logo has two colours** (2026-12-29, request 381): the blue one on a white
@@ -198,10 +203,11 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Next
 
-Selling and the customer's screen (request 374), then returns and closing the
-day per seller. The selling SQL is written and tested on the local database
-(`20261229222424_selling.sql`), and was approved for the testing
-database by Anthony on 2026-12-30.
+The customer's screen (request 374), then returns and closing the day per
+seller. Selling is on testing since 2026-12-30, SQL included, with his yes.
+Later: from January 2027 NAFDAC wants a square code on packs with the batch and
+the expiry date in it. The scan could then fill in the expiry date by itself.
+Offer it; do not start it.
 
 ## Not done yet in this repo
 

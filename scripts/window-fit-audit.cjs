@@ -135,6 +135,34 @@ async function fit(page, label, vw, vh) {
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Take expired off', vw, vh))) bad++
     await ctx.close()
+    // Paying, the receipt of 12 lines, and taking a barcode off (request 374)
+    ctx = await b.newContext({ viewport: { width: vw, height: vh } })
+    await signIn(ctx, { role: 'admin' })
+    page = await ctx.newPage()
+    await mockSupabase(page, {
+      'rest/v1/medicines': MEDICINES,
+      'rest/v1/stock_batches': STORE,
+      'rpc/make_sale': 17,
+    })
+    await page.goto('http://127.0.0.1:3100/sell/')
+    for (let n = 1; n <= 12; n++) {
+      await page.getByRole('button', { name: /^Paracetamol 125/ }).click({ timeout: 15000 })
+      await page.getByRole('button', { name: 'Add to the sale' }).click()
+    }
+    await page.getByRole('button', { name: 'Take the money' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'How did they pay?', vw, vh))) bad++
+    await page.getByRole('button', { name: 'Cash' }).click()
+    await page.getByRole('button', { name: 'Confirm' }).click()
+    await page.getByRole('button', { name: 'Next customer' }).waitFor()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Receipt', vw, vh))) bad++
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/receipt-${vw}.png` })
+    await page.goto('http://127.0.0.1:3100/medicines/?change=2')
+    await page.getByRole('button', { name: /^Take barcode/ }).click({ timeout: 15000 })
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Take a barcode off', vw, vh))) bad++
+    await ctx.close()
     // 7, 8 and 9. Scan, listening, and what was heard (request 305)
     ctx = await b.newContext({ viewport: { width: vw, height: vh } })
     await signIn(ctx, { role: 'admin' })

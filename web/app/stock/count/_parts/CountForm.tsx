@@ -69,7 +69,7 @@ export default function CountForm({
     batches.map((one) => splitCount(one.remaining, packSize)),
   )
   const [found, setFound] = useState<Entry[]>([])
-  const { sizes, asksIn, setSize, remember } = useSizes(medicine, found)
+  const { sizes, packsInCarton, asksIn, setSize, remember } = useSizes(medicine, found)
   const [why, setWhy] = useState(REASONS[0])
   // The box to type another reason is open.
   const [typing, setTyping] = useState(false)
@@ -199,6 +199,7 @@ export default function CountForm({
             entry={entry}
             medicine={medicine}
             sizes={sizes}
+            packsInCarton={packsInCarton}
             asks={asksIn(index)}
             onSize={setSize}
             number={batches.length + index + 1}

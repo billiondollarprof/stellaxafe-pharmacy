@@ -51,9 +51,21 @@ describe('Home', () => {
 describe('the menu', () => {
   it('holds Admin for a pharmacist with admin access, and not without it', () => {
     const pharmacist = { role: 'pharmacist', can_admin: true, place: pharmacy }
-    expect(labels(menuFor(pharmacist))).toEqual(['Receive stock', 'Admin'])
+    expect(labels(menuFor(pharmacist))).toEqual(['Receive stock', 'Sales history', 'Admin'])
     expect(labels(barFor(pharmacist))).not.toContain('Admin')
-    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual(['Receive stock'])
+    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual([
+      'Receive stock',
+      'Sales history',
+    ])
+  })
+  it('lets the store keeper sell only with admin access', () => {
+    const keeper = { role: 'store_keeper', can_admin: false, place: pharmacy }
+    expect(labels(menuFor(keeper))).toEqual([])
+    expect(labels(menuFor({ ...keeper, can_admin: true }))).toEqual([
+      'Sell',
+      'Sales history',
+      'Admin',
+    ])
   })
   it('gives sales the stock to look at, and never Receive stock', () => {
     const sales = { role: 'sales', can_admin: false, place: pharmacy }

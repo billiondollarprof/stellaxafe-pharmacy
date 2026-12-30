@@ -35,6 +35,7 @@ import { onChange } from '@/lib/live/changes'
 import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
+import { priceWords } from '@/lib/sell/prices'
 import { canStockIn } from '@/lib/stock/stock'
 import {
   canManage,
@@ -187,7 +188,8 @@ function Medicines() {
       <div key={line.id} className={styles.line}>
         <span className={styles.lineText}>
           {showName ? <b>{line.name} </b> : null}
-          {lineWords(line)}
+          <span className={styles.sizes}>{lineWords(line)}</span>
+          {priceWords(line) ? <small className={styles.price}>{priceWords(line)}</small> : null}
           {state ? (
             <span className={`${styles.tag} ${STATE_WORDS[state][1]}`}>
               {STATE_WORDS[state][0]}
@@ -264,10 +266,13 @@ function Medicines() {
               manager={manager}
               barcode={form.kind === 'new' ? cleanCode(params.get('code') ?? '') : null}
               onSaved={(name, words, kind, id) =>
-                // Scanned in Receive stock: go back there with it open.
+                // Scanned in Receive stock: go back there with it open. The
+                // price was missing in a sale: back to that sale.
                 params.get('code') && id && receiver
                   ? router.replace(`/stock/in/?medicine=${id}`)
-                  : void saved(name, words, kind)
+                  : params.get('from') === 'sell' && hasMoved()
+                    ? router.back()
+                    : void saved(name, words, kind)
               }
               onCancel={closeForm}
             />

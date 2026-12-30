@@ -1,0 +1,84 @@
+/* app/history/history.module.css: the sales, one line each, under their day. */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.page section {
+  display: grid;
+  gap: 8px;
+}
+
+.page section h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+.sale {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sale:hover,
+.older:hover {
+  border-color: #8fb4f0;
+}
+
+.sale > b {
+  white-space: nowrap;
+}
+
+.what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.older {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--link);
+  cursor: pointer;
+}

@@ -30,6 +30,16 @@
 }
 
 /* Small and orange, under the medicine (Anthony, 2026-12-29). */
+.sizes {
+  display: block;
+}
+
+.price {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+
 .prescription {
   display: block;
   color: var(--amb);

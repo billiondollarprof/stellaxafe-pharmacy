@@ -24,7 +24,11 @@ export function useSizes(medicine: StockMedicine, entries: Entry[]) {
   // What is known about its card, pack and carton, and over it what is entered
   // here. The list can come back fresher while this is open, so it is not copied.
   const [entered, setEntered] = useState<Partial<Sizes>>({})
+  // How many packs are in a carton, kept as it was answered: it can be picked
+  // before the size of a pack, and the pack can still change after it.
+  const [packsInCarton, setPacksInCarton] = useState<number | null>(null)
   const sizes: Sizes = { ...sizesOf(medicine), ...entered }
+  if (packsInCarton) sizes.carton = sizes.pack ? packsInCarton * sizes.pack : null
 
   // ===== 1. Each missing size is asked in the first entry that needs it, once =====
   function asksIn(index: number): Exclude<Way, 'unit'>[] {
@@ -33,17 +37,9 @@ export function useSizes(medicine: StockMedicine, entries: Entry[]) {
   }
 
   // ===== 2. An answer =====
-  // A carton is answered in packs when it holds packs, and kept in the
-  // smallest unit. A new pack size changes the carton with it.
+  // A carton is answered in packs when it holds packs.
   function setSize(which: Exclude<Way, 'unit'>, size: number | null) {
-    const holdsPacks = cartonHolds(medicine) === 'pack'
-    if (which === 'carton')
-      setEntered({
-        ...entered,
-        carton: (size && size * (holdsPacks ? (sizes.pack ?? 0) : 1)) || null,
-      })
-    else if (which === 'pack' && !medicine.per_carton && holdsPacks)
-      setEntered({ ...entered, pack: size, carton: null })
+    if (which === 'carton' && cartonHolds(medicine) === 'pack') setPacksInCarton(size)
     else setEntered({ ...entered, [which]: size })
   }
 
@@ -58,5 +54,5 @@ export function useSizes(medicine: StockMedicine, entries: Entry[]) {
       )
   }
 
-  return { sizes, asksIn, setSize, remember }
+  return { sizes, packsInCarton, asksIn, setSize, remember }
 }

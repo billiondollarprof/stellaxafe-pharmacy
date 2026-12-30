@@ -10,6 +10,9 @@
  * A size nobody has entered (how many in a pack or a carton) is asked once and
  * remembered after the stock is in (request 380).
  *
+ * A price nobody has entered is asked here too, once (request 374). The admin
+ * and the pharmacist change one later, in Medicines.
+ *
  * A pack usually shows a month and a year, which means the end of that month.
  * The day is there for a pack that shows one, so nothing is kept past its day.
  *
@@ -25,8 +28,11 @@ import { useSizes } from './useSizes'
 import styles from '../../_parts/stock.module.css'
 import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
+import PriceBoxes, { priceProblem, type TypedPrices } from '@/components/prices/PriceBoxes'
 import { addFromBigList } from '@/lib/medicines/big-list'
 import { teachBarcode, unitWord } from '@/lib/medicines/medicines'
+import { naira, pricesOf, readPrice, savePrices, sellWays, type SoldAs } from '@/lib/sell/prices'
+import { wayWord } from '@/lib/stock/count-in'
 import {
   countWords,
   daysLeft,
@@ -52,7 +58,8 @@ export default function StockInForm({
   // undefined: still being read. null: it could not be read.
   const [before, setBefore] = useState<InStore | null | undefined>(undefined)
   const [entries, setEntries] = useState<Entry[]>([emptyEntry(1, medicine)])
-  const { sizes, asksIn, setSize, remember } = useSizes(medicine, entries)
+  const { sizes, packsInCarton, asksIn, setSize, remember } = useSizes(medicine, entries)
+  const [prices, setPrices] = useState<TypedPrices>({})
   const [checking, setChecking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -91,6 +98,15 @@ export default function StockInForm({
   const total = coming.reduce((sum, one) => sum + one.remaining, 0)
   const after = joinBatches([...(before?.batches ?? []), ...coming])
 
+  // The prices nobody has entered yet. Left empty, they are asked next time.
+  const known = pricesOf(medicine)
+  const noPrice = sellWays(medicine, sizes)
+    .map((one) => one.way)
+    .filter((way) => !known[way])
+  const newPrices = Object.fromEntries(
+    noPrice.map((way) => [way, readPrice(prices[way] ?? '')]).filter(([, price]) => price),
+  ) as Partial<Record<SoldAs, number>>
+
   // ===== 3. Confirm =====
   async function confirm() {
     setBusy(true)
@@ -118,10 +134,12 @@ export default function StockInForm({
     await remember(client, id)
     // The stock is in. A barcode that was not kept is only scanned again.
     const taught = barcode ? await teachBarcode(client, id, barcode) : null
+    const unpriced = await savePrices(client, id, newPrices)
     setBusy(false)
     onSaved(
       `${title}: ${countWords(total, medicine)} added to the store.` +
-        (taught && typeof taught !== 'string' ? ' The barcode was not kept. Scan it again.' : ''),
+        (taught && typeof taught !== 'string' ? ' The barcode was not kept. Scan it again.' : '') +
+        (unpriced ? ' The price was not kept. Enter it next time.' : ''),
     )
   }
 
@@ -177,6 +195,7 @@ export default function StockInForm({
             entry={entry}
             medicine={medicine}
             sizes={sizes}
+            packsInCarton={packsInCarton}
             asks={asksIn(index)}
             onSize={setSize}
             number={entries.length > 1 ? index + 1 : null}
@@ -205,10 +224,17 @@ export default function StockInForm({
           + Another expiry date
         </button>
 
+        {noPrice.length > 0 ? (
+          <div className={styles.card} role="group" aria-label="Selling price">
+            <h3>Selling price</h3>
+            <PriceBoxes medicine={medicine} ways={noPrice} typed={prices} onType={setPrices} />
+          </div>
+        ) : null}
+
         <button
           type="button"
           className={`${styles.button} ${styles.primary} ${styles.wide}`}
-          disabled={!whole || expired}
+          disabled={!whole || expired || priceProblem(prices)}
           onClick={() => {
             setProblem(null)
             setChecking(true)
@@ -239,6 +265,16 @@ export default function StockInForm({
                 {before.total === 0
                   ? 'None left before.'
                   : `Left before: ${countWords(before.total, medicine)}. In the store after: ${countWords(before.total + total, medicine)}, with ${after.length} expiry ${after.length === 1 ? 'date' : 'dates'}.`}
+              </p>
+            ) : null}
+            {Object.keys(newPrices).length > 0 ? (
+              <p className={styles.muted}>
+                Sells at{' '}
+                {noPrice
+                  .filter((way) => newPrices[way])
+                  .map((way) => `${naira(newPrices[way]!)} a ${wayWord(way, medicine, 1)}`)
+                  .join(', ')}
+                .
               </p>
             ) : null}
             {barcode ? (

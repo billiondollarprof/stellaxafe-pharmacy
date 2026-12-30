@@ -28,7 +28,10 @@ const list = require('./screens/screens-list.cjs')
 // ===== 1. Which screens, widths and looks =====
 const APP = process.env.APP_URL || 'http://127.0.0.1:3100'
 // ONLY= is read by the list itself, the same for every check.
-const SCREENS = list.SCREENS || list
+// PART=1/2 checks the first of 2 shares, so 2 can run side by side and still
+// check every screen once between them.
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
+const SCREENS = (list.SCREENS || list).filter((_, place) => place % parts === part - 1)
 const WIDTHS = [320, 390, 768, 1280, 1920]
 const LOOKS = ['light', 'dark']
 

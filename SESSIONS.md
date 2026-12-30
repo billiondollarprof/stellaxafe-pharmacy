@@ -66,3 +66,13 @@ Found on the way: `mock.cjs` had answered the signed in person's row wrongly
 since the link to places was named on 22 December, so every signed in screen
 check fell back to sign in; fixed. The click check can now run in 4 shares
 side by side (`PART=1/4`).
+
+## 2026-12-30: selling
+
+The selling SQL went onto the testing database with his yes. Built on it: Sell
+(find, scan or speak, pack or card or single, the expiry dates with the nearest
+ticked, the total, cash or transfer or POS), the receipt, Sales history, prices
+in Receive stock and in Medicines, and taking a wrong barcode off. Found on the
+way: two icons did not exist and drew nothing, so no check saw them (the audit
+now looks for the tick); and a sale whose answer was lost could not be finished
+once the stock was gone, so what was sent is now kept and sent again as it was.

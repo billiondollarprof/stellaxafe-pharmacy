@@ -95,6 +95,7 @@ export default function ExpiryEntry({
   asks,
   number,
   onChange,
+  packsInCarton,
   onSize,
   onRemove,
 }: {
@@ -106,6 +107,8 @@ export default function ExpiryEntry({
   // Its place in the list, when there is more than one.
   number: number | null
   onChange: (entry: Entry) => void
+  // As it was answered. Null: not yet.
+  packsInCarton: number | null
   onSize: (which: Exclude<Way, 'unit'>, size: number | null) => void
   onRemove?: () => void
 }) {
@@ -178,11 +181,7 @@ export default function ExpiryEntry({
           label={`How many ${wayWord(which === 'carton' ? cartonHolds(medicine) : 'unit', medicine)} are in 1 ${which}?`}
           choices={USUAL[which]}
           value={
-            which === 'carton' && cartonHolds(medicine) === 'pack'
-              ? sizes.carton && sizes.pack
-                ? sizes.carton / sizes.pack
-                : null
-              : sizes[which]
+            which === 'carton' && cartonHolds(medicine) === 'pack' ? packsInCarton : sizes[which]
           }
           onChange={(size) => onSize(which, size)}
           notKnown={false}

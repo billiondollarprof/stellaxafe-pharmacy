@@ -1,0 +1,333 @@
+/*
+ * app/sell/_parts/sell.module.css: selling. On a phone: find, then the sale,
+ * then the list. On a computer the sale stays in view on the right.
+ */
+
+/* ===== 1. The page ===== */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.desk {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1000px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-areas: 'find sale' 'list sale';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .find {
+    grid-area: find;
+  }
+
+  .sale {
+    grid-area: sale;
+    position: sticky;
+    top: 76px;
+  }
+
+  .list {
+    grid-area: list;
+  }
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.good {
+  color: var(--grn);
+  margin: 0;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+/* ===== 2. The list ===== */
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.pickLine {
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-height: 56px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.pickLine:hover {
+  border-color: #8fb4f0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.name small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.name .amber {
+  color: var(--amb);
+  font-weight: 600;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--mut);
+  transform: rotate(-90deg);
+}
+
+/* ===== 3. A card, its boxes and buttons ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  box-shadow:
+    0 1px 2px rgba(15, 34, 56, 0.04),
+    0 14px 30px -20px rgba(15, 34, 56, 0.3);
+}
+
+.form {
+  max-width: 620px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > label,
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.short {
+  max-width: 180px;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.way {
+  font: inherit;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  cursor: pointer;
+}
+
+.way small {
+  color: var(--mut);
+}
+
+.way[aria-pressed='true'] {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.way[aria-pressed='true'] small {
+  color: #fff;
+}
+
+.way:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ===== 4. The expiry dates ===== */
+.dates {
+  display: grid;
+  gap: 8px;
+}
+
+.date {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.date[aria-checked='true'] {
+  border-color: var(--bl);
+  box-shadow: inset 0 0 0 1px var(--bl);
+}
+
+.date:disabled {
+  cursor: default;
+  color: var(--mut);
+}
+
+.date:disabled b {
+  text-decoration: line-through;
+  font-weight: 400;
+}
+
+.box {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--mut);
+  border-radius: 6px;
+}
+
+.date[aria-checked='true'] .box {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+/* ===== 5. The sale ===== */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.lines li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.off {
+  font: inherit;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--red);
+  cursor: pointer;
+}
+
+.off:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.total {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.button {
+  font: inherit;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.big {
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+}

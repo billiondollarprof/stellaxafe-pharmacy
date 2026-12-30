@@ -9,15 +9,21 @@
  * supply has a size instead of a strength and no card. Sales and the store keeper may add; their line waits for
  * the admin or pharmacist to confirm it, and the form says so.
  *
+ * Changing a line also changes its prices (request 374) and takes a wrong
+ * barcode off. A new line gets its prices when its stock is received.
+ *
  * Never: decide who may save. The database refuses what a person may not do.
  */
 'use client'
 
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import Barcodes from './Barcodes'
 import styles from './medicines.module.css'
 import QuickPick from '@/components/options/QuickPick'
 import SearchSelect from '@/components/options/SearchSelect'
+import PriceBoxes, { priceProblem, type TypedPrices } from '@/components/prices/PriceBoxes'
+import { pricesOf, readPrice, savePrices, sellWays, type SoldAs } from '@/lib/sell/prices'
 import { rememberSizes } from '@/lib/stock/count-in'
 import {
   COMMON_PER_CARD,
@@ -84,10 +90,16 @@ export default function MedicineForm({
   const [perPack, setPerPack] = useState<number | null>(editing?.per_pack ?? null)
   const [perCarton, setPerCarton] = useState<number | null>(editing?.per_carton ?? null)
   const [active, setActive] = useState(editing?.is_active ?? true)
+  const before = editing ? pricesOf(editing) : { pack: null, card: null, unit: null }
+  const [prices, setPrices] = useState<TypedPrices>({
+    pack: before.pack ? String(before.pack) : '',
+    card: before.card ? String(before.card) : '',
+    unit: before.unit ? String(before.unit) : '',
+  })
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
-  const ready = name.trim().length >= 2
+  const ready = name.trim().length >= 2 && !priceProblem(prices)
   const title = editing
     ? `Change ${editing.name}`
     : fixedName
@@ -97,6 +109,15 @@ export default function MedicineForm({
       : supply
         ? 'Add a supply'
         : 'Add a medicine'
+
+  // Only the prices that are different now. An emptied box takes it away (0).
+  function changedPrices(): Partial<Record<SoldAs, number>> {
+    return Object.fromEntries(
+      (['pack', 'card', 'unit'] as SoldAs[])
+        .map((way) => [way, readPrice(prices[way] ?? '') ?? 0] as const)
+        .filter(([way, price]) => price !== (before[way] ?? 0)),
+    )
+  }
 
   // ===== 2. Save =====
   async function save() {
@@ -117,7 +138,8 @@ export default function MedicineForm({
         (perCarton === (editing.per_carton ?? null) ||
         (await rememberSizes(client, editing.id, { carton: perCarton ?? 0 }))
           ? null
-          : 'The carton size was not saved. Try again.')
+          : 'The carton size was not saved. Try again.') ??
+        (await savePrices(client, editing.id, changedPrices()))
       setBusy(false)
       if (failed) setProblem(failed)
       else onSaved(form.name, 'Saved.', kind)
@@ -268,6 +290,21 @@ export default function MedicineForm({
           onChange={setPerCarton}
         />
       ) : null}
+
+      {editing ? (
+        <div className={styles.field} role="group" aria-label="Selling price">
+          <span className={styles.pickLabel}>Selling price</span>
+          <PriceBoxes
+            medicine={{ ...editing, unit }}
+            ways={sellWays(editing, { card: supply ? null : perCard, pack: perPack }).map(
+              (one) => one.way,
+            )}
+            typed={prices}
+            onType={setPrices}
+          />
+        </div>
+      ) : null}
+      {editing ? <Barcodes client={client} line={editing} /> : null}
 
       {editing ? (
         <label className={styles.tick}>

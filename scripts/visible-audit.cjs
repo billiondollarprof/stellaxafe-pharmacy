@@ -22,7 +22,12 @@
  */
 const { chromium } = require('playwright')
 const { signIn, mockSupabase, pressFirst } = require('./screens/mock.cjs')
-const { SCREENS } = require('./screens/screens-list.cjs')
+// PART=1/2 checks the first of 2 shares, so 2 can run side by side and still
+// check every screen once between them.
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
+const SCREENS = require('./screens/screens-list.cjs').SCREENS.filter(
+  (_, place) => place % parts === part - 1,
+)
 
 const APP = process.env.APP_URL || 'http://127.0.0.1:3100'
 const SIZES = [

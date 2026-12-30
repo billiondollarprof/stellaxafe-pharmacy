@@ -56,6 +56,10 @@ export type Medicine = {
   added_by: string | null
   confirmed_at: string | null
   barcodes: { code: string }[]
+  // In naira. Empty: no price yet (request 374).
+  price_unit?: number | null
+  price_card?: number | null
+  price_pack?: number | null
 }
 
 // One name, with all its strengths: one menu on the screen.
@@ -160,7 +164,7 @@ export async function loadMedicines(client: SupabaseClient): Promise<Medicine[]>
     const { data, error } = await client
       .from('medicines')
       .select(
-        'id, name, ingredient, prescription_only, strength, unit, kind, per_card, per_pack, per_carton, status, source, is_active, added_by, confirmed_at, barcodes:medicine_barcodes(code)',
+        'id, name, ingredient, prescription_only, strength, unit, kind, per_card, per_pack, per_carton, status, source, is_active, added_by, confirmed_at, price_unit, price_card, price_pack, barcodes:medicine_barcodes(code)',
       )
       .order('name')
       .order('strength')
@@ -186,7 +190,7 @@ export function groupMedicines(lines: Medicine[]): MedicineGroup[] {
 
 // ===== 4. Finding a medicine =====
 // The start of the text, or of any word in it.
-function hasWord(text: string, letters: string): boolean {
+export function hasWord(text: string, letters: string): boolean {
   const lower = text.toLowerCase()
   return lower.startsWith(letters) || lower.split(/[\s-]+/).some((word) => word.startsWith(letters))
 }
@@ -281,6 +285,16 @@ export async function teachBarcode(
   const { data, error } = await client.rpc('teach_barcode', { med_id: id, barcode: code.trim() })
   if (error) return { problem: problemWords(error.message) }
   return data === 'already_known' ? 'already_known' : 'taught'
+}
+
+// Off the wrong medicine (request 305). Null when it is off.
+export async function forgetBarcode(
+  client: SupabaseClient,
+  id: number,
+  code: string,
+): Promise<string | null> {
+  const { error } = await client.rpc('forget_barcode', { med_id: id, barcode: code })
+  return error ? problemWords(error.message) : null
 }
 
 // The admin and the pharmacist manage the list (the database checks again).

@@ -74,9 +74,12 @@ const BIG_LIST = [
   big(903, 'Panadol Extra', 'Paracetamol + Caffeine', '500/65 mg', 'tablet', 10, 100),
 ]
 const MEDICINES = [
-  line(1, 'Amoxicillin', '250 mg', 'capsule'),
+  line(1, 'Amoxicillin', '250 mg', 'capsule', { price_pack: 3200, price_card: 350 }),
   line(2, 'Amoxicillin', '500 mg', 'capsule', {
     barcodes: [{ code: '6151100012345' }],
+    price_pack: 4500,
+    price_card: 500,
+    price_unit: 50,
   }),
   line(3, 'Amoxicillin and clavulanic acid', '625 mg', 'tablet', { per_card: 14, per_pack: 14 }),
   line(4, 'Artemether and lumefantrine', '80/480 mg', 'tablet', {
@@ -86,8 +89,16 @@ const MEDICINES = [
     confirmed_at: null,
   }),
   line(5, 'Ibuprofen', '400 mg', 'tablet', { is_active: false }),
-  line(6, 'Paracetamol', '500 mg', 'tablet', { per_card: 12, per_pack: 96 }),
-  line(7, 'Paracetamol', '125 mg/5 ml', 'bottle', { per_card: null, per_pack: 1 }),
+  line(6, 'Paracetamol', '500 mg', 'tablet', {
+    per_card: 12,
+    per_pack: 96,
+    price_card: 200,
+  }),
+  line(7, 'Paracetamol', '125 mg/5 ml', 'bottle', {
+    per_card: null,
+    per_pack: 1,
+    price_unit: 1250.5,
+  }),
   line(8, 'Vitamin C', '100 mg', 'tablet', {
     status: 'pending',
     source: 'staff',
@@ -154,6 +165,33 @@ const ONE = {
   'rest/v1/medicines': MEDICINES,
   'rest/v1/stock_batches': STORE.filter((one) => one.medicine_id === 2),
 }
+
+// Sales already made (374).
+const sold = (id, paid_by, total, hours, lines) => ({
+  id,
+  number: id,
+  paid_by,
+  total,
+  created_at: hoursAgo(hours),
+  seller: { full_name: id === 2 ? 'Bisi Ade' : 'Chioma Eze' },
+  lines: lines.map(([medicineId, sold_as, count, price], index) => ({
+    id: id * 10 + index,
+    sold_as,
+    count,
+    price,
+    amount: count * price,
+    medicine: MEDICINES.find((one) => one.id === medicineId),
+  })),
+})
+const SALES = [
+  sold(3, 'transfer', 5000, 1, [
+    [2, 'pack', 1, 4500],
+    [2, 'card', 1, 500],
+  ]),
+  sold(2, 'cash', 1250.5, 30, [[7, 'unit', 1, 1250.5]]),
+  sold(1, 'pos', 400, 31, [[6, 'card', 2, 200]]),
+]
+module.exports.SALES = SALES
 
 module.exports.SCREENS = [
   // Home is different for every role.
@@ -310,7 +348,7 @@ module.exports.SCREENS = [
     path: '/stock/in/?code=4006381333931',
     waitFor: 'Which medicine is this?',
     extra: { 'rest/v1/medicines': MEDICINES },
-    mustSee: ['Barcode 4006381333931 is new', 'It is not on the list: add it', 'Scan', 'Speak'],
+    mustSee: ['Barcode 4006381333931', 'It is not on the list: add it', 'Scan', 'Speak'],
   },
   {
     path: '/stock/in/?medicine=2',
@@ -329,7 +367,7 @@ module.exports.SCREENS = [
     path: '/stock/in/?medicine=11',
     waitFor: 'How did it come?',
     extra: { 'rest/v1/medicines': MEDICINES },
-    mustSee: ['It has no expiry date', 'None left', 'Boxes'],
+    mustSee: ['It has no expiry date', 'None left', 'Boxes', 'Selling price'],
   },
   // A pack size nobody has entered is asked, once (request 380).
   {
@@ -340,6 +378,45 @@ module.exports.SCREENS = [
       'rest/v1/medicines': MEDICINES.map((one) => ({ ...one, per_pack: null, per_card: null })),
     },
     mustSee: ['are in 1 pack?', 'How many packs are in 1 carton?'],
+  },
+  // Selling (374, 384): the list, a medicine with three dates, one with only
+  // an expired date, one with no price, and a sale waiting to be paid.
+  {
+    path: '/sell/',
+    waitFor: 'This sale',
+    extra: HOME,
+    mustSee: ['₦4,500 a pack', 'No price yet', 'Nothing yet.'],
+  },
+  {
+    path: '/sell/?medicine=2',
+    waitFor: 'Sell it as',
+    role: 'sales',
+    extra: HOME,
+    mustSee: ['How many', 'June 2028', '2 packs left', 'Add to the sale', '₦500'],
+  },
+  {
+    path: '/sell/?medicine=6',
+    waitFor: 'Sell it as',
+    extra: HOME,
+    mustSee: ['Expired', 'Tick an expiry date.'],
+  },
+  {
+    path: '/sell/?medicine=11',
+    waitFor: 'It has no price yet',
+    extra: HOME,
+    mustSee: ['Enter the price'],
+  },
+  {
+    path: '/history/',
+    waitFor: 'Sales history',
+    extra: { 'rest/v1/sales': SALES },
+    mustSee: ['Today', 'Amoxicillin and 1 more', 'Chioma Eze', 'Bisi Ade', '₦1,250.50'],
+  },
+  {
+    path: '/medicines/?change=2',
+    waitFor: 'Change Amoxicillin',
+    extra: { 'rest/v1/medicines': MEDICINES },
+    mustSee: ['Selling price', 'Barcodes', '6151100012345', 'Take off'],
   },
   { path: '/install/', waitFor: 'Get amaraMED on every device', mustSee: ['Back to the app'] },
   // The two documents, open without signing in.

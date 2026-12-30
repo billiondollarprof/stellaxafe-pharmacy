@@ -39,7 +39,7 @@ const SELL: Button = {
   icon: 'cart',
   label: 'Sell',
   colour: '#1976d2',
-  ready: false,
+  ready: true,
   part: 'medicines',
 }
 const MEDICINES: Button = {
@@ -79,7 +79,7 @@ const HISTORY: Button = {
   icon: 'clock',
   label: 'Sales history',
   colour: '#7e57c2',
-  ready: false,
+  ready: true,
   part: 'medicines',
 }
 const RETURNS: Button = {
@@ -147,8 +147,8 @@ type Person = { role: string; can_admin: boolean; place?: { kind: string } | nul
 function allowed(person: Person, button: Button): boolean {
   if (button.part && !hasPart(person.place?.kind, button.part)) return false
   if (button.adminOnly && !person.can_admin) return false
-  // Admin access lets anybody put stock in.
-  if (button === STOCK_IN && person.can_admin) return true
+  // Admin access lets anybody put stock in, and sell.
+  if ([STOCK_IN, SELL, HISTORY].includes(button) && person.can_admin) return true
   return !NOT_FOR[person.role]?.includes(button)
 }
 

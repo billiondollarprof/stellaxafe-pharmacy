@@ -13,6 +13,8 @@
 // ===== 1. Fetched ahead while the phone is idle =====
 export const SCREENS_TO_FETCH = [
   '/',
+  '/sell/',
+  '/history/',
   '/medicines/',
   '/stock/',
   '/stock/in/',

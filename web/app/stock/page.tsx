@@ -5,7 +5,7 @@
  * Why: Anthony, 2026-12-29 (request 374): "the moment they finish the last
  * one, it's no longer in the list of what is in the store... when the
  * medicine is about expiring, the system usually alerts that the expiry date
- * is close." The nearest date is first, because it is sold first.
+ * is close." The nearest date is first, because it is offered first.
  *
  * Never: show a medicine with none left. It is still found in Stock in.
  */

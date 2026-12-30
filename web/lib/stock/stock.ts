@@ -29,6 +29,11 @@ export type StockMedicine = {
   prescription_only?: boolean
   ingredient?: string | null
   barcodes?: { code: string }[]
+  is_active?: boolean
+  // In naira. Empty: no price yet (request 374).
+  price_unit?: number | null
+  price_card?: number | null
+  price_pack?: number | null
 }
 // One expiry date of one medicine. No date: a supply with none on it.
 export type Batch = { expires_on: string | null; remaining: number }
@@ -95,7 +100,7 @@ export type StockLine = {
 }
 
 // The same date from two deliveries is one line. The nearest date is first,
-// because it is sold first; no date is last.
+// because it is offered first; no date is last.
 export function joinBatches(batches: Batch[]): Batch[] {
   const byDate = new Map<string | null, number>()
   for (const one of batches)
@@ -138,7 +143,7 @@ export async function loadStock(client: SupabaseClient, medicineId?: number): Pr
     let asked = client
       .from('stock_batches')
       .select(
-        'medicine_id, expires_on, remaining, medicine:medicines(id, name, strength, unit, kind, per_card, per_pack, per_carton, prescription_only, ingredient, barcodes:medicine_barcodes(code))',
+        'medicine_id, expires_on, remaining, medicine:medicines(id, name, strength, unit, kind, per_card, per_pack, per_carton, prescription_only, ingredient, is_active, price_unit, price_card, price_pack, barcodes:medicine_barcodes(code))',
       )
       .gt('remaining', 0)
     if (medicineId) asked = asked.eq('medicine_id', medicineId)
