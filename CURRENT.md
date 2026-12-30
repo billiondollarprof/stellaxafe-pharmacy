@@ -208,11 +208,14 @@ repo (286, 287, 295, 297, 303); this file keeps the pharmacy's own state.
 
 ## Next
 
-**Waiting for his yes on the SQL** (request 388, 2026-12-30): the charts on
-Home (`sales_insight`), the customer's screen (`screens` and its four
-functions), and made up sales on testing (`ops/testing/sample-sales.sql`). All
-built and checked on the feature branch. Do not push it to `testing` before his
-yes: a migration there runs by itself.
+Request 388 is on testing with its SQL and 676 made up sales (2026-12-30).
+Request 389, first half, is on testing: the customer's screen as a second
+window of the same computer (`web/lib/screen/beside.ts`), instant, no internet.
+
+**Now: selling with no internet** (request 389, approved). The device keeps the
+app, the store's list and each sale until it is sent. Two offline tills that
+sell the last pack: both sales stay, and it shows as short, to be checked. Its
+SQL needs his yes before it goes to `testing`.
 
 After it: returns, and closing the day per seller. "Waiting to dispense" goes
 under the charts with the hospital pharmacy.

@@ -10,6 +10,10 @@
  *   3. A sale: each line and the total. The newest line is always in view.
  *   4. Paid: thank you, for 10 seconds, or until the next customer.
  *
+ * Opened by the till as a second window of the same computer (?beside=1, request
+ * 389), it asks for no code and uses no internet: the till talks to it inside the
+ * browser. A click anywhere fills the screen.
+ *
  * Never: put a button here, or show who is selling, the stock or an old sale. A
  * customer is looking at it.
  */
@@ -22,6 +26,7 @@ import Logo from '@/components/brand/Logo'
 import CanvasColour from '@/components/shell/CanvasColour'
 import { isConfigured, SUPABASE_KEY, SUPABASE_URL } from '@/lib/auth/config'
 import { codeOf, freshKey, keptKey } from '@/lib/screen/key'
+import { FORGET_MS, listenBeside } from '@/lib/screen/beside'
 import { listen, lookAtScreen, type Seen, type Showing } from '@/lib/screen/showing'
 import { naira } from '@/lib/sell/prices'
 
@@ -43,13 +48,28 @@ export default function CustomerScreen() {
   const [seen, setSeen] = useState<Seen | null>(null)
   const [ready, setReady] = useState(false)
   const [offline, setOffline] = useState(false)
+  const [beside, setBeside] = useState(false)
   const connected = seen !== null
 
-  // ===== 1. This screen's key and its 6 letters =====
+  // ===== 1. A second window of the till, or a screen with its own key =====
   useEffect(() => {
-    const timer = window.setTimeout(() => setKey(keptKey()), 0)
+    const mine = new URLSearchParams(window.location.search).has('beside')
+    const timer = window.setTimeout(() => (mine ? setBeside(true) : setKey(keptKey())), 0)
     return () => window.clearTimeout(timer)
   }, [])
+  useEffect(() => {
+    if (!beside) return
+    let forget: number | undefined
+    const stop = listenBeside((now) => {
+      setSeen(now)
+      window.clearTimeout(forget)
+      forget = window.setTimeout(() => setSeen({ ...now, showing: null }), FORGET_MS)
+    })
+    return () => {
+      stop()
+      window.clearTimeout(forget)
+    }
+  }, [beside])
   useEffect(() => {
     if (key) void codeOf(key).then(setCode)
   }, [key])
@@ -114,7 +134,14 @@ export default function CustomerScreen() {
   // ===== 4. What the customer sees =====
   const showing = seen?.showing ?? null
   return (
-    <main className={styles.page}>
+    <main
+      className={styles.page}
+      onClick={() => {
+        // Only the till's own second window. A refusal changes nothing.
+        if (beside && !document.fullscreenElement)
+          void document.documentElement.requestFullscreen?.().catch(() => undefined)
+      }}
+    >
       <CanvasColour colour="#0a2a5e" />
       {connected ? (
         <Connected key={JSON.stringify(showing)} place={seen.place ?? ''} showing={showing} />
@@ -122,7 +149,9 @@ export default function CustomerScreen() {
         <div className={styles.middle}>
           <Logo on="blue" size={88} />
           <h1>Customer’s screen</h1>
-          {ready || offline ? (
+          {beside ? (
+            <p>Open Sell on the other screen.</p>
+          ) : ready || offline ? (
             <>
               <p>In the app, open Sell, tap Customer’s screen, and type this:</p>
               <b className={styles.code} data-testid="screen-code">

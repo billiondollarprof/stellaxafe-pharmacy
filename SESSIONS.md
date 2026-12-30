@@ -94,3 +94,9 @@ sale goes through the database (`show_on_screen`); the live signal only says
 "look again". `look_at_screen` is the third door open to somebody not signed
 in, named in test 001 on purpose. `scripts/customer-screen-audit.cjs` runs a
 till and a screen side by side.
+
+Request 389, the same day: he saw that a shop's customer screen is instant with
+no internet, because it is a second window of the same computer on a cable. The
+code way needs the internet, so it stays only for a separate tablet. The two
+windows talk through a BroadcastChannel. The customer's screen no longer starts
+the sign in state: a second window could have locked the seller.

@@ -152,6 +152,8 @@ async function fit(page, label, vw, vh) {
     await page.goto('http://127.0.0.1:3100/sell/')
     // Connecting the customer's screen, and the window when it is connected
     await page.getByRole('button', { name: 'Customer’s screen' }).click({ timeout: 15000 })
+    if (!(await fit(page, 'Where is the screen', vw, vh))) bad++
+    await page.getByRole('button', { name: /^A separate tablet/ }).click()
     await page.getByRole('button', { name: 'Screen 2' }).waitFor()
     if (!(await fit(page, 'Connect the screen', vw, vh))) bad++
     await page.getByRole('button', { name: 'Screen 2' }).click()

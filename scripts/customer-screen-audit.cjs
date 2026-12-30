@@ -105,6 +105,7 @@ const errors = (page, who) =>
   const button = (name, exact = true) => page.getByRole('button', { name, exact })
   await page.goto(`${BASE}/sell/`)
   await button('Customer’s screen').click()
+  await button(/^A separate tablet/, false).click()
   check('nothing connects before 6 are typed', await button('Connect').isDisabled())
   await page.getByLabel('Code on the screen').fill('22222')
   check('5 are not enough', await button('Connect').isDisabled())
@@ -179,6 +180,59 @@ const errors = (page, who) =>
     'an admin has no button for it',
     (await desk.getByRole('button', { name: 'Customer’s screen' }).count()) === 0,
   )
+
+  // ===== 8. A second window of the same computer, with no internet (389) =====
+  const shop = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  await signIn(shop, { role: 'sales' })
+  const desktop = await shop.newPage()
+  errors(desktop, 'computer')
+  await mockSupabase(desktop, { ...till, 'rpc/make_sale': 18 })
+  await desktop.goto(`${BASE}/sell/`)
+  const press = (name) => desktop.getByRole('button', { name, exact: typeof name === 'string' })
+  await press('Customer’s screen').click()
+  const popup = shop.waitForEvent('page')
+  await press(/^On this computer/).click()
+  const second = await popup
+  errors(second, 'second window')
+  const asked = []
+  second.on('request', (one) => /rest\/v1|rpc|realtime/.test(one.url()) && asked.push(one.url()))
+  await second.getByText('Welcome to').waitFor()
+  await desktop.getByText('The customer’s screen is open').waitFor()
+  if (SHOTS) await desktop.screenshot({ path: `${SHOTS}/beside-open.png` })
+  await press('Close').click()
+  await second.evaluate(() => {
+    window.__seen = 0
+    new MutationObserver(() => (window.__seen ||= Date.now())).observe(document.body, {
+      childList: true,
+      subtree: true,
+    })
+  })
+  await press(/^Paracetamol 125/).click()
+  await press('Add to the sale').waitFor()
+  await shop.setOffline(true)
+  const pressed = await desktop.evaluate(() => {
+    const add = [...document.querySelectorAll('button')].find((one) =>
+      one.textContent.includes('Add to the sale'),
+    )
+    const at = Date.now()
+    add.click()
+    return at
+  })
+  await second.getByText('₦1,250.50').first().waitFor()
+  const took = (await second.evaluate(() => window.__seen)) - pressed
+  check(`no internet: the line shows at once (${took} ms)`, took < 300, took)
+  await shop.setOffline(false)
+  await second.reload()
+  await second.getByText('₦1,250.50').first().waitFor()
+  check('a refresh of the second window keeps the sale', true)
+  await press('Take the money').click()
+  await press('Cash').click()
+  await press('Confirm').click()
+  await second.getByText('Paid. Thank you').waitFor()
+  await press('Next customer').click()
+  await second.getByText('Welcome to').waitFor()
+  check('paid, then the welcome', true)
+  check('the second window never asked the internet', asked.length === 0, asked)
 
   await browser.close()
   console.log(bad ? `${bad} BROKEN` : "THE CUSTOMER'S SCREEN WORKS")

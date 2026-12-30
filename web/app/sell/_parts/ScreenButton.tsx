@@ -2,8 +2,10 @@
  * app/sell/_parts/ScreenButton.tsx: the button that connects the customer's
  * screen to this till, and its window.
  *
- * Why: request 374: a second screen that shows the customer the sale. The screen
- * shows 6 letters and numbers, and the seller types them here, once.
+ * Why: requests 374 and 389: a second screen that shows the customer the sale.
+ * On a cable, it is a second window of this app: instant, with no internet and
+ * no code. A separate tablet or phone shows 6 letters and numbers, typed here
+ * once, and needs the internet.
  *
  * Never: connect a screen without the code on it.
  */
@@ -15,6 +17,8 @@ import styles from './sell.module.css'
 import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import Icon from '@/components/shell/Icon'
+import { detectPlatform } from '@/lib/install/device'
+import { openBeside, type Opened } from '@/lib/screen/beside'
 import { tidyScreenCode } from '@/lib/screen/key'
 import {
   connectScreen,
@@ -38,6 +42,8 @@ export default function ScreenButton({
   const [others, setOthers] = useState<Screen[]>([])
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [way, setWay] = useState<'choose' | 'beside' | 'code'>('choose')
+  const [opened, setOpened] = useState<Opened | null>(null)
 
   // ===== 1. The screens this place has already =====
   useEffect(() => {
@@ -52,6 +58,10 @@ export default function ScreenButton({
   function start() {
     setCode('')
     setProblem(null)
+    setOpened(null)
+    // A phone or a tablet has no second screen on a cable.
+    const small = ['iphone', 'ipad', 'android'].includes(detectPlatform())
+    setWay(small ? 'code' : 'choose')
     setOpen(true)
   }
 
@@ -63,6 +73,10 @@ export default function ScreenButton({
     setBusy(false)
     if ('problem' in answer) setProblem(answer.problem)
     else setTill(placeId, answer)
+  }
+  async function beside() {
+    setWay('beside')
+    setOpened(await openBeside())
   }
   async function disconnect() {
     if (!screen) return
@@ -111,7 +125,50 @@ export default function ScreenButton({
           </div>
         </FloatingWindow>
       ) : null}
-      {open && !screen ? (
+      {open && !screen && way === 'choose' ? (
+        <FloatingWindow title="Where is the customer’s screen?" onClose={() => setOpen(false)}>
+          <div className={styles.ways}>
+            <button type="button" className={styles.way} onClick={() => void beside()}>
+              <b>On this computer</b>
+              <small>A second screen joined with a cable. Works with no internet.</small>
+            </button>
+            <button type="button" className={styles.way} onClick={() => setWay('code')}>
+              <b>A separate tablet or phone</b>
+              <small>It shows a code to type here. Needs internet.</small>
+            </button>
+          </div>
+        </FloatingWindow>
+      ) : null}
+      {open && !screen && way === 'beside' && opened ? (
+        <FloatingWindow
+          title={opened === 'blocked' ? 'The browser stopped it' : 'The customer’s screen is open'}
+          onClose={() => setOpen(false)}
+        >
+          {opened === 'blocked' ? (
+            <p>Allow pop-ups for this site in the browser, then try again.</p>
+          ) : (
+            <ol className={styles.steps}>
+              {opened === 'drag' ? <li>Drag the new window to the customer’s screen.</li> : null}
+              <li>Click once inside it, so it fills the screen.</li>
+            </ol>
+          )}
+          <div className={windowStyles.buttons}>
+            {opened === 'blocked' ? (
+              <button type="button" className={windowStyles.button} onClick={() => void beside()}>
+                Try again
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`${windowStyles.button} ${windowStyles.primary}`}
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+        </FloatingWindow>
+      ) : null}
+      {open && !screen && way === 'code' ? (
         <FloatingWindow title="Connect the customer’s screen" onClose={() => setOpen(false)}>
           <ol className={styles.steps}>
             <li>

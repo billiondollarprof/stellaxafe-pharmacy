@@ -354,6 +354,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ----- 3d. On opening the app: tidy up, then pick up where we were -----
   useEffect(() => {
     async function start() {
+      // The customer's screen belongs to nobody. As a second window of the till
+      // it must not count as the seller being here, or lock them (request 389).
+      if (window.location.pathname.startsWith('/screen')) {
+        setStatus('signed-out')
+        return
+      }
       if (!isConfigured) {
         setStatus('not-configured')
         return

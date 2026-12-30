@@ -28,6 +28,7 @@ import { onChange } from '@/lib/live/changes'
 import { rightsOf } from '@/lib/auth/rights'
 import { findByBarcode, hasWord } from '@/lib/medicines/medicines'
 import { noteMove } from '@/lib/nav/back'
+import { useShowBeside } from '@/lib/screen/beside'
 import { useShowOnScreen } from '@/lib/screen/till'
 import { priceWords } from '@/lib/sell/prices'
 import { soldWords, type ReceiptOf } from '@/lib/sell/receipt'
@@ -108,17 +109,16 @@ export default function SellDesk({
   // The customer sees the same sale, "Paid" after it, then the welcome.
   const waiting = basket.sent?.receipt
   const selling = waiting ?? { lines: readable, total: totalOf(good) }
-  useShowOnScreen(
-    client,
-    staff.place_id,
-    receipt
-      ? { state: 'paid', lines: [], total: receipt.total }
-      : store === null
-        ? undefined
-        : selling.lines.length
-          ? { state: 'selling', lines: selling.lines, total: selling.total }
-          : null,
-  )
+  const showing = receipt
+    ? { state: 'paid' as const, lines: [], total: receipt.total }
+    : store === null
+      ? undefined
+      : selling.lines.length
+        ? { state: 'selling' as const, lines: selling.lines, total: selling.total }
+        : null
+  // The second screen of this computer, then a separate tablet if there is one.
+  useShowBeside(staff.place?.name ?? 'Pharmacy', showing)
+  useShowOnScreen(client, staff.place_id, showing)
 
   // ===== 2. Picking one, and adding it =====
   function pick(medicine: StockMedicine) {
