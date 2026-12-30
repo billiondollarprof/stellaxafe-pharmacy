@@ -179,6 +179,10 @@ reset role;
 
 
 -- ===== 6. Roles: sales cannot change staff; admin access is a tick of its own =
+-- With the testing switch on, because nobody changes their own role any more
+-- (request 387). 012_who_sells.sql tests it off.
+reset role;
+insert into private.switches values ('change_own_role', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000001a2"}', true);
 set local role authenticated;
 update public.staff set role = 'admin' where id = '00000000-0000-0000-0000-0000000001a2';
@@ -256,6 +260,7 @@ begin
     raise exception 'FAIL 6: a sales person made themselves admin';
   end if;
 end $$;
+delete from private.switches;
 \echo 'PASS 6: sales cannot raise themselves; a pharmacist can have admin access and stays a pharmacist'
 
 

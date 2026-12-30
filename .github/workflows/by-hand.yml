@@ -7,6 +7,8 @@
 #   email-code       Supabase sends a 6 digit code through Resend.
 #   sign-in-trouble  reads what happened to the last sign in emails. Changes
 #                    nothing, and shows no email or address.
+#   testing-samples  10 sample medicines, and changing one's own role, on
+#                    testing only (ops/testing/samples.sql).
 #
 # Why here: the Supabase key lives only in GitHub (2026-12-28).
 #
@@ -20,7 +22,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [sign-in-address, setup-code, sign-in-trouble, email-code]
+        options: [sign-in-address, setup-code, sign-in-trouble, email-code, testing-samples]
         required: true
       label:
         description: Who the setup code is for (never a person's name)
@@ -56,3 +58,6 @@ jobs:
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: scripts/email-code.sh "$SITE"
+      - name: Sample medicines on testing
+        if: inputs.job == 'testing-samples' && github.ref_name == 'testing'
+        run: scripts/testing-samples.sh

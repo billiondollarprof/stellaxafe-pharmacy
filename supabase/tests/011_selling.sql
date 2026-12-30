@@ -31,7 +31,7 @@ insert into public.staff (id, place_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000008a2', 981, 'Sales A', 'sales-a8@test.pharmacy', 'sales'),
   ('00000000-0000-0000-0000-0000000008a3', 981, 'Store A', 'store-a8@test.pharmacy', 'store_keeper'),
   ('00000000-0000-0000-0000-0000000008a4', 981, 'Sales Two A', 'sales2-a8@test.pharmacy', 'sales'),
-  ('00000000-0000-0000-0000-0000000008b1', 982, 'Admin B', 'admin-b8@test.pharmacy', 'admin'),
+  ('00000000-0000-0000-0000-0000000008b1', 982, 'Pharmacist B', 'admin-b8@test.pharmacy', 'pharmacist'),
   ('00000000-0000-0000-0000-0000000008c1', 983, 'Admin C', 'admin-c8@test.pharmacy', 'admin');
 insert into public.medicines (id, place_id, name, strength, unit, kind, status, source, per_card, per_pack, is_active)
 overriding system value values
