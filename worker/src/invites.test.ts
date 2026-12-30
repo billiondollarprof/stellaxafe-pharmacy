@@ -136,5 +136,6 @@ describe('the email', () => {
     expect(words('pharmacist', true)).toContain('as Pharmacist, with admin access.')
     expect(words('pharmacist', false)).toContain('as Pharmacist.')
     expect(words('admin', true)).toContain('as Admin.')
+    expect(words('owner', true)).toContain('as Store owner.')
   })
 })

@@ -14,7 +14,7 @@ import SellDesk from './_parts/SellDesk'
 import AppShell from '@/components/shell/AppShell'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
-import { canSell } from '@/lib/sell/sell'
+import { rightsOf } from '@/lib/auth/rights'
 
 function Sell() {
   const auth = useAuth()
@@ -25,10 +25,10 @@ function Sell() {
     <AppShell>
       <div className={styles.page}>
         <h2>Sell</h2>
-        {canSell(staff.role, staff.can_admin) ? (
+        {rightsOf(staff).sell ? (
           <SellDesk key={staff.id} client={client} staff={staff} />
         ) : (
-          <p className={styles.muted}>The admin, the pharmacist and sales sell.</p>
+          <p className={styles.muted}>The store owner, the pharmacist and sales sell.</p>
         )}
       </div>
     </AppShell>

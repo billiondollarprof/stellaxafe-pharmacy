@@ -15,9 +15,10 @@ import CountForm from './_parts/CountForm'
 import styles from '../_parts/stock.module.css'
 import AppShell from '@/components/shell/AppShell'
 import { useRightPage } from '@/lib/auth/routes'
+import { rightsOf } from '@/lib/auth/rights'
 import { useAuth } from '@/lib/auth/session'
 import { loadChanges, loadReasons, type PastChange } from '@/lib/stock/count-shelf'
-import { canStockIn, loadStock, type InStore } from '@/lib/stock/stock'
+import { loadStock, type InStore } from '@/lib/stock/stock'
 
 type Read = { store: InStore | null; past: PastChange[]; reasons: string[] }
 
@@ -33,7 +34,7 @@ function Count() {
   const [message, setMessage] = useState<string | null>(null)
   // Goes up after each save, so the numbers are read again.
   const [round, setRound] = useState(0)
-  const allowed = canStockIn(staff?.role, staff?.can_admin)
+  const allowed = rightsOf(staff).restock
 
   // ===== 1. The numbers, the last changes and the reasons =====
   useEffect(() => {
@@ -64,9 +65,7 @@ function Count() {
           </p>
         ) : null}
         {!allowed ? (
-          <p className={styles.muted}>
-            The admin, the pharmacist and the store keeper count the shelf.
-          </p>
+          <p className={styles.muted}>Your role does not count the shelf.</p>
         ) : failed ? (
           <p className={styles.error}>The store could not be read. Check the internet.</p>
         ) : id && !read ? (

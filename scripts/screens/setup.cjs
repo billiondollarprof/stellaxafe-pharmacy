@@ -204,7 +204,7 @@ async function halfWay(browser, setup) {
 
 async function thePlace(browser) {
   const setup = { only_kind: null, open_kinds: ['pharmacy'] }
-  const { page, sent, open } = await halfWay(browser, setup)
+  const { page, sent, writes, open } = await halfWay(browser, setup)
   const button = page.getByRole('button', { name: 'Open my place' })
   const next = page.getByRole('button', { name: 'Next' })
   const back = page.getByRole('button', { name: 'Back' })
@@ -238,6 +238,9 @@ async function thePlace(browser) {
   await page.getByLabel('Name of the place').fill('Made Up Pharmacy')
   check(await next.isDisabled(), 'step 2: Next still waits for the person')
   await page.getByLabel('Your full name').fill('Chioma Eze')
+  check(await next.isDisabled(), 'step 2: Next still waits for what they are there')
+  check((await page.getByRole('radio').count()) === 3, 'step 2: owner, pharmacist or admin')
+  await page.getByRole('radio', { name: /^Store owner/ }).click()
   await stepLayout(2)
   await page.getByLabel('Your full name').press('Enter')
 
@@ -305,6 +308,10 @@ async function thePlace(browser) {
       last.place_address === '1 Made Up Road, Asaba' &&
       last.place_phone === '08000000000',
     'the place is sent as typed, and the PIN comes next',
+  )
+  check(
+    writes.some((one) => /^PATCH .*staff\?id=eq/.test(one) && one.includes('"role":"owner"')),
+    'the person becomes the store owner',
   )
 
   // Paid for one kind: only that one, already chosen.
@@ -392,7 +399,7 @@ async function ourPlace(browser) {
 // ===== 4. Admin access on Staff, and removing yourself =====
 async function theAdmin(browser) {
   const context = await newPhone(browser)
-  await signIn(context, { role: 'admin' })
+  await signIn(context, { role: 'admin', rights: { change_own_role: true } })
   const page = await context.newPage()
   let removed = 'last_admin'
   const saved = []
@@ -462,10 +469,75 @@ async function theAdmin(browser) {
   check(true, 'after removing yourself you are signed out')
 }
 
+// ===== 5. Who may change a role (request 387) =====
+const OWNER = {
+  id: '00000000-0000-0000-0000-0000000000e2',
+  full_name: 'Bisi Ade',
+  email: 'bisi@example.com',
+  role: 'owner',
+  can_admin: true,
+  is_active: true,
+  revoked_at: null,
+}
+async function theRoles(browser) {
+  const open = async (role, rights, list = []) => {
+    const context = await newPhone(browser)
+    await signIn(context, { role, rights })
+    const page = await context.newPage()
+    const writes = await mockSupabase(page, { __staffList: list })
+    await page.goto(`${APP}/admin/`)
+    return { page, writes }
+  }
+  const radio = (page, name) => page.getByRole('radio', { name })
+  const change = async (page, name) => {
+    await page.getByRole('button', { name }).first().click()
+    await page.getByRole('button', { name: 'Change role or access' }).click()
+  }
+
+  // An admin, in a place that has a store owner.
+  const admin = await open('admin', { make_owner: false }, [OWNER])
+  await change(admin.page, /Chioma Eze/)
+  await admin.page.getByText('You cannot change your own role.').waitFor()
+  check((await radio(admin.page, /./).count()) === 0, 'an admin is not offered another role')
+  await shot(admin.page, '13-own-role')
+  await change(admin.page, /Bisi Ade/)
+  await admin.page.getByText('Only a store owner can change a store owner.').waitFor()
+  check(
+    (await admin.page.getByRole('button', { name: /^(Suspend|Revoke)$/ }).count()) === 0,
+    'an admin cannot switch the store owner off',
+  )
+  await admin.page.getByRole('tab', { name: 'Invite' }).click()
+  await radio(admin.page, /^Pharmacist/).waitFor()
+  check(
+    (await radio(admin.page, /^Store owner/).count()) === 0,
+    'an admin is not offered to invite a second store owner',
+  )
+
+  // The store owner changes somebody else.
+  const owner = await open('owner', {}, [{ ...OWNER, role: 'sales', can_admin: false }])
+  await change(owner.page, /Bisi Ade/)
+  await radio(owner.page, /^Pharmacist/).click()
+  await owner.page.getByText('Receives stock, invites and removes staff').waitFor()
+  await radio(owner.page, /^Store owner/).click()
+  check(
+    (await owner.page.getByLabel(/^Admin access too/).count()) === 0,
+    'a store owner needs no admin access tick',
+  )
+  problems.push(...(await layout(owner.page, '/admin/ the five roles')))
+  await shot(owner.page, '14-roles')
+  await owner.page.getByRole('button', { name: 'Save changes' }).click()
+  await owner.page.getByText('Saved.').waitFor()
+  check(
+    owner.writes.some((one) => one.includes('"role":"owner"') && one.includes('"can_admin":true')),
+    'the store owner makes another',
+  )
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   await Promise.all([
     theCode(browser),
+    theRoles(browser),
     theLink(browser),
     thePlace(browser),
     theMenu(browser),

@@ -110,13 +110,14 @@ end $$;
 \echo 'PASS 2: with a store owner, the pharmacist only sells'
 
 
--- ===== 3. Admin access beside the pharmacist adds no stock =====
+-- ===== 3. Admin access: stock for the pharmacist, never for sales =====
 reset role;
 select set_config('request.jwt.claims', '', true);
 update public.staff set can_admin = true where id = '00000000-0000-0000-0000-0000000009a1';
 set local role authenticated;
-select pg_temp.expect('a1', true, false, false);
-\echo 'PASS 3: admin access never adds stock to somebody who sells'
+select pg_temp.expect('a1', true, true, true);
+select pg_temp.expect('a5', true, false, false);
+\echo 'PASS 3: a pharmacist with admin access restocks, sales with admin access does not'
 
 
 -- ===== 4. Nobody changes their own role, or touches the store owner =====

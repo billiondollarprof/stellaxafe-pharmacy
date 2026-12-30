@@ -4,7 +4,6 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { InStore, StockMedicine } from '../stock/stock'
 import { addUp, naira, priceWords, readPrice, savePrices, sellWays, times } from './prices'
 import {
-  canSell,
   leftAfter,
   makeSale,
   nearestDate,
@@ -138,10 +137,5 @@ describe('a sale', () => {
     expect(await answer({ error: { message: 'TypeError: Failed to fetch' } })).toMatchObject({
       sure: false,
     })
-  })
-  it('is never for the store keeper, unless they have admin access', () => {
-    expect(canSell('store_keeper')).toBe(false)
-    expect(canSell('store_keeper', true)).toBe(true)
-    for (const role of ['admin', 'pharmacist', 'sales']) expect(canSell(role)).toBe(true)
   })
 })

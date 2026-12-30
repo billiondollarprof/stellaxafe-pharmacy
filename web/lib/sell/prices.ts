@@ -87,7 +87,7 @@ export async function savePrices(
     pack_price: prices.pack ?? null,
   })
   if (!error) return null
-  return error.message?.includes('Only the admin')
-    ? 'Only the admin or the pharmacist can change a price.'
+  return /Only the admin|Your role cannot/.test(error.message ?? '')
+    ? 'Your role cannot change a price.'
     : 'The price was not saved. Try again.'
 }

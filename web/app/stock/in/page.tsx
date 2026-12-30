@@ -35,7 +35,7 @@ import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { cleanCode } from '@/lib/find/barcode'
 import { findByBarcode, loadMedicines, type Medicine } from '@/lib/medicines/medicines'
-import { canStockIn } from '@/lib/stock/stock'
+import { rightsOf } from '@/lib/auth/rights'
 
 function StockIn() {
   const auth = useAuth()
@@ -74,7 +74,7 @@ function StockIn() {
   }, [auth.status, load])
 
   if (auth.status !== 'ready' || !client || !staff) return null
-  const allowed = canStockIn(staff.role, staff.can_admin)
+  const allowed = rightsOf(staff).restock
   const own = asked ? lines?.find((line) => line.id === asked) : undefined
   const medicine: Picked | null = own
     ? { ...own, fromBigList: false }
@@ -130,9 +130,7 @@ function StockIn() {
           <p className={styles.error}>The list could not be read. Check the internet.</p>
         ) : null}
         {!allowed ? (
-          <p className={styles.muted}>
-            The admin, the pharmacist and the store keeper receive stock.
-          </p>
+          <p className={styles.muted}>Your role does not receive stock.</p>
         ) : medicine ? (
           <StockInForm
             key={`${medicine.fromBigList}:${medicine.id}`}

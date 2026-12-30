@@ -34,6 +34,8 @@ import {
   timeLeftWords,
   type InviteRow,
 } from '@/lib/admin/admin'
+import { rightsOf } from '@/lib/auth/rights'
+import { useAuth } from '@/lib/auth/session'
 import { roleLabel } from '@/lib/auth/roles'
 
 // ===== 1. The tab: the form, then the open invitations =====
@@ -56,6 +58,7 @@ export default function InviteTab({
 
 // ===== 2. The form =====
 function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => Promise<void> }) {
+  const { staff } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   // Sales is the most common new person in a pharmacy, so it opens there.
@@ -130,7 +133,7 @@ function InviteForm({ client, reload }: { client: SupabaseClient; reload: () => 
         </div>
       </div>
 
-      <RolePicker value={role} onChange={setRole} />
+      <RolePicker value={role} onChange={setRole} owner={rightsOf(staff).make_owner} />
       <AdminAccess role={role} on={admin} onChange={setAdmin} />
 
       {error ? <p className={styles.error}>{error}</p> : null}

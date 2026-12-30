@@ -33,6 +33,7 @@ export interface InvitesEnv {
 const FROM = 'amaraMED <no-reply@stellaxafe.com>'
 
 const ROLE_WORDS: Record<string, string> = {
+  owner: 'Store owner',
   admin: 'Admin',
   pharmacist: 'Pharmacist',
   sales: 'Sales',
@@ -77,7 +78,7 @@ export function inviteEmail(invite: Invite, link: string) {
   // Somebody's own role first, then the admin access (request 357).
   const roleWords =
     (ROLE_WORDS[invite.role] ?? invite.role) +
-    (invite.can_admin && invite.role !== 'admin' ? ', with admin access' : '')
+    (invite.can_admin && !['admin', 'owner'].includes(invite.role) ? ', with admin access' : '')
   const role = escapeHtml(roleWords)
   const place = invite.place?.name ?? 'a pharmacy'
   const subject = `You are invited to ${place} on amaraMED`

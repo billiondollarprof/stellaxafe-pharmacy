@@ -25,7 +25,8 @@ import Receipt from '@/components/receipt/Receipt'
 import Icon from '@/components/shell/Icon'
 import type { StaffMember } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
-import { canManage, findByBarcode, hasWord } from '@/lib/medicines/medicines'
+import { rightsOf } from '@/lib/auth/rights'
+import { findByBarcode, hasWord } from '@/lib/medicines/medicines'
 import { noteMove } from '@/lib/nav/back'
 import { priceWords } from '@/lib/sell/prices'
 import { soldWords, type ReceiptOf } from '@/lib/sell/receipt'
@@ -164,7 +165,7 @@ export default function SellDesk({
         key={open.medicine.id}
         medicine={open.medicine}
         batches={leftAfter(open.batches, basket.lines, open.medicine.id)}
-        manager={canManage(staff.role, staff.can_admin)}
+        pricer={rightsOf(staff).restock}
         onAdd={add}
       />
     )

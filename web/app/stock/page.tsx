@@ -21,11 +21,11 @@ import FindBar from '@/components/find/FindBar'
 import Icon from '@/components/shell/Icon'
 import { noteMove } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
+import { rightsOf } from '@/lib/auth/rights'
 import { useAuth } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
 import { findByBarcode } from '@/lib/medicines/medicines'
 import {
-  canStockIn,
   countWords,
   daysLeft,
   expiryState,
@@ -100,7 +100,7 @@ function Stock() {
   )
 
   if (auth.status !== 'ready' || !client || !staff) return null
-  const mayChange = canStockIn(staff.role, staff.can_admin)
+  const mayChange = rightsOf(staff).restock
 
   // Scanned or spoken (request 305): that one, opened, with its dates.
   function show(medicine: StockMedicine | null) {

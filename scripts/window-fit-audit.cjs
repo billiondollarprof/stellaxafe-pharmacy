@@ -137,7 +137,7 @@ async function fit(page, label, vw, vh) {
     await ctx.close()
     // Paying, the receipt of 12 lines, and taking a barcode off (request 374)
     ctx = await b.newContext({ viewport: { width: vw, height: vh } })
-    await signIn(ctx, { role: 'admin' })
+    await signIn(ctx, { role: 'owner' })
     page = await ctx.newPage()
     await mockSupabase(page, {
       'rest/v1/medicines': MEDICINES,

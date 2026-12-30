@@ -199,7 +199,14 @@ module.exports.SCREENS = [
     path: '/',
     waitFor: 'Made Up Pharmacy',
     extra: HOME,
-    mustSee: ['Sell', 'Reports', 'In the store', 'close to expiry.'],
+    mustSee: ['Receive stock', 'Invite staff', 'In the store', 'close to expiry.'],
+  },
+  {
+    path: '/',
+    waitFor: 'Made Up Pharmacy',
+    role: 'owner',
+    extra: HOME,
+    mustSee: ['Sell', 'Receive stock', 'Sales history', 'Orders'],
   },
   { path: '/', waitFor: 'Made Up Pharmacy', role: 'pharmacist', mustSee: ['Receive stock'] },
   {
@@ -383,6 +390,7 @@ module.exports.SCREENS = [
   // an expired date, one with no price, and a sale waiting to be paid.
   {
     path: '/sell/',
+    role: 'owner',
     waitFor: 'This sale',
     extra: HOME,
     mustSee: ['₦4,500 a pack', 'No price yet', 'Nothing yet.'],
@@ -396,18 +404,21 @@ module.exports.SCREENS = [
   },
   {
     path: '/sell/?medicine=6',
+    role: 'owner',
     waitFor: 'Sell it as',
     extra: HOME,
     mustSee: ['Expired', 'Tick an expiry date.'],
   },
   {
     path: '/sell/?medicine=11',
+    role: 'owner',
     waitFor: 'It has no price yet',
     extra: HOME,
     mustSee: ['Enter the price'],
   },
   {
     path: '/history/',
+    role: 'owner',
     waitFor: 'Sales history',
     extra: { 'rest/v1/sales': SALES },
     mustSee: ['Today', 'Amoxicillin and 1 more', 'Chioma Eze', 'Bisi Ade', '₦1,250.50'],

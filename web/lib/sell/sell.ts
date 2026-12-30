@@ -19,10 +19,6 @@ export type Line = { key: number; medicineId: number; way: SoldAs; count: number
 export type PaidBy = 'cash' | 'transfer' | 'pos'
 export const PAID_WORDS: Record<PaidBy, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS' }
 
-export function canSell(role: string | undefined, canAdmin = false): boolean {
-  return canAdmin || role === 'admin' || role === 'pharmacist' || role === 'sales'
-}
-
 // ===== 2. The dates =====
 export const isExpired = (batch: Batch) =>
   Boolean(batch.expires_on) && daysLeft(batch.expires_on!) < 0
@@ -136,7 +132,7 @@ export async function makeSale(
     return { problem: `${words}. Check the new total, then confirm.`, sure }
   if (/^(Not enough|.* has expired|.* has no price)/.test(words))
     return { problem: `${words}. Take it out and choose again.`, sure }
-  if (words.includes('Only the admin'))
-    return { problem: 'Only the admin, the pharmacist or sales can sell.', sure }
+  if (/Only the (admin|store owner)/.test(words))
+    return { problem: 'Your role does not sell.', sure }
   return { problem: 'It was not sold. Check each line and try again.', sure }
 }

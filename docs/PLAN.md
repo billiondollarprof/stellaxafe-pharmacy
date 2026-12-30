@@ -33,8 +33,9 @@ needed on the parts marked **ASK** before they are built.
 
 | Role | Can do |
 |---|---|
-| Owner | Everything, including prices, staff, reports and money |
-| Pharmacist | Receive stock, orders, sales, the medicine list |
+| Store owner | Everything: sells, receives stock, prices, staff, reports and money |
+| Admin | Receives stock, prices, staff, reports; never sells |
+| Pharmacist | Sells, the medicine list; receives stock too with admin access, or when there is no store owner |
 | Sales | Sell, and see what is in stock and its price |
 | Store keeper | Receive stock, count the shelves; never sells |
 

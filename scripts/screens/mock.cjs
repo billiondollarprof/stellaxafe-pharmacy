@@ -19,8 +19,12 @@ const STAFF_ID = '00000000-0000-0000-0000-0000000000e1'
 const PHARMACY = { id: 1, name: 'Made Up Pharmacy' }
 
 // ===== 2. A signed in person in the browser (unlocked unless locked: true) =====
-// role is admin, pharmacist or sales. The admin is the admin.
-async function signIn(context, { name = 'Chioma Eze', role = 'admin', locked = false } = {}) {
+// role is owner, admin, pharmacist, sales or store_keeper; admin: true is admin
+// access beside it; rights replaces what the database would answer.
+async function signIn(
+  context,
+  { name = 'Chioma Eze', role = 'admin', admin, rights, locked = false } = {},
+) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const exp = Math.floor(Date.now() / 1000) + 3600
   const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: STAFF_ID, exp, role: 'authenticated' })}.c2ln`
@@ -57,11 +61,19 @@ async function signIn(context, { name = 'Chioma Eze', role = 'admin', locked = f
     },
     [STAFF_ID, session, name, role, locked],
   )
+  const always = role === 'admin' || role === 'owner'
+  context.__rights = {
+    sell: ['owner', 'pharmacist', 'sales'].includes(role),
+    restock: role !== 'sales',
+    change_own_role: false,
+    make_owner: role === 'owner' || role === 'admin',
+    ...rights,
+  }
   context.__staff = {
     id: STAFF_ID,
     full_name: name,
     role,
-    can_admin: role === 'admin',
+    can_admin: always || admin === true,
     place_id: PHARMACY.id,
     place: { name: PHARMACY.name, kind: context.__kind ?? 'pharmacy' },
   }
@@ -83,6 +95,7 @@ async function mockSupabase(page, extra = {}) {
       if (url.includes(part)) return json(typeof rows === 'function' ? rows(req) : rows)
     }
     if (url.includes('/rpc/i_have_a_pin')) return json(true)
+    if (url.includes('/rpc/my_rights')) return json(page.context().__rights)
     if (url.includes('/rpc/my_pin_state')) return json('set')
     // "How many": the number comes in a header, with no rows (Home's tiles).
     if (req.method() === 'HEAD') {

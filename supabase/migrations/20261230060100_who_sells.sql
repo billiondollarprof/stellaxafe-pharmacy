@@ -9,11 +9,14 @@
 --
 --                      sells   stock and prices   staff
 --   Store owner        yes     yes                yes
---   Pharmacist         yes     only when the place has no store owner
+--   Pharmacist         yes     with admin access, or when the place has no
+--                              store owner
 --   Sales              yes     no
 --   Admin              no      yes                yes
 --   Store keeper       no      yes
---   Admin access, beside any role: staff only. It never adds selling or stock.
+--   Admin access, beside another role: staff. It adds stock for a pharmacist
+--   ("a pharmacist with admin access can restock"), never for sales, and it
+--   never adds selling.
 --
 -- How: the rule sits on the tables themselves, so every way of writing to them
 -- meets it, the ones built later too.
@@ -103,7 +106,8 @@ set search_path = ''
 as $$
   select coalesce(
     private.my_role() in ('owner', 'admin', 'store_keeper')
-    or (private.my_role() = 'pharmacist' and not private.has_owner(private.my_place())),
+    or (private.my_role() = 'pharmacist'
+        and (private.is_admin() or not private.has_owner(private.my_place()))),
     false);
 $$;
 

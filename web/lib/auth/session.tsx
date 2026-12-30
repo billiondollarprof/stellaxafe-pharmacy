@@ -40,6 +40,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { EXPIRE_AFTER_MS, LOCK_AFTER_MS, isConfigured } from './config'
 import { CHECK_CANCELLED, robotPass } from './robot-check'
 import { wipeDrafts } from '@/lib/drafts/drafts'
+import { loadRights, type Rights } from './rights'
 import { isNetworkFailure } from '@/lib/offline/outbox'
 import {
   mySetup,
@@ -78,7 +79,7 @@ export type AuthStatus =
 export type StaffMember = {
   id: string
   full_name: string
-  // admin, pharmacist, sales or store_keeper.
+  // owner, admin, pharmacist, sales or store_keeper.
   role: string
   // Admin access: the admin, or somebody whose own role comes first and who
   // has admin access too (request 357).
@@ -87,6 +88,8 @@ export type StaffMember = {
   // The place this person works in, e.g. "Test Pharmacy", and what it is
   // (pharmacy, laboratory...), which decides the menu (request 357).
   place: { name: string; kind: string } | null
+  // What they may do (rights.ts, request 387).
+  rights?: Rights
 }
 
 export type UnlockResult = 'ok' | 'wrong' | 'locked-out'
@@ -137,17 +140,20 @@ async function loadStaff(
   client: SupabaseClient,
   id: string,
 ): Promise<StaffMember | null | 'offline'> {
-  const { data, error } = await client
-    .from('staff')
-    // The link is named, because past_staff links the two tables as well and
-    // Supabase refuses to guess between them (found 2026-12-22).
-    .select(
-      'id, full_name, role, can_admin, place_id, place:places!staff_place_id_fkey(name, kind)',
-    )
-    .eq('id', id)
-    .maybeSingle()
-  if (error && isNetworkFailure(error)) return 'offline'
-  return (data as StaffMember | null) ?? null
+  const [{ data, error }, rights] = await Promise.all([
+    client
+      .from('staff')
+      // The link is named, because past_staff links the two tables as well and
+      // Supabase refuses to guess between them (found 2026-12-22).
+      .select(
+        'id, full_name, role, can_admin, place_id, place:places!staff_place_id_fkey(name, kind)',
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    loadRights(client),
+  ])
+  if ((error && isNetworkFailure(error)) || rights === 'offline') return 'offline'
+  return data ? { ...(data as unknown as StaffMember), rights } : null
 }
 
 // The PIN's state: 'none' (no PIN yet), 'set', or 'locked' (5 wrong tries).

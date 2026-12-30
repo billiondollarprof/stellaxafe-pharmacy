@@ -60,10 +60,15 @@ export type LogRow = {
 // ===== 2. Words for roles =====
 // What each role may do, in the words the admin reads when inviting.
 export const ROLES: [string, string, string][] = [
-  ['pharmacist', 'Pharmacist', 'Stock, orders, sales and the medicine list'],
-  ['sales', 'Sales', 'Sells, and sees what is in stock and its price'],
-  ['store_keeper', 'Store keeper', 'Receives stock, counts the shelves'],
-  ['admin', 'Admin', 'Only admin, no other role: staff, prices and reports'],
+  ['owner', 'Store owner', 'Does everything: sells, receives stock, prices and staff'],
+  [
+    'pharmacist',
+    'Pharmacist',
+    'Sells. Receives stock too when there is no store owner, or with admin access',
+  ],
+  ['sales', 'Sales', 'Sells and takes the money. Never receives stock'],
+  ['store_keeper', 'Store keeper', 'Receives stock and counts the shelves. Never sells'],
+  ['admin', 'Admin', 'Receives stock, sets prices and invites staff. Never sells'],
 ]
 
 // ===== 3. Reading =====
@@ -238,6 +243,8 @@ export async function inviteStaff(client: SupabaseClient, form: InviteForm) {
     person_role: form.role,
     gives_admin: form.can_admin,
   })
+  if (error?.message.startsWith('Only the store owner'))
+    return 'Only a store owner can invite another store owner.'
   if (error) return 'The invitation could not be saved. Check the internet and try again.'
   return INVITE_WORDS[data as string] || null
 }
@@ -337,6 +344,9 @@ export async function saveStaff(
   const { error } = await client.from('staff').update(change).eq('id', id)
   if (!error) return null
   if (error.message === 'A place needs at least one admin') return pinWords('last_admin')
+  if (error.message === 'You cannot change your own role')
+    return 'You cannot change your own role. Ask somebody else with admin access.'
+  if (error.message.startsWith('Only the store owner')) return 'Only a store owner can do this.'
   return 'The change could not be saved. Check the internet and try again.'
 }
 

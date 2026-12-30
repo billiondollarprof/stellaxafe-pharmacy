@@ -10,6 +10,9 @@
  * Any admin may remove anybody, and may remove themselves, each with their own
  * PIN (request 357, 2026-12-22). The database keeps the last admin in.
  *
+ * Nobody changes their own role, and only a store owner changes a store owner
+ * (request 387). The database refuses both too.
+ *
  * Never: offer suspend on the admin's own row, or let them untick their own
  * admin access there (the database refuses both too). Never
  * change a person without the Save button or the PIN box.
@@ -33,7 +36,8 @@ import {
   type SessionRow,
   type StaffRow,
 } from '@/lib/admin/admin'
-import { roleLabel } from '@/lib/auth/roles'
+import { rightsOf } from '@/lib/auth/rights'
+import { alwaysAdmin, roleLabel } from '@/lib/auth/roles'
 import { useAuth } from '@/lib/auth/session'
 
 type Change = 'suspend' | 'unsuspend' | 'revoke'
@@ -230,19 +234,28 @@ function PersonEditor({
       card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  const changed = role !== person.role || (role === 'admin' || admin) !== person.can_admin
+  const rights = rightsOf(auth.staff)
+  // Why this person's role is not mine to change, or null when it is.
+  const closed =
+    isMe && !rights.change_own_role
+      ? 'You cannot change your own role. Somebody else with admin access can.'
+      : !isMe && person.role === 'owner' && auth.staff?.role !== 'owner'
+        ? 'Only a store owner can change a store owner.'
+        : null
+  const access = alwaysAdmin(role) || admin
+  const changed = role !== person.role || access !== person.can_admin
 
   async function save() {
     setBusy(true)
     setMessage(null)
     const problem = await saveStaff(client, person.id, {
       role,
-      can_admin: role === 'admin' || admin,
+      can_admin: access,
     })
     if (!problem) {
       await reload()
-      // Their own role is on this screen's top bar as well.
-      if (isMe) await auth.refreshStaff()
+      // A new store owner changes what the others may do, me included.
+      await auth.refreshStaff()
     }
     setBusy(false)
     setMessage(problem ? { good: false, text: problem } : { good: true, text: 'Saved.' })
@@ -262,9 +275,11 @@ function PersonEditor({
         <p className={styles.muted}>
           Revoked. To bring them back, invite them again from the Invite tab.
         </p>
+      ) : closed ? (
+        <p className={styles.muted}>{closed}</p>
       ) : (
         <>
-          <RolePicker value={role} onChange={setRole} />
+          <RolePicker value={role} onChange={setRole} owner={rights.make_owner} />
           <AdminAccess role={role} on={admin} onChange={setAdmin} fixed={isMe} />
           {message ? (
             <p className={message.good ? styles.good : styles.error}>{message.text}</p>
@@ -291,7 +306,7 @@ function PersonEditor({
             Remove myself
           </button>
         </div>
-      ) : (
+      ) : closed ? null : (
         <div className={styles.buttons}>
           {state === 'active' ? (
             <button
@@ -335,6 +350,7 @@ function PersonEditor({
               return
             }
             await reload()
+            await auth.refreshStaff()
           }}
           onCancel={() => setAsking(null)}
         />

@@ -170,6 +170,10 @@
   gap: 10px;
 }
 
+.ask {
+  font-size: 14px;
+}
+
 .kind {
   font: inherit;
   display: flex;

@@ -6,12 +6,13 @@
  * then treat you as someone who has this particular role, but then has admin
  * access." So a pharmacist with admin access stays a pharmacist.
  *
- * Never: show it for the role Admin, which always has the access. Never treat
+ * Never: show it for the Admin or the Store owner, who always have the access. Never treat
  * the tick as the access itself: the database stores it and checks it.
  */
 'use client'
 
 import styles from './admin.module.css'
+import { alwaysAdmin } from '@/lib/auth/roles'
 
 export default function AdminAccess({
   role,
@@ -25,7 +26,7 @@ export default function AdminAccess({
   // On the admin's own row it shows, ticked, and does not change.
   fixed?: boolean
 }) {
-  if (role === 'admin') return null
+  if (alwaysAdmin(role)) return null
   return (
     <label className={styles.adminTick}>
       <input
@@ -36,7 +37,10 @@ export default function AdminAccess({
       />
       <span>
         <b>Admin access too</b>
-        <small>Invites and removes staff, and sees what everybody did</small>
+        <small>
+          {role === 'pharmacist' ? 'Receives stock, invites' : 'Invites'} and removes staff, and
+          sees what everybody did
+        </small>
       </span>
     </label>
   )

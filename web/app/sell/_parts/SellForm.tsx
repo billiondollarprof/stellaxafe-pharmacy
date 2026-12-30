@@ -26,14 +26,15 @@ const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 20, 21, 24, 28, 30, 
 export default function SellForm({
   medicine,
   batches,
-  manager,
+  pricer,
   onAdd,
 }: {
   medicine: StockMedicine
   // What is left of each date, with this sale's other lines taken off.
   batches: Batch[]
   // May this person enter a price?
-  manager: boolean
+  // May they enter a price?
+  pricer: boolean
   onAdd: (line: Omit<Line, 'key'>) => void
 }) {
   const prices = pricesOf(medicine)
@@ -68,7 +69,7 @@ export default function SellForm({
           {medicine.name} {medicine.strength}
         </h3>
         <p className={styles.error}>It has no price yet, so it cannot be sold.</p>
-        {manager ? (
+        {pricer ? (
           <Link
             className={`${styles.button} ${styles.primary}`}
             href={`/medicines/?change=${medicine.id}&from=sell`}
@@ -77,7 +78,7 @@ export default function SellForm({
             Enter the price
           </Link>
         ) : (
-          <p className={styles.muted}>Ask the admin or the pharmacist to enter it.</p>
+          <p className={styles.muted}>Ask somebody who receives stock to enter it.</p>
         )}
       </div>
     )

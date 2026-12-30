@@ -99,7 +99,21 @@ export function phoneDigits(typed: string): string | null {
 }
 export const PHONE_WRONG = 'A phone number has 11 digits and starts with 0.'
 
-export type NewPlace = { person: string; kind: Kind; name: string; phone: string } & Address
+// What the person opening it is there (request 387). They have admin access
+// whichever they pick.
+export const OPENERS: [string, string, string][] = [
+  ['owner', 'Store owner', 'It is my place. I sell, receive stock and add people'],
+  ['pharmacist', 'Pharmacist', 'I run it as the pharmacist, and do the same'],
+  ['admin', 'Admin', 'I set it up for somebody else. I do not sell'],
+]
+
+export type NewPlace = {
+  person: string
+  role: string
+  kind: Kind
+  name: string
+  phone: string
+} & Address
 
 export async function openPlace(client: SupabaseClient, place: NewPlace): Promise<string | null> {
   const { data, error } = await client.rpc('finish_setup', {
@@ -113,9 +127,24 @@ export async function openPlace(client: SupabaseClient, place: NewPlace): Promis
     place_address: place.address.trim() || null,
   })
   if (error && isNetworkFailure(error)) return 'No network. Check the connection and try again.'
-  if (data === 'done') return null
+  if (data === 'done') {
+    await sayWhatIAm(client, place.role)
+    return null
+  }
   if (data === 'not_open') return 'This setup is closed. Ask StellaXafe for a new code.'
   return 'That did not work. Try again, or ask StellaXafe.'
+}
+
+// The place opens with an admin. Alone in it, they may say what they are. If the
+// network drops here the place is still open, and they pick it again in Admin.
+async function sayWhatIAm(client: SupabaseClient, role: string) {
+  if (role === 'admin') return
+  const { data } = await client.auth.getSession()
+  const id = data.session?.user.id
+  if (!id) return
+  const change = () => client.from('staff').update({ role, can_admin: true }).eq('id', id)
+  const { error } = await change()
+  if (error) await change()
 }
 
 // ===== 5. Who is in the middle of a setup on this device =====

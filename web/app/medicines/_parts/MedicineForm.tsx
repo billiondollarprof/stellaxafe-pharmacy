@@ -53,6 +53,8 @@ type Props = {
   // Changing a line: its values to start from.
   editing?: Medicine
   manager: boolean
+  // May they enter a price? (request 387: prices follow stock)
+  pricer: boolean
   // A new line with the barcode that was scanned (request 386).
   barcode?: string | null
   onSaved: (name: string, message: string, kind: MedicineKind, id?: number) => void
@@ -67,6 +69,7 @@ export default function MedicineForm({
   fixedName,
   editing,
   manager,
+  pricer,
   barcode,
   onSaved,
   onCancel,
@@ -291,7 +294,7 @@ export default function MedicineForm({
         />
       ) : null}
 
-      {editing ? (
+      {editing && pricer ? (
         <div className={styles.field} role="group" aria-label="Selling price">
           <span className={styles.pickLabel}>Selling price</span>
           <PriceBoxes

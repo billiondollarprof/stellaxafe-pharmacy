@@ -31,7 +31,7 @@ function check(words, ok, seen) {
 
 async function open(browser, role, extra, path) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  await signIn(context, { role })
+  await signIn(context, typeof role === 'string' ? { role } : role)
   const page = await context.newPage()
   page.on('pageerror', (error) => check(`no error on the page: ${error.message}`, false))
   const writes = await mockSupabase(page, extra)
@@ -209,10 +209,45 @@ const snap = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/sell-${n
   // ===== 3. Who may sell =====
   {
     const { context, page } = await open(browser, 'store_keeper', shop, '/sell/')
-    await page.getByText('The admin, the pharmacist and sales sell.').waitFor()
+    await page.getByText('The store owner, the pharmacist and sales sell.').waitFor()
     check(
       'the store keeper has nothing to sell with',
       (await button(page, 'Take the money').count()) === 0,
+    )
+    await context.close()
+  }
+
+  {
+    const { context, page } = await open(browser, 'admin', shop, '/sell/')
+    await page.getByText('The store owner, the pharmacist and sales sell.').waitFor()
+    check('the admin does not sell', true)
+    await context.close()
+  }
+  // A pharmacist who works under a store owner (request 387).
+  {
+    const under = { role: 'pharmacist', rights: { restock: false } }
+    const { context, page } = await open(
+      browser,
+      under,
+      { 'rest/v1/stock_batches': STORE },
+      '/sell/?medicine=2',
+    )
+    await button(page, 'Add to the sale').waitFor()
+    await page.goto(`${BASE}/stock/in/`)
+    await page.getByText('Your role does not receive stock.').waitFor()
+    await page.goto(`${BASE}/stock/count/?medicine=2`)
+    await page.getByText('Your role does not count the shelf.').waitFor()
+    check('a pharmacist under a store owner sells, and does not receive or count', true)
+    await context.close()
+  }
+  {
+    const under = { role: 'pharmacist', rights: { restock: false } }
+    const extra = { 'rest/v1/medicines': MEDICINES }
+    const { context, page } = await open(browser, under, extra, '/medicines/?change=2')
+    await page.getByLabel('Counted in').waitFor()
+    check(
+      'and changes the list, not the price',
+      (await page.getByRole('group', { name: 'Selling price' }).count()) === 0,
     )
     await context.close()
   }

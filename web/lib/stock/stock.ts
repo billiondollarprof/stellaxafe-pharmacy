@@ -189,13 +189,8 @@ export async function stockIn(
   if (!error) return null
   const words = error.message ?? ''
   if (words.includes('Already saved')) return 'This was already saved a moment ago.'
-  if (words.includes('Only the admin'))
-    return 'Only the admin, the pharmacist or the store keeper can do this.'
+  if (words.includes('Only the admin') || words.includes('Your role cannot'))
+    return 'Your role cannot do this.'
   if (words.includes('already expired')) return 'One of the dates has already passed.'
   return 'It could not be saved. Check the internet and try again.'
-}
-
-// Sales see the store but do not put stock in (the database checks again).
-export function canStockIn(role: string | undefined, canAdmin = false): boolean {
-  return canAdmin || role === 'admin' || role === 'pharmacist' || role === 'store_keeper'
 }

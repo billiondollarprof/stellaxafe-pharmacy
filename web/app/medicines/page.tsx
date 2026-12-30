@@ -36,7 +36,7 @@ import { hasMoved, noteMove, oneStepUp } from '@/lib/nav/back'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { priceWords } from '@/lib/sell/prices'
-import { canStockIn } from '@/lib/stock/stock'
+import { rightsOf } from '@/lib/auth/rights'
 import {
   canManage,
   confirmMedicine,
@@ -65,7 +65,7 @@ function Medicines() {
   useRightPage(auth.status, '/medicines/')
   const { client, staff: me } = auth
   const manager = canManage(me?.role, me?.can_admin)
-  const receiver = canStockIn(me?.role, me?.can_admin)
+  const receiver = rightsOf(me).restock
 
   const [lines, setLines] = useState<Medicine[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -264,6 +264,7 @@ function Medicines() {
               fixedName={form.kind === 'strength' ? form.name : undefined}
               editing={form.kind === 'change' ? form.line : undefined}
               manager={manager}
+              pricer={receiver}
               barcode={form.kind === 'new' ? cleanCode(params.get('code') ?? '') : null}
               onSaved={(name, words, kind, id) =>
                 // Scanned in Receive stock: go back there with it open. The

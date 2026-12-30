@@ -6,7 +6,7 @@
  * this. I want it to be like a floating wizard... let it be showing you one of
  * how many steps... Then you click next." One question at a time:
  *   1. What the place is.
- *   2. Its name, and the name of the person opening it.
+ *   2. Its name, the name of the person opening it, and what they are there.
  *   3. Where it is: state, local government and street.
  *   4. Its phone number, with the checked email and the answers to look over.
  * Back keeps every answer. Nothing is sent before the last button.
@@ -25,14 +25,14 @@ import Icon from '@/components/shell/Icon'
 import AddressFields from '@/components/setup/AddressFields'
 import { useAuth } from '@/lib/auth/session'
 import { BRAND } from '@/lib/brand/brand'
-import { KINDS, type Kind } from '@/lib/setup/kinds'
-import { addressWhole, NO_ADDRESS, PHONE_WRONG, phoneDigits } from '@/lib/setup/setup'
+import { hasPart, KINDS, type Kind } from '@/lib/setup/kinds'
+import { addressWhole, NO_ADDRESS, OPENERS, PHONE_WRONG, phoneDigits } from '@/lib/setup/setup'
 import styles from './PlaceWizard.module.css'
 
 // ===== 1. The steps, and the picture beside each kind of place =====
 const STEPS = [
   { title: 'What are you opening?', lead: 'Pick one. It cannot be changed later.' },
-  { title: 'What is it called?', lead: 'You will be the admin, and you can invite the others.' },
+  { title: 'What is it called?', lead: 'You can invite the others afterwards.' },
   { title: 'Where is it?', lead: 'Receipts will show this address.' },
   { title: 'How do people reach it?', lead: 'Add the business phone, then look it over.' },
 ]
@@ -60,6 +60,7 @@ export default function PlaceWizard() {
   const [kind, setKind] = useState<Kind | null>(setup?.only_kind ?? null)
   const [name, setName] = useState('')
   const [person, setPerson] = useState('')
+  const [role, setRole] = useState<string | null>(null)
   const [address, setAddress] = useState(NO_ADDRESS)
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -67,9 +68,11 @@ export default function PlaceWizard() {
   const [error, setError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
+  // Selling and stock belong to a pharmacy; anywhere else they are the admin.
+  const asksRole = hasPart(kind ?? undefined, 'medicines')
   const answered = [
     kind !== null,
-    name.trim().length >= 2 && person.trim().length >= 2,
+    name.trim().length >= 2 && person.trim().length >= 2 && (!asksRole || role !== null),
     addressWhole(address),
     phone.trim() !== '',
   ][step]
@@ -107,7 +110,14 @@ export default function PlaceWizard() {
     }
     setBusy(true)
     setError(null)
-    const problem = await auth.openNewPlace({ person, kind, name, phone: digits, ...address })
+    const problem = await auth.openNewPlace({
+      person,
+      role: (asksRole && role) || 'admin',
+      kind,
+      name,
+      phone: digits,
+      ...address,
+    })
     setBusy(false)
     if (problem) setError(problem)
   }
@@ -201,6 +211,29 @@ export default function PlaceWizard() {
                 value={person}
                 onChange={setPerson}
               />
+              {asksRole ? (
+                <div className={styles.kinds} role="radiogroup" aria-label="What are you there?">
+                  <b className={styles.ask}>What are you there?</b>
+                  {OPENERS.map(([key, words, does]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={role === key}
+                      className={styles.kind}
+                      onClick={() => setRole(key)}
+                    >
+                      <span className={styles.words}>
+                        <b>{words}</b>
+                        <small>{does}</small>
+                      </span>
+                      <span className={styles.tick} aria-hidden="true">
+                        <Tick />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </>
           ) : null}
 
@@ -241,7 +274,7 @@ export default function PlaceWizard() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Admin</dt>
+                  <dt>{OPENERS.find(([key]) => key === role)?.[1] ?? 'Admin'}</dt>
                   <dd>{person.trim()}</dd>
                 </div>
               </dl>

@@ -1,80 +1,81 @@
-// Tests for who gets which buttons (request 375).
+// Tests for who gets which buttons (requests 375 and 387).
 import { describe, expect, it } from 'vitest'
+import { NO_RIGHTS } from '../../lib/auth/rights'
 import { BAR, barFor, menuFor, QUICK, quickFor } from './buttons'
 
 const pharmacy = { kind: 'pharmacy' }
 const labels = (list: { label: string }[]) => list.map((one) => one.label)
+const person = (role: string, sell: boolean, restock: boolean, can_admin = false) => ({
+  role,
+  can_admin,
+  place: pharmacy,
+  rights: { ...NO_RIGHTS, sell, restock },
+})
 
-describe('the bar', () => {
-  it('has 4 or 5 different buttons for every role in a pharmacy, Home first', () => {
-    for (const role of Object.keys(BAR)) {
-      for (const can_admin of [role === 'admin', true]) {
-        const bar = barFor({ role, can_admin, place: pharmacy })
-        expect(bar.length).toBeGreaterThanOrEqual(4)
-        expect(bar.length).toBeLessThanOrEqual(5)
-        expect(bar[0].label).toBe('Home')
-        expect(new Set(bar).size).toBe(bar.length)
-      }
-    }
+// Everybody a pharmacy can have, with what the database lets them do.
+const EVERYBODY = {
+  owner: person('owner', true, true, true),
+  admin: person('admin', false, true, true),
+  'pharmacist, no owner': person('pharmacist', true, true),
+  'pharmacist, no owner, admin access': person('pharmacist', true, true, true),
+  'pharmacist under an owner': person('pharmacist', true, false),
+  sales: person('sales', true, false),
+  'sales with admin access': person('sales', true, false, true),
+  'store keeper': person('store_keeper', false, true),
+  'store keeper with admin access': person('store_keeper', false, true, true),
+}
+
+describe.each(Object.entries(EVERYBODY))('%s', (_, one) => {
+  const everything = [...barFor(one), ...quickFor(one), ...menuFor(one)]
+  it('has 4 or 5 different buttons in the bar, Home first', () => {
+    const bar = barFor(one)
+    expect(bar.length).toBeGreaterThanOrEqual(4)
+    expect(bar.length).toBeLessThanOrEqual(5)
+    expect(bar[0].label).toBe('Home')
+    expect(new Set(bar).size).toBe(bar.length)
   })
-  it('keeps what is not built yet out of the menu', () => {
-    for (const role of Object.keys(BAR)) {
-      expect(menuFor({ role, can_admin: true, place: pharmacy }).every((one) => one.ready)).toBe(
-        true,
-      )
-    }
+  it('has exactly 4 on Home, in 4 colours', () => {
+    expect(quickFor(one)).toHaveLength(4)
+    expect(new Set(quickFor(one).map((each) => each.colour)).size).toBe(4)
+  })
+  it('sees Sell and Receive stock only when the database lets them', () => {
+    expect(labels(everything).includes('Sell')).toBe(one.rights.sell)
+    expect(labels(everything).includes('Receive stock')).toBe(one.rights.restock)
+    expect(labels(everything).includes('Admin')).toBe(one.can_admin)
+  })
+  it('has a menu with nothing unfinished, and nothing that is in the bar', () => {
+    expect(menuFor(one).every((each) => each.ready)).toBe(true)
+    expect(menuFor(one).filter((each) => barFor(one).includes(each))).toEqual([])
   })
 })
 
-describe('Home', () => {
-  it('gives every role exactly 4 buttons', () => {
-    for (const role of Object.keys(QUICK)) {
-      expect(quickFor({ role, can_admin: false, place: pharmacy })).toHaveLength(4)
-    }
+describe('the lists', () => {
+  it('cover the same roles', () => {
+    expect(Object.keys(QUICK)).toEqual(Object.keys(BAR))
   })
-  it('gives 4 different colours, so no two look the same', () => {
-    for (const four of Object.values(QUICK)) {
-      expect(new Set(four.map((one) => one.colour)).size).toBe(4)
-    }
-  })
-  it('never offers the store keeper to sell', () => {
-    const keeper = { role: 'store_keeper', can_admin: false, place: pharmacy }
-    expect(labels(quickFor(keeper))).not.toContain('Sell')
-  })
-  it('gives a place with no medicines only Invite staff', () => {
-    const admin = { role: 'admin', can_admin: true, place: { kind: 'laboratory' } }
-    expect(labels(quickFor(admin))).toEqual(['Invite staff'])
-    expect(labels(barFor(admin))).toEqual(['Home', 'Admin'])
-  })
-})
-
-describe('the menu', () => {
-  it('holds Admin for a pharmacist with admin access, and not without it', () => {
-    const pharmacist = { role: 'pharmacist', can_admin: true, place: pharmacy }
-    expect(labels(menuFor(pharmacist))).toEqual(['Receive stock', 'Sales history', 'Admin'])
-    expect(labels(barFor(pharmacist))).not.toContain('Admin')
-    expect(labels(menuFor({ ...pharmacist, can_admin: false }))).toEqual([
+  it('give the store owner what they use most', () => {
+    expect(labels(quickFor(EVERYBODY.owner))).toEqual([
+      'Sell',
       'Receive stock',
+      'Medicines',
       'Sales history',
     ])
+    expect(labels(barFor(EVERYBODY.owner))).toEqual(['Home', 'Sell', 'Stock', 'Orders', 'Admin'])
   })
-  it('lets the store keeper sell only with admin access', () => {
-    const keeper = { role: 'store_keeper', can_admin: false, place: pharmacy }
-    expect(labels(menuFor(keeper))).toEqual([])
-    expect(labels(menuFor({ ...keeper, can_admin: true }))).toEqual([
-      'Sell',
+  it('keep Admin in the menu for a pharmacist with admin access', () => {
+    expect(labels(menuFor(EVERYBODY['pharmacist, no owner, admin access']))).toEqual([
+      'Receive stock',
       'Sales history',
       'Admin',
     ])
   })
-  it('gives sales the stock to look at, and never Receive stock', () => {
-    const sales = { role: 'sales', can_admin: false, place: pharmacy }
-    expect(labels(menuFor(sales))).toEqual(['Stock'])
+  it('give a place with no medicines only Invite staff', () => {
+    const admin = { ...EVERYBODY.admin, place: { kind: 'laboratory' } }
+    expect(labels(quickFor(admin))).toEqual(['Invite staff'])
+    expect(labels(barFor(admin))).toEqual(['Home', 'Admin'])
   })
-  it('never repeats what is in the bar', () => {
-    for (const role of Object.keys(BAR)) {
-      const person = { role, can_admin: true, place: pharmacy }
-      expect(menuFor(person).filter((one) => barFor(person).includes(one))).toEqual([])
-    }
+  it('offer nothing to sell or stock before the database has answered', () => {
+    const waiting = { role: 'owner', can_admin: true, place: pharmacy }
+    expect(labels(quickFor(waiting))).not.toContain('Sell')
   })
 })
