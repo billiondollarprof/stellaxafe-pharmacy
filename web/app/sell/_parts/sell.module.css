@@ -332,6 +332,23 @@
   font-weight: 800;
 }
 
+.counted {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* A returned medicine being changed for another (request 390). */
+.change {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--bl);
+  border-radius: 12px;
+}
+
 /* ===== The customer's screen (request 374) ===== */
 .titleRow {
   display: flex;

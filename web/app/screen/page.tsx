@@ -196,7 +196,8 @@ function Connected({ place, showing }: { place: string; showing: Showing | null 
           </svg>
         </span>
         <h1>Paid. Thank you</h1>
-        <b className={styles.paid}>{naira(showing.total)}</b>
+        {/* Nothing to pay: a medicine changed for another (request 390). */}
+        {showing.total > 0 ? <b className={styles.paid}>{naira(showing.total)}</b> : null}
         <p>{place}</p>
       </div>
     )
@@ -225,8 +226,8 @@ function Connected({ place, showing }: { place: string; showing: Showing | null 
         ))}
       </ul>
       <p className={styles.total}>
-        <span>Total</span>
-        <b>{naira(showing.total)}</b>
+        <span>{showing.total < 0 ? 'You get back' : 'Total'}</span>
+        <b>{naira(Math.abs(showing.total))}</b>
       </p>
     </div>
   )

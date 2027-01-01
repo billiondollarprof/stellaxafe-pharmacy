@@ -1,0 +1,252 @@
+/* app/returns/_parts/returns.module.css: taking a medicine back. */
+
+/* ===== 1. The page and the list ===== */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.muted {
+  color: var(--mut);
+  margin: 0;
+  font-size: 13px;
+}
+
+.error {
+  color: var(--red);
+  margin: 0;
+}
+
+.find {
+  font: inherit;
+  width: 100%;
+  max-width: 620px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.find:focus {
+  outline: 2px solid var(--bl);
+  outline-offset: 1px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.sale {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sale:hover {
+  border-color: #8fb4f0;
+}
+
+.sale > b,
+.amount {
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.name small {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+/* ===== 2. The form ===== */
+.form {
+  display: grid;
+  gap: 14px;
+  max-width: 620px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.short {
+  max-width: 180px;
+}
+
+/* A box to tick: a medicine, or an expiry date. */
+.tick {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tick[aria-checked='true'] {
+  border-color: var(--bl);
+  box-shadow: inset 0 0 0 1px var(--bl);
+}
+
+.tick:disabled {
+  cursor: default;
+  color: var(--mut);
+}
+
+.box {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--mut);
+  border-radius: 6px;
+}
+
+.tick[aria-checked='true'] .box {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.dates {
+  display: grid;
+  gap: 8px;
+}
+
+/* Two choices side by side. */
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.way {
+  font: inherit;
+  font-weight: 700;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.way[aria-pressed='true'] {
+  background: var(--bl);
+  border-color: var(--bl);
+  color: #fff;
+}
+
+.way:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ===== 3. The money and the buttons ===== */
+.total {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.big {
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.button {
+  font: inherit;
+  flex: 1 1 200px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--bl);
+  background: var(--card);
+  color: var(--link);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--bl);
+  color: #fff;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

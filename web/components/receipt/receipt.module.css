@@ -45,6 +45,18 @@
   font-weight: 700;
 }
 
+.after {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.after span:last-child {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
 .shown {
   max-height: calc(40dvh / var(--grow));
   overflow-y: auto;

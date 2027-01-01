@@ -24,7 +24,7 @@ export function hasMoved(): boolean {
 
 // ===== 2. One step up, when there is no earlier screen to go back to =====
 // A refresh or a link opened this screen, so the app cannot go back in time.
-const STEPS = ['medicine', 'big', 'add', 'change', 'strength']
+const STEPS = ['medicine', 'big', 'add', 'change', 'strength', 'sale']
 
 export function oneStepUp(path: string, search: string): string {
   const asked = new URLSearchParams(search)

@@ -10,6 +10,7 @@
 import { useState } from 'react'
 import type { Line, PaidBy, SentLine } from './sell'
 import type { ReceiptOf } from './receipt'
+import type { Change, GivenBy } from './returns'
 
 export type Basket = {
   // Made here once for each sale, so the same sale is never made twice.
@@ -17,7 +18,15 @@ export type Basket = {
   lines: Line[]
   // Sent, and no answer came back yet. Kept exactly as it was sent: it may be
   // sold already, and then the store no longer has what it was made from.
-  sent: { paidBy: PaidBy; lines: SentLine[]; receipt: Omit<ReceiptOf, 'number'> } | null
+  sent: {
+    paidBy: PaidBy
+    lines: SentLine[]
+    receipt: Omit<ReceiptOf, 'number'>
+    // How the rest goes back, when this sale is for a returned medicine.
+    givenBy?: GivenBy | null
+  } | null
+  // A returned medicine this sale is changed for (request 390).
+  change?: Change | null
 }
 
 const fresh = (): Basket => ({ saleKey: crypto.randomUUID(), lines: [], sent: null })

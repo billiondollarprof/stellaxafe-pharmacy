@@ -15,6 +15,7 @@ export const SCREENS_TO_FETCH = [
   '/',
   '/sell/',
   '/history/',
+  '/returns/',
   '/medicines/',
   '/stock/',
   '/stock/in/',

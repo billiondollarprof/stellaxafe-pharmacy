@@ -18,10 +18,12 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import ActivityTab from './_parts/ActivityTab'
 import InviteTab from './_parts/InviteTab'
 import PlaceTab from './_parts/PlaceTab'
+import ReturnTime from './_parts/ReturnTime'
 import StaffTab from './_parts/StaffTab'
 import styles from './_parts/admin.module.css'
 import AppShell from '@/components/shell/AppShell'
 import { listInvites, listStaff, type InviteRow, type StaffRow } from '@/lib/admin/admin'
+import { hasPart } from '@/lib/setup/kinds'
 import { onChange } from '@/lib/live/changes'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
@@ -100,6 +102,9 @@ function Admin() {
             ) : null}
             {staff && tab === 'activity' ? <ActivityTab client={client} staff={staff} /> : null}
             {tab === 'place' ? <PlaceTab client={client} /> : null}
+            {tab === 'place' && hasPart(me.place?.kind, 'medicines') ? (
+              <ReturnTime client={client} placeId={me.place_id} />
+            ) : null}
           </>
         )}
       </div>

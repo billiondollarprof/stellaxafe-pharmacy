@@ -9,13 +9,33 @@ import styles from './sell.module.css'
 import Icon from '@/components/shell/Icon'
 import { naira } from '@/lib/sell/prices'
 import { soldWords, type ReceiptOf } from '@/lib/sell/receipt'
+import type { Change } from '@/lib/sell/returns'
 import { totalOf, type Line, type Priced } from '@/lib/sell/sell'
 import { expiryWords } from '@/lib/stock/stock'
+
+// What came back, and what is left to pay or to give back.
+function Counted({ change, due }: { change: Change; due: number }) {
+  return (
+    <>
+      <p className={styles.counted}>
+        <span>Came back</span>
+        <span>{naira(-change.total)}</span>
+      </p>
+      <p className={styles.total}>
+        <span>{due < 0 ? 'To give back' : 'To pay'}</span>
+        <span>{naira(Math.abs(due))}</span>
+      </p>
+    </>
+  )
+}
 
 export default function SaleCard({
   lines,
   priced,
   sent,
+  change,
+  due,
+  onDropChange,
   onRemove,
   onPay,
 }: {
@@ -24,6 +44,11 @@ export default function SaleCard({
   priced: (Priced | null)[]
   // Sent with no answer yet: shown as it was sent, and nothing can change.
   sent: Omit<ReceiptOf, 'number'> | null
+  // A returned medicine this sale is for, and what is left to pay (below 0: to
+  // give back) once it is counted (request 390).
+  change: Change | null
+  due: number
+  onDropChange: () => void
   onRemove: (key: number) => void
   onPay: () => void
 }) {
@@ -48,6 +73,7 @@ export default function SaleCard({
           <span>Total</span>
           <span>{naira(sent.total)}</span>
         </p>
+        {change ? <Counted change={change} due={due} /> : null}
         <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onPay}>
           Finish this sale
         </button>
@@ -56,6 +82,22 @@ export default function SaleCard({
   return (
     <div className={`${styles.card} ${styles.sale}`}>
       <h3>This sale</h3>
+      {change ? (
+        <div className={styles.change}>
+          <span className={styles.name}>
+            <b>{naira(change.total)} came back</b>
+            <small>From receipt {change.receipt}. Find what they want for it.</small>
+          </span>
+          <button
+            type="button"
+            className={styles.off}
+            aria-label="Cancel the change"
+            onClick={onDropChange}
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      ) : null}
       {lines.length === 0 ? (
         <p className={styles.muted}>Nothing yet. Find a medicine and tap it.</p>
       ) : (
@@ -105,13 +147,14 @@ export default function SaleCard({
             <span>Total</span>
             <span>{naira(totalOf(good))}</span>
           </p>
+          {change ? <Counted change={change} due={due} /> : null}
           <button
             type="button"
             className={`${styles.button} ${styles.primary}`}
             disabled={good.length !== lines.length}
             onClick={onPay}
           >
-            Take the money
+            {change && due <= 0 ? 'Finish the change' : 'Take the money'}
           </button>
         </>
       ) : null}

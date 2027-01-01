@@ -97,9 +97,8 @@ const RETURNS: Button = {
   icon: 'refresh',
   label: 'Returns',
   colour: '#fb8c00',
-  ready: false,
+  ready: true,
   part: 'medicines',
-  needs: 'sell',
 }
 const REPORTS: Button = {
   href: '/reports/',
@@ -162,6 +161,9 @@ function allowed(person: Person, button: Button): boolean {
   if (button.needs && !rights[button.needs]) return false
   // Sales history: who sells sees their own, admin access sees everybody's.
   if (button === HISTORY) return rights.sell || person.can_admin
+  // Returns (390): who sells, the store owner, or the admin when the place has
+  // none. The last two are exactly who may make a store owner.
+  if (button === RETURNS) return rights.sell || rights.make_owner
   return true
 }
 

@@ -24,10 +24,10 @@ export function pricesOf(medicine: StockMedicine): Prices {
 }
 
 // ===== 2. Money =====
-// "₦4,500", or "₦4,500.50" when there is kobo.
+// "₦4,500", or "₦4,500.50" when there is kobo. Money back is "−₦500".
 export function naira(amount: number): string {
   const kobo = Math.round(amount * 100) % 100 !== 0
-  return `₦${amount.toLocaleString('en-GB', {
+  return `${amount < 0 ? '−' : ''}₦${Math.abs(amount).toLocaleString('en-GB', {
     minimumFractionDigits: kobo ? 2 : 0,
     maximumFractionDigits: 2,
   })}`

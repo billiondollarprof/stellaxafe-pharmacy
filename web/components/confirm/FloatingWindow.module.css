@@ -66,6 +66,13 @@
   cursor: default;
 }
 
+/* A link that looks like the buttons beside it. */
+.link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 .primary {
   background: #1f5fd0;
   color: #fff;

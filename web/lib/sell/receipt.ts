@@ -20,6 +20,12 @@ export type ReceiptOf = {
   paidBy: PaidBy
   total: number
   lines: { key: number; name: string; what: string; amount: number }[]
+  // "Return 3, receipt 12" in place of "Receipt 12" (request 390).
+  name?: string
+  // Lines under the total: what came back, what was paid on top.
+  after?: { words: string; amount: number }[]
+  // In place of "Cash · Sold by Chioma Eze".
+  foot?: string
 }
 
 // "2 cards at ₦500"
@@ -37,8 +43,11 @@ export const whenWords = (when: string) =>
     timeStyle: 'short',
   }).format(new Date(when))
 
-export const receiptName = (receipt: Pick<ReceiptOf, 'number'>) =>
-  receipt.number === null ? 'Receipt' : `Receipt ${receipt.number}`
+export const receiptName = (receipt: Pick<ReceiptOf, 'number' | 'name'>) =>
+  receipt.name ?? (receipt.number === null ? 'Receipt' : `Receipt ${receipt.number}`)
+
+export const receiptFoot = (receipt: ReceiptOf) =>
+  receipt.foot ?? `${PAID_WORDS[receipt.paidBy]} · Sold by ${receipt.seller}`
 
 export function receiptText(receipt: ReceiptOf): string {
   return [
@@ -48,6 +57,7 @@ export function receiptText(receipt: ReceiptOf): string {
     ...receipt.lines.map((line) => `${line.name}: ${line.what} = ${naira(line.amount)}`),
     '',
     `Total: ${naira(receipt.total)}`,
-    `Paid by ${PAID_WORDS[receipt.paidBy]}. Sold by ${receipt.seller}.`,
+    ...(receipt.after ?? []).map((one) => `${one.words}: ${naira(one.amount)}`),
+    receiptFoot(receipt),
   ].join('\n')
 }

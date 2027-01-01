@@ -17,8 +17,13 @@ import { createPortal } from 'react-dom'
 import styles from './receipt.module.css'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import { naira } from '@/lib/sell/prices'
-import { receiptName, receiptText, whenWords, type ReceiptOf } from '@/lib/sell/receipt'
-import { PAID_WORDS } from '@/lib/sell/sell'
+import {
+  receiptFoot,
+  receiptName,
+  receiptText,
+  whenWords,
+  type ReceiptOf,
+} from '@/lib/sell/receipt'
 
 // ===== 1. The paper =====
 function Paper({ receipt }: { receipt: ReceiptOf }) {
@@ -43,9 +48,13 @@ function Paper({ receipt }: { receipt: ReceiptOf }) {
         <span>Total</span>
         <span>{naira(receipt.total)}</span>
       </p>
-      <span>
-        {PAID_WORDS[receipt.paidBy]} · Sold by {receipt.seller}
-      </span>
+      {receipt.after?.map((one) => (
+        <p key={one.words} className={styles.after}>
+          <span>{one.words}</span>
+          <span>{naira(one.amount)}</span>
+        </p>
+      ))}
+      <span>{receiptFoot(receipt)}</span>
     </div>
   )
 }

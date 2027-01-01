@@ -9,6 +9,9 @@
  * With no internet the sale is kept on this device and sent later (request 389,
  * lib/sell/finish.ts).
  *
+ * A returned medicine changed for another comes here with its money counted
+ * (request 390). That one needs the internet.
+ *
  * Never: take anything off the stock here. The database does, when it has the
  * sale.
  */
@@ -30,10 +33,13 @@ import type { StaffMember } from '@/lib/auth/session'
 import { rightsOf } from '@/lib/auth/rights'
 import { findByBarcode, hasWord } from '@/lib/medicines/medicines'
 import { noteMove } from '@/lib/nav/back'
+import { noInternet } from '@/lib/offline/within'
 import { useShowBeside } from '@/lib/screen/beside'
 import { useShowOnScreen } from '@/lib/screen/till'
-import { priceWords } from '@/lib/sell/prices'
+import { changeLines } from '@/lib/sell/history'
+import { addUp, priceWords } from '@/lib/sell/prices'
 import { soldWords, whenWords, type ReceiptOf } from '@/lib/sell/receipt'
+import { finishChange, NO_INTERNET } from '@/lib/sell/returns'
 import { leftAfter, priceLine, toSend, totalOf, type Line, type PaidBy } from '@/lib/sell/sell'
 import { finishSale } from '@/lib/sell/finish'
 import { useBasket } from '@/lib/sell/useBasket'
@@ -87,12 +93,29 @@ export default function SellDesk({
   // The customer sees the same sale, "Paid" after it, then the welcome.
   const waiting = basket.sent?.receipt
   const selling = waiting ?? { lines: readable, total: totalOf(good) }
+  const change = basket.change ?? null
+  // What is still to pay. Below 0: what goes back to the customer.
+  const due = addUp([selling.total, -(change?.total ?? 0)])
   const showing = receipt
-    ? { state: 'paid' as const, lines: [], total: receipt.total }
+    ? {
+        state: 'paid' as const,
+        lines: [],
+        // Changed for another: only what was paid on top of it.
+        total: Math.max(0, addUp([receipt.total, receipt.after?.[0]?.amount ?? 0])),
+      }
     : store === null
       ? undefined
       : selling.lines.length
-        ? { state: 'selling' as const, lines: selling.lines, total: selling.total }
+        ? {
+            state: 'selling' as const,
+            lines: change
+              ? [
+                  ...selling.lines,
+                  { key: -1, name: 'Returned medicine', what: '', amount: -change.total },
+                ]
+              : selling.lines,
+            total: due,
+          }
         : null
   // The second screen of this computer, then a separate tablet if there is one.
   useShowBeside(staff.place?.name ?? 'Pharmacy', showing)
@@ -118,10 +141,16 @@ export default function SellDesk({
 
   // ===== 3. Taking the money =====
   async function confirm(paidBy: PaidBy) {
+    if (change && !basket.sent && noInternet()) {
+      setProblem(NO_INTERNET)
+      return
+    }
     setBusy(true)
     setProblem(null)
+    const givenBy = due < 0 && paidBy !== 'pos' ? paidBy : null
     const sent = basket.sent ?? {
       paidBy,
+      givenBy,
       lines: toSend(good),
       receipt: {
         place: staff.place?.name ?? 'Pharmacy',
@@ -130,11 +159,20 @@ export default function SellDesk({
         paidBy,
         total: totalOf(good),
         lines: readable,
+        ...(change
+          ? {
+              after: changeLines(totalOf(good), change.total, paidBy, givenBy),
+              foot: `Sold by ${staff.full_name}`,
+            }
+          : {}),
       },
     }
     // Kept before it goes, so a refresh half way still knows it was sent.
     keep({ ...basket, sent })
-    const answer = await finishSale(client, staff.id, basket.saleKey, sent)
+    // A change is never kept to send later: it needs its answer (request 390).
+    const answer = change
+      ? await finishChange(client, change, basket.saleKey, sent)
+      : await finishSale(client, staff.id, basket.saleKey, sent)
     setBusy(false)
     if ('problem' in answer) {
       if (answer.sure) keep({ ...basket, sent: null })
@@ -197,6 +235,9 @@ export default function SellDesk({
           lines={basket.lines}
           priced={priced}
           sent={basket.sent?.receipt ?? null}
+          change={change}
+          due={due}
+          onDropChange={() => keep({ ...basket, change: null })}
           onRemove={(key) =>
             keep({ ...basket, lines: basket.lines.filter((line) => line.key !== key) })
           }
@@ -245,7 +286,8 @@ export default function SellDesk({
       </div>
       {paying ? (
         <PayWindow
-          total={basket.sent?.receipt.total ?? totalOf(good)}
+          due={due}
+          changing={change !== null}
           sent={busy ? null : (basket.sent?.paidBy ?? null)}
           busy={busy}
           problem={problem}

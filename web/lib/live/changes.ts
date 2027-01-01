@@ -81,6 +81,7 @@ export function onChange(client: SupabaseClient, kind: ChangeKind, run: () => vo
 // other app fetch again, round and round.
 const SHARED_SAVES = new Set([
   'send_late_sale',
+  'save_return',
   'short_checked',
   'take_payment',
   'start_family',

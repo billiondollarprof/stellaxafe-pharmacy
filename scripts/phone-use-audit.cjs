@@ -14,7 +14,8 @@
  */
 const { chromium, devices } = require('playwright')
 const { signIn, mockSupabase, showScreen } = require('./screens/mock.cjs')
-const { SCREENS } = require('./screens/screens-list.cjs')
+const { PLACE } = require('./screens/sales-made.cjs')
+const { SALES, SCREENS } = require('./screens/screens-list.cjs')
 
 const APP = 'http://127.0.0.1:3100'
 const faults = []
@@ -64,7 +65,11 @@ async function backs(browser) {
   const context = await browser.newContext(devices['iPhone 13'])
   await signIn(context, { role: 'admin' })
   const page = await context.newPage()
-  await mockSupabase(page, { 'rest/v1/medicines': MANY })
+  await mockSupabase(page, {
+    'rest/v1/medicines': MANY,
+    'rest/v1/sales': SALES,
+    'rest/v1/places': PLACE,
+  })
   const back = () => page.getByRole('button', { name: 'Back', exact: true }).click()
   const at = async (address) => {
     await page.waitForURL(APP + address, { timeout: 5000 }).catch(() => {})
@@ -115,6 +120,22 @@ async function backs(browser) {
   await page.getByText('How did it come?').waitFor()
   await back()
   await at('/medicines/')
+
+  // Returns (request 390): the sale, back to the list with the search as it
+  // was, and from the history back to the history.
+  await page.goto(`${APP}/returns/`)
+  await page.getByRole('searchbox').fill('3')
+  await page.getByRole('button', { name: /Receipt 3/ }).click()
+  await page.getByText('Tick what comes back').waitFor()
+  await back()
+  await at('/returns/')
+  check((await page.getByRole('searchbox').inputValue()) === '3', 'Back lost the receipt number')
+  await page.goto(`${APP}/history/`)
+  await page.getByRole('button', { name: /Receipt 3/ }).click()
+  await page.getByRole('link', { name: 'Return', exact: true }).click()
+  await page.getByText('Tick what comes back').waitFor()
+  await back()
+  await at('/history/')
   await context.close()
 }
 

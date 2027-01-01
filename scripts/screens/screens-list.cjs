@@ -190,31 +190,9 @@ const ONE = {
   'rest/v1/stock_batches': STORE.filter((one) => one.medicine_id === 2),
 }
 
-// Sales already made (374).
-const sold = (id, paid_by, total, hours, lines) => ({
-  id,
-  number: id,
-  paid_by,
-  total,
-  created_at: hoursAgo(hours),
-  seller: { full_name: id === 2 ? 'Bisi Ade' : 'Chioma Eze' },
-  lines: lines.map(([medicineId, sold_as, count, price], index) => ({
-    id: id * 10 + index,
-    sold_as,
-    count,
-    price,
-    amount: count * price,
-    medicine: MEDICINES.find((one) => one.id === medicineId),
-  })),
-})
-const SALES = [
-  sold(3, 'transfer', 5000, 1, [
-    [2, 'pack', 1, 4500],
-    [2, 'card', 1, 500],
-  ]),
-  sold(2, 'cash', 1250.5, 30, [[7, 'unit', 1, 1250.5]]),
-  sold(1, 'pos', 400, 31, [[6, 'card', 2, 200]]),
-]
+// Sales already made (374), and returns (390).
+const { salesMade, returnScreens } = require('./sales-made.cjs')
+const SALES = salesMade(MEDICINES)
 module.exports.SALES = SALES
 
 const SHOWING = {
@@ -498,6 +476,7 @@ module.exports.SCREENS = [
     extra: { 'rest/v1/sales': SALES },
     mustSee: ['Today', 'Amoxicillin and 1 more', 'Chioma Eze', 'Bisi Ade', '₦1,250.50'],
   },
+  ...returnScreens(SALES, HOME),
   {
     path: '/medicines/?change=2',
     waitFor: 'Change Amoxicillin',

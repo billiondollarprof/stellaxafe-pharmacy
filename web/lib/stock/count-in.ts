@@ -67,7 +67,7 @@ const WORDS: Record<Exclude<Way, 'unit'>, [string, string]> = {
   carton: ['carton', 'cartons'],
 }
 
-export function wayWord(way: Way, medicine: StockMedicine, count = 2): string {
+export function wayWord(way: Way, medicine: Pick<StockMedicine, 'unit'>, count = 2): string {
   if (way === 'unit') return unitWord(medicine.unit, count)
   return WORDS[way][count === 1 ? 0 : 1]
 }

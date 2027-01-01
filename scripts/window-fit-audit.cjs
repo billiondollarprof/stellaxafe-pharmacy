@@ -13,7 +13,8 @@
  */
 const { chromium } = require('playwright')
 const { signIn, mockSupabase } = require('./screens/mock.cjs')
-const { MEDICINES, STORE } = require('./screens/screens-list.cjs')
+const { MEDICINES, STORE, SALES } = require('./screens/screens-list.cjs')
+const { PLACE } = require('./screens/sales-made.cjs')
 
 const PHARMACIST = {
   id: '00000000-0000-0000-0000-0000000000e2',
@@ -194,6 +195,51 @@ async function fit(page, label, vw, vh) {
     await page.getByText('The receipt number comes then').waitFor()
     await page.waitForTimeout(300)
     if (!(await fit(page, 'Receipt with no number yet', vw, vh))) bad++
+    // Giving the money back, and the three ways a change is paid (request 390)
+    await page.evaluate(() => {
+      sessionStorage.clear()
+      // The sale above with no answer would still be waiting, over the form.
+      for (const key of Object.keys(localStorage))
+        if (key.startsWith('pharmacy-sales-waiting')) localStorage.removeItem(key)
+    })
+    await mockSupabase(page, {
+      'rest/v1/sales': SALES,
+      'rest/v1/places': PLACE,
+      'rest/v1/medicines': MEDICINES,
+      'rest/v1/stock_batches': STORE,
+      'rpc/save_return': { number: 2, total: 5000, used: 0, given: 5000, sale_number: null },
+    })
+    await page.goto('http://127.0.0.1:3100/returns/?sale=3')
+    for (const nth of [0, 1]) {
+      await page
+        .getByRole('checkbox', { name: /^Amoxicillin/ })
+        .nth(nth)
+        .click({ timeout: 15000 })
+      await page.getByRole('button', { name: 'Wrong medicine' }).last().click()
+    }
+    await page.getByRole('button', { name: 'Give the money back' }).click()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Give the money back?', vw, vh))) bad++
+    await page.getByRole('button', { name: 'Cash' }).click()
+    await page.getByRole('button', { name: 'Confirm' }).click()
+    await page.getByRole('button', { name: 'Done' }).waitFor()
+    await page.waitForTimeout(300)
+    if (!(await fit(page, 'Return receipt', vw, vh))) bad++
+    await page.goto('http://127.0.0.1:3100/returns/?sale=4')
+    await page.getByRole('button', { name: 'Wrong medicine' }).click({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Change for another' }).click()
+    for (const [name, title] of [
+      [/^Amoxicillin 500/, 'Nothing to pay'],
+      [/^Paracetamol 125/, 'How did they pay?'],
+    ]) {
+      await page.getByRole('button', { name }).click({ timeout: 15000 })
+      await page.getByRole('button', { name: 'Add to the sale' }).click()
+      await page.getByRole('button', { name: /^(Take the money|Finish the change)$/ }).click()
+      await page.getByRole('dialog', { name: title }).waitFor()
+      await page.waitForTimeout(300)
+      if (!(await fit(page, `A change: ${title}`, vw, vh))) bad++
+      await page.getByRole('button', { name: 'Go back' }).click()
+    }
     await page.goto('http://127.0.0.1:3100/medicines/?change=2')
     await page.getByRole('button', { name: /^Take barcode/ }).click({ timeout: 15000 })
     await page.waitForTimeout(300)

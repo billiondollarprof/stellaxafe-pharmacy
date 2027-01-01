@@ -66,6 +66,7 @@ describe('the lists', () => {
     expect(labels(menuFor(EVERYBODY['pharmacist, no owner, admin access']))).toEqual([
       'Receive stock',
       'Sales history',
+      'Returns',
       'Admin',
     ])
   })

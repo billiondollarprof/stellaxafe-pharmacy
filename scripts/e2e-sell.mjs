@@ -6,6 +6,9 @@
  * date is ticked; the sale gets receipt 1, takes the pack out of the store and
  * is in Sales history after a refresh.
  *
+ * Then it comes back (request 390): to the shelf for cash, and, sold again,
+ * damaged and changed for another.
+ *
  * It runs after e2e-stock.mjs, which leaves 2 packs of "Made Up Tonic 100 ml".
  *
  * Never: run on its own, or against a real site.
@@ -51,6 +54,61 @@ export async function useSell({ page, app, step, shot }) {
   await page.goto(`${app}/stock/`)
   await page
     .getByRole('button', { name: /^Made Up Tonic 100 ml.*1 pack\b/s })
+    .first()
+    .waitFor()
+
+  step('It comes back to the shelf, and the money is given back (request 390)')
+  await page.goto(`${app}/history/`)
+  await page
+    .getByRole('button', { name: /^Made Up Tonic/ })
+    .first()
+    .click()
+  await page.getByRole('link', { name: 'Return', exact: true }).click()
+  await button('Wrong medicine').click()
+  await button('Back on the shelf').click()
+  await button('Give the money back').click()
+  await button('Cash').click()
+  await button('Confirm').click()
+  await page
+    .getByText(/^Return 1, for receipt 1/)
+    .first()
+    .waitFor()
+  await shot(page, 'return-receipt')
+  await page.goto(`${app}/stock/`)
+  await page
+    .getByRole('button', { name: /^Made Up Tonic 100 ml.*2 packs\b/s })
+    .first()
+    .waitFor()
+
+  step('One is sold again, and changed for another of the same price')
+  const sellOne = async () => {
+    await page
+      .getByRole('button', { name: /^Made Up Tonic/ })
+      .first()
+      .click()
+    await button('Add to the sale').click()
+  }
+  await page.goto(`${app}/sell/`)
+  await sellOne()
+  await button('Take the money').click()
+  await button('Cash').click()
+  await button('Confirm').click()
+  await button('Next customer').click()
+  await page.goto(`${app}/returns/`)
+  await page.getByRole('button', { name: /Receipt 2/ }).click()
+  await button('Damaged').click()
+  await button('Change for another').click()
+  await sellOne()
+  await button('Finish the change').click()
+  await button('Confirm').click()
+  await page
+    .getByText(/^Receipt 3 ·/)
+    .first()
+    .waitFor()
+  await page.goto(`${app}/history/`)
+  await page.reload()
+  await page
+    .getByText(/Receipt 2 .*returned/)
     .first()
     .waitFor()
 }

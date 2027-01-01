@@ -5,23 +5,35 @@
  * Why: request 374: the sale stays in the history. A seller sees their own;
  * the admin and the pharmacist see everybody's (the database decides).
  *
- * Never: change a sale. Returns will be their own step.
+ * Never: change a sale. Return opens the Returns screen (request 390), which
+ * writes its own record beside it.
  */
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import styles from './history.module.css'
 import FloatingWindow from '@/components/confirm/FloatingWindow'
 import windowStyles from '@/components/confirm/FloatingWindow.module.css'
 import Receipt from '@/components/receipt/Receipt'
 import AppShell from '@/components/shell/AppShell'
+import { rightsOf } from '@/lib/auth/rights'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { onChange } from '@/lib/live/changes'
 import { canManage } from '@/lib/medicines/medicines'
-import { loadSales, PAGE, saleNote, saleTime, saleTitle, type Sale } from '@/lib/sell/history'
+import { noteMove } from '@/lib/nav/back'
+import {
+  loadSales,
+  PAGE,
+  receiptOf,
+  saleNote,
+  saleTime,
+  saleTitle,
+  type Sale,
+} from '@/lib/sell/history'
 import { naira } from '@/lib/sell/prices'
-import { soldWords } from '@/lib/sell/receipt'
+import { canStillReturn, mayReturn, readReturnTime } from '@/lib/sell/returns'
 import { hospitalDay } from '@/lib/time/zone'
 
 function dayWords(day: string): string {
@@ -39,6 +51,7 @@ export default function HistoryPage() {
   const [more, setMore] = useState(false)
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<Sale | null>(null)
+  const [minutes, setMinutes] = useState(0)
 
   // ===== 1. The newest, again after each change; older ones when asked =====
   const load = useCallback(async () => {
@@ -48,6 +61,7 @@ export default function HistoryPage() {
       setSales(fresh)
       setMore(fresh.length === PAGE)
       setFailed(false)
+      setMinutes(await readReturnTime(client))
       // From "Sold recently" on Home: that receipt opens, once.
       const asked = Number(new URLSearchParams(window.location.search).get('sale'))
       if (asked) {
@@ -123,28 +137,18 @@ export default function HistoryPage() {
         ) : null}
         {open ? (
           <FloatingWindow title="Receipt" onClose={() => setOpen(null)}>
-            <Receipt
-              receipt={{
-                place: staff.place?.name ?? 'Pharmacy',
-                number: open.number,
-                when: open.created_at,
-                seller: open.seller?.full_name ?? 'Staff',
-                paidBy: open.paid_by,
-                total: open.total,
-                lines: open.lines.map((line) => ({
-                  key: line.id,
-                  name: line.medicine
-                    ? `${line.medicine.name} ${line.medicine.strength ?? ''}`.trim()
-                    : 'A medicine',
-                  what: soldWords(
-                    { way: line.sold_as, count: line.count, price: line.price },
-                    line.medicine ?? { unit: 'piece' },
-                  ),
-                  amount: line.amount,
-                })),
-              }}
-            />
+            <Receipt receipt={receiptOf(open, staff.place?.name ?? 'Pharmacy')} />
             <div className={windowStyles.buttons}>
+              {mayReturn(open, staff.id, rightsOf(staff).make_owner) &&
+              canStillReturn(open, minutes) ? (
+                <Link
+                  className={`${windowStyles.button} ${windowStyles.link}`}
+                  href={`/returns/?sale=${open.id}`}
+                  onClick={noteMove}
+                >
+                  Return
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className={`${windowStyles.button} ${windowStyles.primary}`}
