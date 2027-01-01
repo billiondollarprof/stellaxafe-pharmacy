@@ -19,7 +19,7 @@ jobs:
     # A stuck step fails after this many minutes, instead of 6 hours.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -38,7 +38,7 @@ jobs:
     # A stuck step fails after this many minutes, instead of 6 hours.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # The install sometimes stalls before any test runs (request 120,
       # 2026-10-30 and 31): give it 3 minutes, then try once more.
       - name: Install the Supabase tool
@@ -67,7 +67,7 @@ jobs:
     # A stuck step fails after this many minutes, instead of 6 hours.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22

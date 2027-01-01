@@ -43,7 +43,7 @@ jobs:
       LABEL: ${{ inputs.label }}
       PUBLIC_KEY: ${{ inputs.public_key }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set the address sign in links open
         if: inputs.job == 'sign-in-address'
         run: scripts/sign-in-address.sh "$SITE"
