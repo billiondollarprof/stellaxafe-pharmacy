@@ -38,7 +38,9 @@ if [ "$secrets" = 1 ]; then echo "ok   the shared secret is in the vault"; else 
 # ===== 4. Supabase's security check =====
 # Accepted by Anthony on Rhema, 2026-10-29: it is about passwords, and these
 # apps have none. Nothing else goes on this list without his yes.
-ACCEPTED='["auth_leaked_password_protection"]'
+# auth_otp_short_length, accepted by Anthony, 2027-01-01: the sign in code stays
+# 6 digits, the usual length. It lasts 10 minutes. He may move to 8 later.
+ACCEPTED='["auth_leaked_password_protection","auth_otp_short_length"]'
 found=$(curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   "https://api.supabase.com/v1/projects/$REF/advisors/security")
 echo "$found" | jq -r --argjson ok "$ACCEPTED" '.lints[] | (if (.name as $n | $ok | index($n)) then "accepted" else .level end) + "  " + .name + "  " + .detail'
