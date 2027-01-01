@@ -51,14 +51,14 @@ jobs:
       - name: Install the Supabase tool
         if: steps.gate.outputs.ready == 'yes'
         id: supabase_cli
-        uses: supabase/setup-cli@v2
+        uses: supabase/setup-cli@v3
         timeout-minutes: 3
         continue-on-error: true
         with:
           version: 2.122.0
       - name: Install the Supabase tool (second try)
         if: steps.gate.outputs.ready == 'yes' && steps.supabase_cli.outcome != 'success'
-        uses: supabase/setup-cli@v2
+        uses: supabase/setup-cli@v3
         timeout-minutes: 3
         with:
           version: 2.122.0
