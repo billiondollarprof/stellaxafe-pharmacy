@@ -52,7 +52,7 @@ jobs:
           fi
 
       - if: steps.gate.outputs.ready == 'yes'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
